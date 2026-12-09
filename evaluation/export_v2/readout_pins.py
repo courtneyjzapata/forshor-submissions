@@ -47,13 +47,13 @@ RECORDED_READOUT_PAIRS: Dict[Tuple[str, str], str] = {
         "the operational pin before the move to ForShor 624ea86 (ForShor 99f671f); the measured receipts archived on submission-results",
     ("624ea86ce73cf508fa0906be05190beb9d5f8570",
      "85b9e94cc62b15e6c1e135d0556bff4844347ab5998529d6469c4d323abd734f"):
-        "the operational pin before the move to ForShor b5f9485 (ForShor 624ea86); no measured receipt was archived under it",
+        "the operational pin before the move to ForShor b5f9485 (ForShor 624ea86); the measured receipts archived on submission-results",
 }
 #: The first recorded pin: the only one whose receipts were published with design rule labels older than the current ones.
 FIRST_RECORDED_PIN = "3a2b878c7e6194e182e10ad9bc06dec90e027a06"
 #: The `submission-results` commit the ledger below was read from (every measured receipt archived up to and including
 #: it). A receipt archived under a recorded pair after this snapshot is refused (`RECORDED_ONLY`) until it is appended.
-RECORDED_SNAPSHOT = "b08fef7ab18b253c7cc2a7dd36a163c655efad29"
+RECORDED_SNAPSHOT = "8744e775d96572acd615bb4810595a9fa4e10446"
 #: sha256 of `canonical_json` of every measured readout evidence object archived under a recorded pair
 #: (`origin/submission-results`, `results/policy-submissions/<head>/verification.json`). Append-only, one block per
 #: snapshot read.
@@ -113,6 +113,8 @@ RECORDED_READOUT_EVIDENCE = frozenset({
     "52e051936b19783c88bc5c13a0632c901f5cf082545e8e56d5b7040f6116a1dc",  # eed3c2997737
     "92391a8007f252c93019f9c6a119719fd7df02469a52d4a5da42964e55dfbc08",  # c1c4539ed217
     "c564f37686bb35b0d392cb081807cb62f8b1511617e65a083858fc197c488a1c",  # f5c648f51086
+    # 8744e77: the receipts archived under the 624ea86 pair (verifierPin 624ea86, ruleSha256 85b9e94c): 1 object
+    "02cffa1085ac28af4b4da541253f1f978061832ccae2304d27b41b9acea1080f",  # cd970da5fc50
 })
 #: The refusal for evidence that binds neither the current verifier nor a recorded one (the standing message).
 NOT_BOUND = "the qualified readout evidence does not bind this source and this verifier"
