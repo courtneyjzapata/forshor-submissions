@@ -51,7 +51,9 @@ def test_b2_beside_a_global_method_is_verified_and_published(ctx, publisher, mon
     doc, text, readout = LP.BASES[base]()
     doc, text = LP.with_line(doc, text, LP.B2_LINE, {"submitted_primitive": dict(LP.B2)}, (LP.PRIMITIVE_IMPORT,))
     doc, text = LP.with_line(doc, text, GLOBAL_LINE, GLOBAL_KEYS, (FULL_RUN_IMPORT,))
-    _v, request, _a = LP.published(ctx, publisher, monkeypatch, tmp_path, doc, text, readout)
+    _v, request, archived = LP.published(ctx, publisher, monkeypatch, tmp_path, doc, text, readout)
+    # freeing:audit-fix B3: the archive is asked for the pair (a primitive and a resolved synthesis), which it keys as one mixed T kind
+    assert archived["primitive"] == "catalyticB2" and archived["full_primitive"] == "catalyticB2" and archived["synthesis"]
     full = next(p for p in request["priced"] if p["board"] == "full" and p["delta"] == mapping.DESIGN_DELTA)
     f = full["panel"]["fullRun"]
     assert {"primitive", "expected", "synthesis"} <= set(f) and "leaf" not in f
@@ -62,6 +64,43 @@ def test_b2_beside_a_global_method_is_verified_and_published(ctx, publisher, mon
     assert rest["sites"] == f["primitive"]["rsRotations"]
     assert full["row"]["T"] == f["expected"]["T"] and full["row"]["tKind"] == "expected"
     LP.dump(f"lift-{base}-b2-global-fallback", request)
+
+
+FAMILY_LINE = "def submittedFullRunDesign : Shor.FullRunDesign := { dataRotations := some .fallback }"
+FAMILY_KEYS = {"submitted_full_run": {"schema": "forshor.full-run-selection/v1",
+                                      "design": {"schema": "forshor.design-local/v1",
+                                                 "qft": {"data": {"rotation_backend": "fallback"}}}}}
+
+
+@pytest.mark.parametrize("base", ["measured", "hybrid-measured", "hybrid-coherent"])
+def test_b2_beside_a_family_method_names_the_route_of_its_own_run(ctx, publisher, monkeypatch, tmp_path, base):  # noqa: F811
+    """catalyticB2 beside a method on one family (no global method): the published synthesis block names the route the run is on, and the
+    coherent hybrid's own label is `hybrid-coherent` (a label the site's re-derivation takes from the panel's hybrid mode). Fails if
+    the coherent hybrid is labelled with the measured one's route, or if another run's label moves."""
+    doc, text, readout = LP.BASES[base]()
+    doc, text = LP.with_line(doc, text, LP.B2_LINE, {"submitted_primitive": dict(LP.B2)}, (LP.PRIMITIVE_IMPORT,))
+    doc, text = LP.with_line(doc, text, FAMILY_LINE, FAMILY_KEYS, (FULL_RUN_IMPORT,))
+    _v, request, archived = LP.published(ctx, publisher, monkeypatch, tmp_path, doc, text, readout)
+    assert archived["primitive"] == "catalyticB2" and archived["synthesis"]
+    full = next(p for p in request["priced"] if p["board"] == "full" and p["delta"] == mapping.DESIGN_DELTA)
+    f = full["panel"]["fullRun"]
+    assert f["synthesis"]["route"] == {"measured": "reference-measured", "hybrid-measured": "hybrid-measured",
+                                       "hybrid-coherent": "hybrid-coherent"}[base]
+    if "hybrid" in f:
+        assert f["hybrid"]["mode"] == {"hybrid-measured": "hrs-pp-hybrid-measured", "hybrid-coherent": "hrs-pp-hybrid-coherent"}[base]
+    assert full["row"]["T"] == f["expected"]["T"] and full["row"]["tKind"] == "expected"
+
+
+def test_b2_beside_a_global_method_on_the_coherent_reference_run_is_refused_by_name(ctx, publisher, monkeypatch, tmp_path):  # noqa: F811
+    """The one pairing the archive keys that no route prices: the coherent reference run has no expected-T block to put beside the primitive,
+    so the file is refused at publication with `R:primitive-synthesis`, nothing sent or archived."""
+    import intake_v2
+    doc, text, readout = LP.BASES["coherent"]()
+    doc, text = LP.with_line(doc, text, LP.B2_LINE, {"submitted_primitive": dict(LP.B2)}, (LP.PRIMITIVE_IMPORT,))
+    doc, text = LP.with_line(doc, text, GLOBAL_LINE, GLOBAL_KEYS, (FULL_RUN_IMPORT,))
+    with pytest.raises(intake_v2.Refused, match="R:primitive-synthesis"):
+        LP.published(ctx, publisher, monkeypatch, tmp_path, doc, text, readout)
+    assert not publisher.sent and not publisher.archived
 
 
 @pytest.mark.parametrize("base", ["hybrid-measured", "hybrid-coherent"])

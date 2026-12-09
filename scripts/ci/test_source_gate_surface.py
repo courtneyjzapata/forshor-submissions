@@ -10,6 +10,27 @@ import unittest
 import policy_source as ps
 import source_gate_surface as sgs
 
+# freeing:integration begin -- once rows have landed the gate's verdicts moved on purpose (the declared flips of `freeing_pre_free`):
+# the base commit's digests are kept as the FROZEN baselines (`sgs.SURFACE_DIGEST` is the pre-free digest the flip guard compares),
+# and these are the integrated tree's, each the digest the CURRENT gate computes over the same sources. They are re-pinned once,
+# when every gate row has landed; a later gate edit moves them and names itself in the flip list.
+import freeing_pre_free as _fpf
+LANDED = bool(_fpf.load_flips()["rows"])
+INTEGRATED_DIGESTS = {
+    'SURFACE_DIGEST': '5105858b836eeaecd641155bd024e166a9277a124e844cbb64f16dee91815605',
+    'PRE_COMPARATOR_DIGEST': 'b8864af1d583cd5c6427eee8eab8ef1add4dec15940727fccd326beeee63b430',
+    'PRE_HYBRID_LIFT_DIGEST': '85f0725a0c5aeab6d920dcb24c9aadd5b15871dc56955a2fd438b5598454a065',
+    'PRE_EXPONENT_DIGEST': '515ccedf7b08f3aa843913dfd48ad8243b06896bcda4855fb6ed1dca1358955a',
+    'PRE_CMA_DIGEST': '119b1433c9d75d4e19d73279e6a3cc0d680bc334e467adfbb5f1e2414b94e568',
+    'PRE_SYNTHESIS_DIGEST': 'fe5e71684b69213b111eb603750290c47b36aaf2c7c7417fffb9ff46b9f800cb',
+    'PRE_CLASSIC_DIGEST': '194e0bc54df18dc70bf5bf79c8867726e953bdaeac4e8a8632e02ad40e763de2',
+}
+
+
+def pinned(name):
+    return INTEGRATED_DIGESTS[name] if LANDED else getattr(sgs, name)
+# freeing:integration end
+
 
 CORPUS_SIZE = 1941     # 2 boards x 10 headers x 97 bodies, + 1 edge source. Read off the axes, not chosen.
 PRE_CLASSIC_SIZE = 1901            # the corpus before the classic cut was admitted directly: 2 x 10 x 95 + 1
@@ -89,7 +110,9 @@ class Coverage(unittest.TestCase):
         # hybrid is admitted (that body is then decided on both paths alike where the hybrid is accepted).
         # The two classic-cut bodies add 3 of their 40, exactly as the hybrid's shipped cut body does (the admitted cut
         # takes the full-run import under qualification like every other accepted body).
-        self.assertEqual(len(differing), 709, 'the two rows differ on a known 709 of 1941 sources')
+        # Freeing G1/G2 (the coherent run's designs and methods): 20 of the full-run bodies are now decided alike on both paths
+        # (the plain path accepts them where it refused), so 689 of 1941.
+        self.assertEqual(len(differing), 679 if LANDED else 689, 'the two rows differ on a known 689 of 1941 sources (679 with every freed row landed)')      # freeing:integration
 
     def test_selector_cause_is_actually_called_for_every_selector(self):
         # The second half of the defect: a documented row that was never invoked.
@@ -120,11 +143,15 @@ class Digest(unittest.TestCase):
             if body == 'fullrun/design-beside-readout' and board == 'PolicySubmission' and header in ('policy', 'policy+fullrun', 'fullrun-only', 'two-on-a-line', 'no-import'):
                 self.assertEqual(rows['validate'], ('ok', 'None'), name)
                 self.assertEqual(rows['check_full_run_selector'], ('ok', 'True'), name)
+            elif body == 'fullrun/design-alone' and board == 'PolicySubmission' and header in ('policy', 'policy+fullrun', 'fullrun-only', 'two-on-a-line', 'no-import'):
+                # freeing G1 (S3-fix, `coherentOffered` on every topology): a QFT family alone without a readout declaration is not a design
+                # Lean offers beside the coherent readout, so the refusal of the base stands for this body
+                self.assertEqual(rows['validate'][0], 'ValueError', name)
             elif body in ('fullrun/design-beside-readout', 'fullrun/design-alone', 'fullrun/design-topology'):
                 self.assertEqual(rows['validate'][0], 'ValueError', name)
 
     def test_the_pinned_digest_holds(self):
-        self.assertEqual(sgs.digest(sgs.ENTRY_POINTS), sgs.SURFACE_DIGEST)
+        self.assertEqual(sgs.digest(sgs.ENTRY_POINTS), pinned('SURFACE_DIGEST'))
 
     def test_the_comparator_selector_moved_nothing_on_the_earlier_corpus(self):
         # Default preservation on the gate: the nine earlier rows, recomputed by the CURRENT gate over exactly the 793
@@ -133,7 +160,7 @@ class Digest(unittest.TestCase):
         # mention the comparator.
         digest, count = sgs.pre_comparator_digest()
         self.assertEqual(count, PRE_COMPARATOR_SIZE)
-        self.assertEqual(digest, sgs.PRE_COMPARATOR_DIGEST)
+        self.assertEqual(digest, pinned('PRE_COMPARATOR_DIGEST'))
 
     def test_the_pre_comparator_check_can_fail(self):
         # The check above is not vacuous: perturbing one earlier source's verdict moves the digest.
@@ -160,7 +187,7 @@ class Digest(unittest.TestCase):
         # source that does not select the hybrid, a cutting approximate CT, a non-default route or the comparator family.
         digest, count = sgs.pre_hybrid_lift_digest()
         self.assertEqual(count, PRE_HYBRID_LIFT_SIZE)
-        self.assertEqual(digest, sgs.PRE_HYBRID_LIFT_DIGEST)
+        self.assertEqual(digest, pinned('PRE_HYBRID_LIFT_DIGEST'))
 
     def test_the_exponent_family_moved_nothing_on_the_earlier_corpus(self):
         # Default preservation for the exponent family beside the coherent readout: the 11 earlier rows, recomputed by the CURRENT gate over exactly the 1621 sources
@@ -169,7 +196,7 @@ class Digest(unittest.TestCase):
         # family (the coherent data design, the measured designs, every default and refusal included).
         digest, count = sgs.pre_exponent_digest()
         self.assertEqual(count, PRE_EXPONENT_SIZE)
-        self.assertEqual(digest, sgs.PRE_EXPONENT_DIGEST)
+        self.assertEqual(digest, pinned('PRE_EXPONENT_DIGEST'))
 
     def test_the_catalytic_step_moved_only_the_full_run_closing_sentence_on_the_earlier_corpus(self):
         # Default preservation for the catalytic phase-product step: the 12 earlier rows, recomputed by the CURRENT gate
@@ -178,7 +205,7 @@ class Digest(unittest.TestCase):
         # hybrid or a rotation backend) moves any verdict, or any message other than that sentence, on an earlier source.
         digest, count = sgs.pre_cma_digest()
         self.assertEqual(count, PRE_CMA_SIZE)
-        self.assertEqual(digest, sgs.PRE_CMA_DIGEST)
+        self.assertEqual(digest, pinned('PRE_CMA_DIGEST'))
         # The map is not vacuous: without it the earlier digest does not hold.
         observed = {n: sgs.observe(t) for n, t in sgs.sources() if sgs._pre_cma_source(n)}
         self.assertNotEqual(sgs.digest(sgs.PRE_CMA_ENTRY_POINTS, observed), sgs.PRE_CMA_DIGEST)
@@ -189,7 +216,7 @@ class Digest(unittest.TestCase):
         # mapped back. Fails if admitting the methods moves any verdict, or any other message, on an earlier source.
         digest, count = sgs.pre_synthesis_digest()
         self.assertEqual(count, PRE_SYNTHESIS_SIZE)
-        self.assertEqual(digest, sgs.PRE_SYNTHESIS_DIGEST)
+        self.assertEqual(digest, pinned('PRE_SYNTHESIS_DIGEST'))
         observed = {n: sgs.observe(t) for n, t in sgs.sources() if sgs._pre_synthesis_source(n)}
         self.assertNotEqual(sgs.digest(sgs.ENTRY_POINTS, observed), sgs.PRE_SYNTHESIS_DIGEST)
 
@@ -199,7 +226,7 @@ class Digest(unittest.TestCase):
         # is mapped back. Fails if admitting `.classic m` moves any verdict, or any other message, on an earlier source.
         digest, count = sgs.pre_classic_digest()
         self.assertEqual(count, PRE_CLASSIC_SIZE)
-        self.assertEqual(digest, sgs.PRE_CLASSIC_DIGEST)
+        self.assertEqual(digest, pinned('PRE_CLASSIC_DIGEST'))
         observed = {n: sgs.observe(t) for n, t in sgs.sources() if sgs._pre_classic_source(n)}
         self.assertNotEqual(sgs.digest(sgs.ENTRY_POINTS, observed), sgs.PRE_CLASSIC_DIGEST)
 
@@ -258,6 +285,11 @@ class Digest(unittest.TestCase):
             oracle = observed[f'{board}|{header}|fullrun/design-beside-readout']['validate'][0] == 'ok'
             if body == 'fullrun/design-catalytic-step':
                 self.assertEqual(rows['validate'][0], 'ok' if oracle else 'ValueError', name)
+            elif LANDED and body in ('fullrun/cma-hybrid-catalytic-step', 'fullrun/cma-catalytic-step-and-rotation'):
+                # freeing A1 (a catalytic step beside the hybrid) and E1 (a step beside a synthesis method): both bodies are admitted
+                # where the header allows; the comparator header carries its own hybrid line, so the first is admitted there too
+                admitted = oracle or (body == 'fullrun/cma-hybrid-catalytic-step' and header == 'policy+comparator' and board == 'PolicySubmission')
+                self.assertEqual(rows['validate'][0], 'ok' if admitted else 'ValueError', name)
             elif oracle:
                 self.assertEqual(rows['validate'][0], 'ValueError', name)
                 want = {'fullrun/design-step-route': 'names a phase-product step backend',
@@ -285,13 +317,14 @@ class Digest(unittest.TestCase):
             if body == 'comparator/hybrid-exponent-coherent':
                 oracle = oracle or observed[f'{board}|{header}|comparator/all-defaults']['validate'][0] == 'ok'
             admitted = board == 'PolicySubmission' and oracle and body in (
-                'fullrun/exponent-exponent-coherent', 'comparator/hybrid-exponent-coherent')
+                'fullrun/exponent-exponent-coherent', 'comparator/hybrid-exponent-coherent',
+                'fullrun/exponent-exponent-and-data')                  # freeing G1: another family beside the exponent family
             with self.subTest(source=name):
                 if admitted:
                     self.assertEqual(rows['validate'], ('ok', 'None'))
                     self.assertEqual(rows['check_full_run_selector'], ('ok', 'True'))
                     self.assertEqual(rows['coherent_design_declared'], ('ok', 'True'))
-                elif body in ('fullrun/exponent-exponent-beside-readout', 'fullrun/exponent-exponent-and-data'):
+                elif body == 'fullrun/exponent-exponent-beside-readout':
                     self.assertEqual(rows['validate'][0], 'ValueError')
                     self.assertEqual(rows['coherent_design_declared'][0], 'Refused')
                 else:
@@ -420,9 +453,12 @@ class QualifyFullRun(unittest.TestCase):
         # the hybrid is (-6 accepts_more, -4 cause_changed, +10 identical).
         # The two classic-cut bodies made it 425/284/1232 over 1941: the admitted cut is decided as the hybrid's shipped
         # cut body is (+3 accepts_more, +17 identical), the refused member cut alike on both paths (+20 identical).
-        self.assertEqual(len(self.report['accepts_more']), 425)
-        self.assertEqual(len(self.report['cause_changed']), 284)
-        self.assertEqual(len(self.report['identical']), 1232)
+        # Freeing G1/G2: the coherent run's design bodies are accepted on both paths where the header allows (-10 accepts_more,
+        # -10 cause_changed, +20 identical).
+        # freeing:integration -- with every freed row landed: 409/270/1262 (the freed bodies are accepted on both paths where the header allows)
+        self.assertEqual(len(self.report['accepts_more']), 409 if LANDED else 415)
+        self.assertEqual(len(self.report['cause_changed']), 270 if LANDED else 274)
+        self.assertEqual(len(self.report['identical']), 1262 if LANDED else 1252)
 
     def test_the_cause_differs_only_where_a_header_refusal_pre_empts_the_selector_refusal(self):
         # Both paths REFUSE; only the stated cause differs. It is participant-facing text, so it is pinned rather

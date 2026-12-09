@@ -701,10 +701,24 @@ class ReadoutQualification(unittest.TestCase):
         for text in (with_design(PP, "def submittedPrimitive : Shor.PrimitiveSynthesis := .rossSelinger\n"),
                      with_design(PP, "  " + B2), with_design(PP, "private " + B2), with_design(PP, B2 + B2),
                      with_design(PP, "def submittedPrimitive : Shor.PrimitiveSynthesis :=\n  .catalyticB2\n"),
-                     with_design(PP, "-- " + B2), PP + B2, with_design(PTP, B2)):
+                     with_design(PP, "-- " + B2), PP + B2):
             self.setUp()
             self.assertEqual(self.run_pv(text)[2], omitted, text)
             self.assertFalse(pv.submitted_full_board_primitive(self.repo), text)
+
+    # freeing:F3 begin
+    def test_a_phase_triple_product_catalytic_b2_takes_the_readout_build(self):
+        # Row F3: a PhaseTripleProduct file that declares `.catalyticB2` is verified and published (ptp_primitive_overlay), and
+        # the intake prices the primitive only on the readout route's build, as for a PhaseProduct file. Production change that
+        # would fail this: recognising the declaration only inside a PhaseProduct namespace (the PTP file would reach the intake
+        # without the readout build and be refused there).
+        omitted = self.run_pv(PTP)[2]
+        self.setUp()
+        code, result, argv = self.run_pv(with_design(PTP, B2))
+        self.assertEqual((code, result["status"]), (0, "success"))
+        self.assertEqual(argv, omitted + ["--qualify-readout"])
+        self.assertTrue(pv.submitted_full_board_primitive(self.repo))
+    # freeing:F3 end
 
     def test_the_primitive_recogniser_is_the_intakes(self):
         # Fails if the verifier job and the intake disagree about which line declares the full-board primitive.

@@ -135,7 +135,7 @@ def check_coherent_export(document):
                          f"submitted_readout {selected!r} and {cause}")
 
 
-def check_table_options(document):
+def check_table_options(document, allow_scratch_negation=True):      # freeing:I1
     # Follow policy wrappers and tables, not unrelated metadata or notes.
     pending = [document]
     while pending:
@@ -146,7 +146,11 @@ def check_table_options(document):
             keys = sorted(DESIGN_KEYS.intersection(item))
             if keys:
                 raise ValueError(f"table policy JSON cannot select circuit design options ({', '.join(keys)}); use the supported Lean policy interface")
-            if item.get("negation", "oneQubit") != "oneQubit":
+            # freeing:I1 begin
+            # The scratch method is a ForShor `NegationMethod`; the boards price it from the compiled document (`export_v2.negation_overlay`).
+            # A caller whose result carries no `negation` key says `allow_scratch_negation=False` and keeps the refusal.
+            if item.get("negation", "oneQubit") not in (("oneQubit", "scratch") if allow_scratch_negation else ("oneQubit",)):
+            # freeing:I1 end
                 raise ValueError(f"the policy asks for negation {item['negation']!r}; the boards price oneQubit only")
             for key in ("policy", "policies", "recursion", "bands", "band_tables"):
                 if isinstance(wrapped := item.get(key), (dict, list)):

@@ -257,8 +257,9 @@ def template_text(P: tt.Policy, lib: str = DEFAULT_LIB, negation: "str | None" =
 
     `sliced_add`: False (the default, and what every caller but `starter.py template` passes: hosted intake builds the
     verifier's Lean text with this function, so the default text must never move) writes the file exactly as it always was;
-    True appends the one bit-sliced adder declaration (`SLICED_ADD_FORM`) to a PhaseProduct policy's file. A
-    PhaseTripleProduct policy has no such option (`R:sliced-ptp`), so its file is the same either way."""
+    True appends the one bit-sliced adder declaration (`SLICED_ADD_FORM`) to a PhaseProduct policy's file. The template
+    writes no such line in a PhaseTripleProduct file (a PhaseTripleProduct policy takes the line with no design option, and
+    you add it yourself), so that file is the same either way."""
     negation = None if negation is None else negation_of({"negation": negation})
     if P.mode == tt.TRIPLE:
         return ptp_template_text(P, lib, negation)

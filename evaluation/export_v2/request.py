@@ -34,7 +34,9 @@ def build_request(policy_json: Dict[str, Any], *, model: Dict[str, Any], store: 
                   forshor: Optional[Dict[str, Any]] = None, primitive_from: Optional[str] = None,
                   log: Callable[[str], None] = lambda s: None, full_run: Optional[Dict[str, Any]] = None,
                   compiled: Optional[Dict[str, Any]] = None, provider=None,
-                  sliced: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                  sliced: Optional[Dict[str, Any]] = None,
+                  negation: Optional[Dict[str, Any]] = None,      # freeing:I1
+                  boards: Optional[List[str]] = None) -> Dict[str, Any]:      # freeing:I1
     """The coherent request. `full_run` is a coherent export's compiled exponent-only selection, bound and gated by
     the intake (`intake_v2.check_coherent_full_run_export`); its design is priced at `mapping.DESIGN_DELTA` by
     `qft_overlay` on the coherent run, exactly as `_build_request` prices any design. None (every other caller) builds the
@@ -50,7 +52,9 @@ def build_request(policy_json: Dict[str, Any], *, model: Dict[str, Any], store: 
                           primitive_from=primitive_from, log=log, **({"full_run": full_run} if full_run is not None else {}),
                           **({"aqft": aqft} if aqft is not None else {}), **({"provider": provider} if provider is not None else {}),
                           **({"leaf": leaf} if leaf is not None else {}),
-                          **({"sliced": sliced} if sliced is not None else {}))
+                          **({"sliced": sliced} if sliced is not None else {}),
+                          **({"negation": negation} if negation is not None else {}),      # freeing:I1
+                          **({"requested_boards": boards} if boards is not None else {}))      # freeing:I1
 
 
 def build_measured_request(policy_json: Dict[str, Any], *, compiled, verifier_pin, lean_source, model,
@@ -153,6 +157,7 @@ def build_hybrid_request(policy_json: Dict[str, Any], *, compiled, verifier_pin,
         if leaf is not None:
             # Beside a declared leaf an explicit Ross-Selinger field is an override the leaf must see.
             from .full_leaf_overlay import leaf_scopes
+            from .hybrid_compose import leaf_scopes   # freeing:H5 (the Step 4 method beside the hybrid's leaf)
             rotations = leaf_scopes(printed.get("submitted_full_run"), hybrid=True)
         selection = compiled_comparator(compiled)
     except Refused as error:
@@ -168,9 +173,15 @@ def build_hybrid_request(policy_json: Dict[str, Any], *, compiled, verifier_pin,
     policy = eng.tables.Policy.from_json(policy_json)
     if policy.mode != eng.tables.PAIR or epoch_of(model) != comparator_overlay.EPOCH:
         raise ValueError("hybrid pricing supports only PhaseProduct under the current epoch")
-    bound = (comparator_overlay.bind_compiled_hybrid(policy, compiled, verifier_pin=verifier_pin,
-                                                     lean_source=lean_source, selection=selection) if provider is None
-             else bind_provider_hybrid(provider, compiled, lean_source=lean_source, selection=selection))
+    from . import hybrid_compose            # freeing:HC begin -- the old binder first, the fork where it refuses
+    bound = (hybrid_compose.bind_compiled_hybrid(policy, compiled, verifier_pin=verifier_pin,
+                                                 lean_source=lean_source, selection=selection) if provider is None
+             else hybrid_compose.bind_provider_hybrid(provider, compiled, lean_source=lean_source, selection=selection))
+    # freeing:HC end
+    # freeing:A1 begin
+    from . import steps_compose
+    steps_compose.attach_steps(bound, compiled)
+    # freeing:A1 end
     readout = bound.evidence.get("readout") if bound.readout == "measured" else None
     if readout is not None and is_recorded(readout):
         raise ValueError(HYBRID_NEEDS_CURRENT_READOUT)
@@ -256,7 +267,10 @@ def full_primitive_of(compiled: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         return None
     selection = compiled[fbp.PRIMITIVE_KEY]
     fbp.primitive_of(selection)     # catalyticB2; adaptiveB3 refused by name (R:exclusive)
-    return json.loads(json.dumps(selection))
+    # freeing:H6 begin
+    from . import steps_compose
+    return steps_compose.carry_rs_steps(json.loads(json.dumps(selection)), compiled)
+    # freeing:H6 end
 
 
 def without_full_primitive(compiled: Dict[str, Any]) -> Dict[str, Any]:
@@ -283,6 +297,15 @@ def leaf_of(compiled: Any) -> Optional[Dict[str, Any]]:
     compiled object, or None: no leaf, or the uniform leaf (the legacy `submitted_primitive` path). Refused by
     `phase_leaf`'s classes. Raises `ValueError`."""
     from . import phase_leaf
+    # freeing:F2 begin
+    from . import ptp_leaf_overlay
+    if ptp_leaf_overlay.is_ptp_document(compiled) and phase_leaf.LEAF_KEY in compiled:
+        try:
+            ptp_leaf = ptp_leaf_overlay.leaf_of(compiled)           # `phase_leaf.parse_leaf` refuses a `forshor.ptp-*` leaf
+        except phase_leaf.LeafRefused as error:
+            raise ValueError(str(error)) from error
+        return json.loads(json.dumps(ptp_leaf))
+    # freeing:F2 end
     leaf = phase_leaf.printed_leaf(compiled)
     return None if leaf is None else json.loads(json.dumps(compiled[phase_leaf.LEAF_KEY]))
 
@@ -300,7 +323,7 @@ def leaf_label_of(priced: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     declaration (their realised parameters may differ: each board prices its own circuit). The publisher writes it on
     the stored rows and keys a leaf variant by it; the request carries it on the panels only. Raises `ValueError`."""
     blocks = [((p.get("panel") or {}).get("fullRun") or {}).get("leaf") if p.get("board") == "full"
-              else (p.get("panel") or {}).get("leaf") for p in priced if p.get("board") != "ptp"]
+              else (p.get("panel") or {}).get("leaf") for p in priced]   # freeing:F2 (the ptp panels' leaf is read too)
     label = mapping.check_leaf_pairing(blocks)
     return None if label is None else json.loads(json.dumps(label))
 
@@ -308,7 +331,7 @@ def leaf_label_of(priced: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
 def aqft_of(compiled: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """The approximate-QFT driver a readout-route export carries, checked by ForShor's rule names
     (`intake_v2.compiled_aqft`), or None. Raises `ValueError`."""
-    from intake_v2 import Refused, compiled_aqft
+    from intake_v2 import Refused, compiled_aqft_composed as compiled_aqft  # freeing:C2
     try:
         driver = compiled_aqft(compiled)
     except Refused as error:
@@ -561,7 +584,9 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
                    readout=None, full_run=None, primitive_from=None, primitive=None, preparation=None,
                    primitive_evidence=None, hybrid=None, full_primitive=None, fallback=None,
                    pp_preparation=None, aqft=None, aqft_hybrid=None, provider=None, leaf=None, sliced=None,
-                   log=lambda s: None):
+                   board_q=False,   # freeing:F3 (a published PhaseTripleProduct B2 row: board Q + the catalyst's slots)
+                   log=lambda s: None, negation=None,      # freeing:I1
+                   requested_boards=None):      # freeing:I1
     # First, before any evidence lookup or any pricing: a compiled selection this pipeline cannot convert is
     # reported, never priced as the default, and no part of a request is built for it. A selection that DOES
     # convert is threaded to the pricing loop below, at `mapping.DESIGN_DELTA` and nowhere else: the QFT design
@@ -577,7 +602,15 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
     leaf_rotations = None
     if leaf is not None:
         from .full_leaf_overlay import leaf_scopes
+        # freeing:G3 begin
+        if readout is None and hybrid is None:
+            from .coherent_leaf_overlay import leaf_scopes       # the coherent run also takes `exponent` as a site
+        # freeing:G3 end
         leaf_rotations = leaf_scopes(full_run)
+    # freeing:G2 begin
+    if readout is None and (hybrid is None or getattr(hybrid, "readout", None) == "coherent"):
+        from .coherent_synthesis import split_rotations          # the coherent run also takes `exponent` as a site
+    # freeing:G2 end
     full_run, rotations = split_rotations(full_run)
     if rotations and fallback:
         raise ValueError("a rotation-fallback selection is passed once, in the selection or beside the hybrid")
@@ -586,9 +619,12 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
     eng = engine.load()
     policy = eng.tables.Policy.from_json(policy_json)
     if sliced is not None:
-        check_sliced_request(sliced, policy=policy, pair=eng.tables.PAIR, hybrid=hybrid, primitive=primitive,
-                             full_primitive=full_primitive, aqft=aqft, aqft_hybrid=aqft_hybrid, fallback=fallback,
-                             provider=provider, leaf=leaf)
+        # freeing:D1 begin
+        from . import sliced_v2
+        sliced_v2.check_sliced_request(sliced, policy=policy, pair=eng.tables.PAIR, hybrid=hybrid, primitive=primitive,
+                                       full_primitive=full_primitive, aqft=aqft, aqft_hybrid=aqft_hybrid, fallback=fallback,
+                                       provider=provider, leaf=leaf)
+        # freeing:D1 end
     if primitive_from is not None and (not isinstance(primitive_from, str) or not re.fullmatch(r"[0-9a-f]{40}", primitive_from)
                                         or primitive_from == head_sha or primitive_from not in accepted_ids):
         raise ValueError("a full-only variant needs a different accepted primitive entry")
@@ -611,10 +647,15 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
     elif full_primitive is not None and full_primitive.get("backend") == "catalytic-b2":
         raise ValueError("a catalyticB2 full-run submission reprices its PhaseProduct row: its catalyst "
                          "preparation words are required")
-    if aqft is not None and (hybrid is not None or primitive or full_primitive is not None or fallback):
+    # freeing:C4 begin
+    # freeing:C5 begin
+    if aqft is not None and (hybrid is not None or primitive or (full_primitive is not None
+                                                                  and full_primitive.get("backend") != "catalytic-b2")):
         raise ValueError("an aqft driver on the reference multiplication is priced without a hybrid, a primitive (standalone or "
                          "full-board) or a fallback (on the "
                          "hybrid it is the hybrid's cuts); beside a full-run QFT design both are priced in its block")
+    # freeing:C5 end
+    # freeing:C4 end
     # A declared PhaseProduct leaf (the compiled `forshor.phase-leaf/v1` object) is priced on the PhaseProduct and the full
     # panel at `mapping.DESIGN_DELTA`, the submission's only rows. The uniform leaf is the catalyticB2 primitive and never arrives here.
     leaf_decl = None
@@ -623,12 +664,16 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
         leaf_decl = phase_leaf.leaf_of_selection(leaf)
         if primitive or full_primitive is not None or pp_preparation is not None:
             raise ValueError("R:leaf-twice: a PhaseProduct leaf is not priced beside a synthesis primitive")
-        if aqft is not None:
+        # freeing:C4 begin
+        if aqft is not None and leaf_decl.form != "rotations":
             raise ValueError("R:leaf-aqft: a PhaseProduct leaf is not priced beside an approximate-QFT driver on the "
                              "reference multiplication")
+        # freeing:C4 end
     if aqft_hybrid is not None and hybrid is None:
         raise ValueError("a hybrid's aqft key needs the hybrid")
-    if aqft_hybrid is not None and (full_primitive is not None or primitive):
+    # freeing:C1 begin -- the driver on the hybrid is its cuts, and the full-board primitive is priced on them
+    if aqft_hybrid is not None and primitive:
+    # freeing:C1 end
         # ForShor's `Shor.OptIn.aqftExclusive` refuses a driver beside a non-default primitive on either multiplication.
         raise ValueError("R:exclusive: an aqft driver on the hybrid is not priced beside a primitive (standalone or "
                          "full-board)")
@@ -638,6 +683,29 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
         # board takes no primitive at all, so including it would publish the plain coherent run beside a standalone
         # price -- announcing the default as if the option had been honoured on the whole run.
         boards = ["pp" if policy.mode == eng.tables.PAIR else "ptp"]
+    # freeing:I1 begin
+    # The scratch negation (`negation_overlay`): the policy's single-product board only, beside no other option. The tree's own
+    # declaration (`raw.scratch_negation`) and the request's agree, or nothing is priced. The board set of a scratch request is that
+    # one board unless the caller names its boards; a request that names the full order-finding board (a full-only variant, or a
+    # `requested_boards` that lists it) is refused by `R:negation-full`, never narrowed to the other board.
+    if requested_boards is not None and negation is None:
+        raise ValueError("a board set is named for the scratch negation only")
+    tree_scratch = provider is not None and bool(getattr(provider, "raw", {}).get("scratch_negation"))
+    if (negation is not None) != tree_scratch and provider is not None:
+        raise ValueError("R:negation-unpriced: a tree that names the scratch negation is priced with its declaration, and only then")
+    if negation is not None:
+        from . import negation_overlay
+        single = "pp" if policy.mode == eng.tables.PAIR else "ptp"
+        if requested_boards is not None:
+            boards = list(requested_boards)
+        elif not primitive_from:
+            boards = [single]
+        negation_overlay.check_request(negation, boards=boards, readout=bool(readout), hybrid=hybrid,
+                                       aqft=aqft if aqft is not None else aqft_hybrid, primitive=primitive,
+                                       full_primitive=full_primitive, fallback=fallback, design=design, leaf=leaf, sliced=sliced)
+        if boards != [single]:
+            raise ValueError(f"the scratch negation is priced on the {single} board alone ({boards} requested)")
+    # freeing:I1 end
     mirror_board = "ptp" if "ptp" in boards else "pp"
     mirror, why = store.stomirror(policy_json, model, mirror_board)
     if mirror is None:
@@ -676,6 +744,7 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
                                     # so a default request's bytes cannot move.
                                     **({"primitive": primitive,
                                         "preparation": (preparation or {}).get(delta)} if primitive else {}),
+                                    **({"board_q": True} if board_q and primitive else {}),   # freeing:F3
                                     # The hybrid comparator is priced on the full board at `mapping.HYBRID_DELTA` only
                                     # (the loop above leaves the full board out elsewhere). Without one no keyword is
                                     # passed, as for the primitive.
@@ -693,7 +762,10 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
                                     # The bit-sliced adder is priced on every board and delta the request prices, composed
                                     # with whichever of the readout and the design the same call carries. Without one no
                                     # keyword is passed, as for every option above.
-                                    **({"sliced": sliced} if sliced is not None else {}))
+                                    **({"sliced": sliced} if sliced is not None else {}),
+                                    # The scratch negation is priced on every board and delta the request prices (the policy's own
+                                    # single-product board); without one no keyword is passed.
+                                    **({"negation": negation} if negation is not None else {}))      # freeing:I1
         if readout and "readoutQft" in views.get("full", {}).get("full", {}):
             from .readout_pins import current_pair, is_recorded
             rules = views["full"]["full"]["readoutQft"]["componentRules"]
@@ -736,6 +808,14 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
         raise ValueError("R:sliced-unpriced: the bit-sliced adder was not priced on every panel of the request")
     if sliced is not None and any(b["sourceSha256"] != sliced["sourceSha256"] for b in sliced_blocks(priced)):
         raise ValueError("R:sliced-source: a panel's sliced-adder annotation names another source than the declaration")
+    # freeing:I1 begin
+    from . import negation_overlay as _negation_overlay
+    negation_key = _negation_overlay.archive_negation_of(priced)
+    if (negation_key is None) != (negation is None):
+        raise ValueError("R:negation-unpriced: the scratch negation was not priced on every panel of the request")
+    if negation is not None and any(b["sourceSha256"] != negation["sourceSha256"] for b in _negation_overlay.blocks(priced)):
+        raise ValueError("R:negation-source: a panel's scratch-negation annotation names another source than the declaration")
+    # freeing:I1 end
     request = {
         "schema": "forshor.publish/v2", "evaluationKey": evaluation_key, "baseGeneration": base_generation,
         "evaluation": {"repository": SUBMISSIONS_REPO, "headSha": head_sha, "archiveCommit": archive_commit, "runId": run_id,
@@ -744,7 +824,8 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
                     **({"comparator": comparator} if comparator is not None else {}),
                     **({"primitive": full_selection} if full_selection is not None else {}),
                     **({"aqft": aqft_key} if aqft_key is not None else {}),
-                    **({"adder": adder} if adder is not None else {})},
+                    **({"adder": adder} if adder is not None else {}),
+                    **({"negation": negation_key} if negation_key is not None else {})},      # freeing:I1
         "model": model,
         "submission": {"id": head_sha, "pullRequestUrl": pr_url, "submittedAt": submitted_at,
                        "contributors": [{"githubLogin": github_login, "role": "submitter", "evidenceUrl": pr_url}],
@@ -758,4 +839,6 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
         check_archive_aqft(request)
     if adder is not None:
         check_archive_adder(request)
+    if negation_key is not None:                                                           # freeing:I1
+        _negation_overlay.check_archive_negation(request)                                  # freeing:I1
     return request

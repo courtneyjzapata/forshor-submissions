@@ -50,16 +50,27 @@ def _sub(a: Dict[str, int], b: Dict[str, int], m: int) -> Dict[str, int]:
     return {k: a[k] - m * b.get(k, 0) for k in a}
 
 
-def walk(raw: dict, n: int):
+def walk(raw: dict, n: int, sliced: bool = False):
     """Every call of the tree on n-bit operands: ("node", depth, width, band, table, common width, own counts) for a
-    recursing call and ("leaf", depth, width, counts) for a base case, `bands` expanded along the chain."""
+    recursing call and ("leaf", depth, width, counts) for a base case, `bands` expanded along the chain.
+
+    `sliced` (freeing:D3; False changes nothing): every shifted `addScaled` priced as one adder, so a node's own counts are
+    less the sliced-adder saving of its table's shifted ops at its common width, channel by channel (`sliced_v2`)."""
     policy = tree_overlay.policy_of(raw)
     mode = policy.mode
     out = []
 
     def level(table, w, child):
         own = _counts(mode, (table,), (w, child))
-        return _sub(own, _counts(mode, (), (child,)), 2 * table.k - 1)
+        counts = _sub(own, _counts(mode, (), (child,)), 2 * table.k - 1)
+        # freeing:D3 begin
+        if sliced:
+            from . import sliced_add_overlay as sao
+            from forshor_qualtran import cost_conventions
+            saving = sao.Level(0, int(child), 1, cost_conventions.SIDES[mode], sao._shifted_ops(table)).saving("board")
+            counts = {k: v - saving.get(k, 0) for k, v in counts.items()}
+        # freeing:D3 end
+        return counts
 
     def visit(node, w, d):
         if node == "bands":
@@ -92,13 +103,18 @@ def walk(raw: dict, n: int):
     return policy, out
 
 
-def pp_view(raw: dict, n: int, delta: float, title: str) -> Dict[str, Any]:
-    """The PhaseProduct board's view of the tree in `raw`, in `policy_view.view`'s keys."""
+def pp_view(raw: dict, n: int, delta: float, title: str, negation=None, sliced=None) -> Dict[str, Any]:
+    """The PhaseProduct board's view of the tree in `raw`, in `policy_view.view`'s keys. `negation` is the scratch-negation declaration
+    (`negation_overlay.declared`), given exactly when `raw` names the scratch method.
+
+    `sliced` (freeing:D3; None changes nothing): the declaration `{"declaration", "sourceSha256"}` of the bit-sliced adder; the
+    view is then priced with every shifted add as one adder (`walk(..., sliced=True)`, `tree_overlay.price_pp(..., sliced=True)`) and
+    carries the option's annotation as `slicedAdd`."""
     eng = engine.load()
     import sto_currency as currency
     from .pricing import _all_tables
 
-    policy, calls = walk(raw, n)
+    policy, calls = walk(raw, n, sliced=sliced is not None)       # freeing:D3
     total: Counter = Counter()
     by_depth: Dict[int, Counter] = defaultdict(Counter)
     for c in calls:
@@ -114,7 +130,7 @@ def pp_view(raw: dict, n: int, delta: float, title: str) -> Dict[str, Any]:
             return currency.t_count(dict(counts), delta=delta)["t_count"]
         return currency.t_count(dict(counts), eps=eps)["t_count"]
 
-    pp = tree_overlay.price_pp(raw, n, [delta])
+    pp = tree_overlay.price_pp(raw, n, [delta], sliced=sliced is not None)       # freeing:D3
     base = eng.policy_view.view(policy, n, delta, title)
     depth = max(c[1] for c in calls)
     from forshor_qualtran import cost_conventions
@@ -159,6 +175,18 @@ def pp_view(raw: dict, n: int, delta: float, title: str) -> Dict[str, Any]:
         "policy_json": base["policy_json"],
         "tree_price": pp,
     }
+    # freeing:I1 begin
+    if raw["scratch_negation"] != (negation is not None):
+        raise ValueError("R:negation-unpriced: a tree that names the scratch negation is priced with its declaration, and only then")
+    if negation is not None:
+        from . import negation_overlay
+        negation_overlay.adjust_tree_view(raw, view, negation)
+    # freeing:I1 end
+    # freeing:D3 begin
+    if sliced is not None:
+        from . import sliced_v2
+        view["slicedAdd"] = sliced_v2.tree_board_annotation(raw, n, sliced)
+    # freeing:D3 end
     return view
 
 
@@ -219,7 +247,13 @@ def full_view(pp, n: int, delta: float, delta_key: str, title: str, **hooks) -> 
     run = pp.run
     fa = run.fa
     full = pp.coherent(delta)
-    view = pp_view(pp.raw, n, delta, title)
+    # freeing:D3 begin
+    sliced = hooks.get("sliced")
+    if sliced is not None:
+        import copy
+        full = copy.deepcopy(full)                  # the option corrects `full` in place; the provider's cached result is not its own
+    # freeing:D3 end
+    view = pp_view(pp.raw, n, delta, title, **({"sliced": sliced} if sliced is not None else {}))       # freeing:D3
     widths = full["widths"]
     import attrs
     core = attrs.evolve(fa.core(n), policy=run.holder, convention=run.spec)
@@ -249,12 +283,22 @@ def full_view(pp, n: int, delta: float, delta_key: str, title: str, **hooks) -> 
     pp_T = sum(u["T"] for u in usage) or 1.0
     for u in usage:
         u["share"] = u["T"] / pp_T
+    # freeing:D3 begin
+    if sliced is not None:
+        from . import sliced_v2
+        sliced_v2.adjust_usage(pp, usage)
+    # freeing:D3 end
     tables_used = sorted(({**e, "widths": sorted(e["widths"], reverse=True)} for e in used.values()),
                          key=lambda e: (-e["k"], e["id"]))
     layout = fa.layout(run.holder, widths)
     if layout["total"] != full["qubits_layout"]:
         raise AssertionError(f"the tree's static layout {layout['total']} is not its run's {full['qubits_layout']}")
     census = tree_overlay.full_census(pp.raw, delta, run)
+    # freeing:D3 begin
+    if sliced is not None:
+        from . import sliced_v2
+        sliced_v2.adjust_census(pp, census)
+    # freeing:D3 end
     whole = dict(full, layout=layout, ladder_str=" -> ".join(f"{x['W']}:{x['k'] or 'leaf'}" for x in main),
                  label=" + ".join(dict.fromkeys(t["id"] for t in tables_used)) or "leaf",
                  main_label=" + ".join(dict.fromkeys(x["table"] for x in main if x["k"])) or "leaf",
@@ -277,12 +321,20 @@ def tree_panel(view: Dict[str, Any], raw: dict, *, board: str, full_qubits_proof
     from . import mapping
     panel = mapping.panel_of(view, board=board, **panel_args)
     panel["tree"] = tree_overlay.panel_tree(raw, view["n"])
-    if board == "pp" and ("primitive" in panel or "qubits" in panel.get("leaf", {})):
+    # freeing:I1 begin
+    # A scratch-negation tree's Q is a formula under the scratch method, so the panel keeps the band policy's own label for it, like a leaf's.
+    scratch = "scratchNegation" in panel
+    # freeing:I1 end
+    # freeing:D3 begin
+    from . import sliced_v2
+    unproved = sliced_v2.tree_q_unproved(view)       # the sliced circuit is not the one TreePolicyQubits / TreePolicyFullQubits state
+    # freeing:D3 end
+    if (board == "pp" and ("primitive" in panel or "qubits" in panel.get("leaf", {}) or scratch)) or unproved:      # freeing:I1 freeing:D3
         # The standalone primitive (or a declared PhaseProduct leaf that offers its own Q) prices another circuit than
         # the phase product `TreePolicyQubits` proves, and its own Q is the ranked one: the panel's own `qubits` keeps
         # the engine's number, labelled as a band policy's is, not proved. A leaf that keeps the Q keeps the proof's label.
         panel["qubitsLabel"], panel["qubitsRule"] = view["qubits_label_band"], view["qubits_rule_band"]
-    if board == "full" and full_qubits_proof is not None:
+    if board == "full" and full_qubits_proof is not None and not unproved:       # freeing:D3
         f = panel["fullRun"]
         if mapping.reference_circuit_priced(f):
             w, extra = f["widths"], full_qubits_proof["extra"]

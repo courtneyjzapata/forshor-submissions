@@ -323,8 +323,9 @@ def test_the_full_order_finding_board_takes_no_primitive(receipts):
 @pytest.mark.slow
 @pytest.mark.parametrize("broken,reason", [
     ({"benchmark": {"bits": 1024}}, "unsupported primitive benchmark"),
-    # Refused one gate EARLIER, by `policy_from_lean`'s own negation rule, which this route left untouched.
-    ({"negation": "scratch"}, "the boards price oneQubit only"),
+    # Refused one gate EARLIER, by `policy_from_lean`'s own negation rule (freeing:audit-fix S1: by the id `negation_overlay.check_request`
+    # names for the primitive route, `R:negation-primitive`).
+    ({"negation": "scratch"}, "R:negation-primitive"),
     ({"schema": "forshor.ptp-policy-submission/v1"}, "unsupported primitive benchmark"),
 ])
 def test_a_foreign_benchmark_negation_or_schema_is_refused(broken, reason, receipts, template, monkeypatch, tmp_path):

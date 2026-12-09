@@ -1,0 +1,2536 @@
+{
+ "rows": [
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-fallback|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-mixed-fallback|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-direct|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-measured|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-explicit-default|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "note": "measured at freeing/pt: sites are the exact resulting spelling of each id (ptp_leaf_overlay.py is new; ptp_route.py and the policy_source.py F2 hunk spell leaf-twice)",
+   "removedIds": [],
+   "row": "F2",
+   "siteChanges": [
+    {
+     "id": "leaf-malformed",
+     "sites": {
+      "evaluation/export_v2/full_leaf_overlay.py": 10,
+      "evaluation/export_v2/phase_leaf.py": 12,
+      "evaluation/export_v2/ptp_leaf_overlay.py": 1
+     }
+    },
+    {
+     "id": "leaf-ptp",
+     "sites": {
+      "evaluation/archive_policy.py": 1,
+      "evaluation/export_v2/phase_leaf.py": 3,
+      "evaluation/export_v2/pricing.py": 1,
+      "evaluation/export_v2/ptp_leaf_overlay.py": 4,
+      "scripts/ci/policy_source.py": 3
+     }
+    }
+   ],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-fallback|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-mixed-fallback|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-direct|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-measured|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-explicit-default|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|F2/ptp-leaf-uniform|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|F2/ptp-leaf-cma|*"
+    }
+   ]
+  },
+  {
+   "flips": [],
+   "newIds": [
+    "ptp-primitive-route",
+    "ptp-q-convention"
+   ],
+   "newSources": [],
+   "note": "ptp_primitive_overlay.py (new) names its two refusal classes",
+   "removedIds": [],
+   "row": "F3",
+   "siteChanges": [],
+   "textChanges": []
+  },
+  {
+   "flips": [],
+   "newIds": [
+    "negation-aqft",
+    "negation-design",
+    "negation-epoch",
+    "negation-form",
+    "negation-full",
+    "negation-full-primitive",
+    "negation-hybrid",
+    "negation-leaf",
+    "negation-lean-peak",
+    "negation-panels",
+    "negation-primitive",
+    "negation-readout",
+    "negation-sliced",
+    "negation-source",
+    "negation-synthesis",
+    "negation-unpriced"
+   ],
+   "newSources": [],
+   "note": "I1 (scratch negation): no refusal on the gate surface; the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay. The refusal sites intake_v2.py, tree_route/board.py, tree_overlay.py and the pack's policy_options.py are narrowed, not removed: every route that is not the plain coherent band route or the tree's PhaseProduct board refuses with the text it has today. The new `R:negation-*` ids are spelled by negation_overlay.py and the request, mapping and tree_view guards.",
+   "removedIds": [],
+   "row": "I1",
+   "siteChanges": [],
+   "textChanges": []
+  },
+  {
+   "flips": [
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|empty-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|empty-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|empty-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|misplaced|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|misplaced|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|misplaced|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|no-header|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|no-header|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|no-header|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|no-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|no-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|no-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|no-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|policy|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|policy|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|policy|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|policy|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|unapproved|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|unapproved|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|unapproved|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step1-catalytic-comparator-family-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step1-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step1-step2-step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step2-catalytic-cuts-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step2-step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step5-catalytic-hybrid|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "note": "RULE-110 (steps 1/2/5 beside the HRS comparator; step4 stays refused)",
+   "removedIds": [],
+   "row": "A1",
+   "siteChanges": [
+    {
+     "id": "aqft-budget",
+     "sites": {
+      "evaluation/export_v2/aqft_overlay.py": 4,
+      "evaluation/export_v2/steps_compose.py": 2
+     }
+    },
+    {
+     "id": "aqft-catalytic-step",
+     "sites": {
+      "evaluation/export_v2/aqft_overlay.py": 3,
+      "evaluation/export_v2/mapping.py": 1,
+      "evaluation/export_v2/steps_compose.py": 2,
+      "evaluation/intake_v2.py": 2
+     }
+    },
+    {
+     "id": "aqft-census",
+     "sites": {
+      "evaluation/export_v2/aqft_overlay.py": 5,
+      "evaluation/export_v2/steps_compose.py": 3
+     }
+    },
+    {
+     "id": "aqft-stacked",
+     "sites": {
+      "evaluation/export_v2/aqft_overlay.py": 5,
+      "evaluation/export_v2/steps_compose.py": 3,
+      "evaluation/intake_v2.py": 1
+     }
+    },
+    {
+     "id": "catalytic-step-primitive",
+     "sites": {
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/steps_compose.py": 1,
+      "evaluation/intake_v2.py": 1
+     }
+    },
+    {
+     "id": "epoch",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/full_leaf_overlay.py": 1,
+      "evaluation/export_v2/steps_compose.py": 1
+     }
+    },
+    {
+     "id": "primitive-expected",
+     "sites": {
+      "evaluation/export_v2/full_board_primitive.py": 5,
+      "evaluation/export_v2/full_leaf_overlay.py": 3,
+      "evaluation/export_v2/steps_compose.py": 8
+     }
+    }
+   ],
+   "textChanges": [
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|empty-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|misplaced|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|no-header|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|unapproved|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step1-catalytic-comparator-family-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step1-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step1-step2-step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step2-catalytic-cuts-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step2-step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step5-catalytic-hybrid|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step1-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step2-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step2-step5-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step4-catalytic-driver-all-roles|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step5-catalytic-driver-arith|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "note": "RULE-112 (driver + catalytic step)",
+   "removedIds": [],
+   "row": "C2",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step1-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step2-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step2-step5-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step4-catalytic-driver-all-roles|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step5-catalytic-driver-arith|*"
+    }
+   ]
+  },
+  {
+   "flips": [],
+   "newIds": [],
+   "newSources": [],
+   "note": "RULE-113 (catalytic step + catalyticB2): step wins its sites, B2 owns the rest no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "removedIds": [],
+   "row": "C3",
+   "siteChanges": [],
+   "textChanges": []
+  },
+  {
+   "flips": [
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|E1/hybrid-cuts-step5-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|E1/hybrid-step1-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|E1/hybrid-step2-catalytic-comparator-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step1-catalytic-data-family-rotations-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step1-catalytic-step4-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step1-step2-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step2-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step4-catalytic-scratch-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step5-catalytic-work-rotations|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "note": "RULE-111 (catalytic step + synthesis method in one design)",
+   "removedIds": [],
+   "row": "E1",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PTPPolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_full_run_selector",
+     "source": "PTPPolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "check_legacy_full_run_source",
+     "source": "PTPPolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "coherent_design_declared",
+     "source": "PTPPolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "validate",
+     "source": "PolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|E1/hybrid-cuts-step5-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|E1/hybrid-step1-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|E1/hybrid-step2-catalytic-comparator-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step1-catalytic-data-family-rotations-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step1-catalytic-step4-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step1-step2-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step2-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|E1/step4-catalytic-hybrid-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step4-catalytic-scratch-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step5-catalytic-work-rotations|*"
+    }
+   ]
+  },
+  {
+   "flips": [],
+   "newIds": [],
+   "newSources": [],
+   "note": "hybrid + comparatorRotations := .rossSelinger + another method (bug-like refusal R:fallback-catalytic) no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "removedIds": [],
+   "row": "E3",
+   "siteChanges": [],
+   "textChanges": []
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H6/b2-hybrid-step2-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/b2-step1-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/b2-step2-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/b2-step2-step5-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/b2-step4-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/uniform-leaf-step2-rs|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "note": "RULE-140 (explicit RS step beside catalyticB2 / uniform leaf)",
+   "removedIds": [],
+   "row": "H6",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H6/b2-hybrid-step2-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/b2-step1-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/b2-step2-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/b2-step2-step5-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/b2-step4-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/uniform-leaf-step2-rs|*"
+    }
+   ]
+  },
+  {
+   "flips": [],
+   "newIds": [],
+   "newSources": [],
+   "note": "R:primitive-global-synthesis (global method beside catalyticB2) no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "removedIds": [],
+   "row": "H7",
+   "siteChanges": [],
+   "textChanges": []
+  },
+  {
+   "flips": [],
+   "note": "exact resulting sites of the ids export_v2/hybrid_compose.py spells (it re-spells the old module's refusals as the fork); rows B1 B2 B3-A G1h A2 H5 share this declaration",
+   "row": "B1",
+   "siteChanges": [
+    {
+     "id": "cmp-approx-inside",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 2,
+      "evaluation/export_v2/hybrid_compose.py": 2
+     }
+    },
+    {
+     "id": "cmp-approx-stacked",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 2
+     }
+    },
+    {
+     "id": "cmp-scaled-route",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 4,
+      "evaluation/export_v2/hybrid_census.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "cmp-scratch-family",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 2,
+      "evaluation/export_v2/fallback_overlay.py": 3,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "cmp-selective-kick",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "exponent-measured",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 3,
+      "evaluation/export_v2/hybrid_compose.py": 2
+     }
+    },
+    {
+     "id": "fallback-family",
+     "sites": {
+      "evaluation/export_v2/fallback_overlay.py": 6,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "hybrid-convention",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/hybrid_census.py": 2,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "leaf-census",
+     "sites": {
+      "evaluation/export_v2/full_leaf_overlay.py": 12,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "leaf-cma-census",
+     "sites": {
+      "evaluation/export_v2/full_leaf_overlay.py": 4,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "leaf-cma-none",
+     "sites": {
+      "evaluation/export_v2/full_leaf_overlay.py": 3,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "leaf-no-site",
+     "sites": {
+      "evaluation/export_v2/full_leaf_overlay.py": 3,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    },
+    {
+     "id": "synthesis-malformed",
+     "sites": {
+      "evaluation/export_v2/fallback_overlay.py": 4,
+      "evaluation/export_v2/hybrid_compose.py": 1
+     }
+    }
+   ],
+   "textChanges": []
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-fallback-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-mixed-fallback-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-direct-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step2-step4-methods-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-direct-global-synthesis-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-method-comparator-family-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-method-comparator-rotations-hybrid|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "A2",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-fallback-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-mixed-fallback-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-direct-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step2-step4-methods-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-direct-global-synthesis-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-method-comparator-family-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-method-comparator-rotations-hybrid|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-rs-hybrid-rotations-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-rs-hybrid-cma-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-rs-hybrid-cma-leaf-bits|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-rs-hybrid-mixed-leaf-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step2-step4-rs-hybrid-direct-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-fallback-hybrid-rotations-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-mixed-hybrid-cma-leaf|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "H5",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-rs-hybrid-rotations-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-rs-hybrid-cma-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-rs-hybrid-cma-leaf-bits|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-rs-hybrid-mixed-leaf-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step2-step4-rs-hybrid-direct-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-fallback-hybrid-rotations-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-mixed-hybrid-cma-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|H5/step4-catalytic-hybrid-rotations-leaf|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|C1/b2-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|C1/b2-driver-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 12,
+     "source": "extra|C1/uniform-leaf-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 12,
+     "source": "extra|C1/cma-leaf-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 12,
+     "source": "extra|C1/cma-bits-rest-leaf-driver-hybrid-cuts|*"
+    },
+    {
+     "entry": "validate_qfr",
+     "expect": 6,
+     "source": "extra|C1/b2-driver-hybrid-step4-catalytic|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "C1",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|C1/b2-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|C1/b2-driver-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 8,
+     "source": "extra|C1/uniform-leaf-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 8,
+     "source": "extra|C1/cma-leaf-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 8,
+     "source": "extra|C1/cma-bits-rest-leaf-driver-hybrid-cuts|*"
+    },
+    {
+     "entry": "validate_qfr",
+     "expect": 4,
+     "source": "extra|C1/b2-driver-hybrid-step4-catalytic|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C4/step2-fallback-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C4/synthesis-global-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C4/data-rotations-direct-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C4/step5-direct-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C4/rotations-fallback-leaf-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C4/rotations-direct-leaf-driver|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "note": "rule: RULE-115 + RULE-139 (driver + synthesis method / rotations leaf, reference route); dependsOn: ['P4-expected_compose', 'P0-corpus', 'L-aqftSynthesis+leafAqftSynthesis']; corpusShapes: ['C4/step2-fallback-driver', 'C4/synthesis-global-driver', 'C4/data-rotations-direct-driver', 'C4/step5-direct-driver', 'C4/rotations-fallback-leaf-driver', 'C4/rotations-direct-leaf-driver']; callShapes: ['C4/intake-family-method-beside-reference-driver', 'C4/intake-global-method-beside-reference-driver', 'C4/intake-rotations-leaf-beside-reference-driver', 'C4/intake-step-method-beside-reference-driver', 'C4/mapping-aqft-panel-with-expected', 'C4/pricing-rotations-leaf-beside-aqft-view', 'C4/request-method-beside-reference-driver', 'C4/request-rotations-leaf-beside-reference-driver']",
+   "removedIds": [],
+   "row": "C4",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C4/step2-fallback-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C4/synthesis-global-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C4/data-rotations-direct-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C4/step5-direct-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C4/rotations-fallback-leaf-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C4/rotations-direct-leaf-driver|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|C5/b2-driver-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|C5/b2-driver-arith-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C5/uniform-leaf-driver-reference|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "note": "S2b ws x: B2 + uniform beside the reference driver only; the cma shapes are NOT freed (kept refused, see WS-x_S2b_report.md) | rule: RULE-130 + RULE-138 reference halves (driver + B2 / uniform / cma on the reference run); dependsOn: ['C1', 'C3 (ownership map)', 'C4 (sites)', 'P5-leaf_compose', 'L-same as C1']; corpusShapes: ['C5/b2-driver-reference', 'C5/b2-driver-arith-reference', 'C5/uniform-leaf-driver-reference']; callShapes: ['C5/intake-b2-beside-reference-driver', 'C5/mapping-aqft-panel-with-primitive', 'C5/request-b2-beside-reference-driver']",
+   "removedIds": [],
+   "row": "C5",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|C5/b2-driver-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|C5/b2-driver-arith-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C5/uniform-leaf-driver-reference|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|D1/hybrid-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|D1/hybrid-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|D1/hybrid-cuts-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 12,
+     "source": "extra|D1/hybrid-route-design-sliced|*"
+    }
+   ],
+   "row": "D1",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|D1/hybrid-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|D1/hybrid-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|D1/hybrid-cuts-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 8,
+     "source": "extra|D1/hybrid-route-design-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|D1/hybrid-step-method-sliced|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D2/aqft-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D2/aqft-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D2/aqft-classic-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D2/aqft-arithmetic-slots-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D2/aqft-design-sliced|*"
+    }
+   ],
+   "row": "D2",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D2/aqft-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D2/aqft-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D2/aqft-classic-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D2/aqft-arithmetic-slots-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D2/aqft-design-sliced|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-design-sliced|*"
+    }
+   ],
+   "row": "D3",
+   "siteChanges": [
+    {
+     "id": "sliced-reference",
+     "sites": {
+      "evaluation/export_v2/sliced_add_overlay.py": 6,
+      "evaluation/export_v2/sliced_v2.py": 5
+     }
+    }
+   ],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "extra|D3/tree-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-design-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|D3/tree-hybrid-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 2,
+     "source": "extra|D3/tree-sliced-wrong-form|*"
+    },
+    {
+     "entry": "*",
+     "expect": 2,
+     "source": "extra|D3/tree-sliced-twice|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D4/ptp-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D4/ptp-sliced-first|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D4/ptp-points-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D4/ptp-measured-sliced|*"
+    }
+   ],
+   "row": "D4",
+   "siteChanges": [
+    {
+     "id": "sliced-lean-peak",
+     "sites": {
+      "evaluation/export_v2/mapping.py": 2,
+      "evaluation/export_v2/sliced_add_overlay.py": 1
+     }
+    },
+    {
+     "id": "sliced-ptp",
+     "sites": {
+      "evaluation/export_v2/request.py": 1,
+      "evaluation/export_v2/sliced_add_overlay.py": 3,
+      "evaluation/export_v2/sliced_v2.py": 3,
+      "scripts/ci/policy_source.py": 2
+     }
+    }
+   ],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D4/ptp-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D4/ptp-sliced-first|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D4/ptp-points-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D4/ptp-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|D4/ptp-sliced-wrong-form|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|D4/ptp-sliced-twice|*"
+    }
+   ]
+  },
+  {
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D5/b2-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D5/b2-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D5/b2-design-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D5/b2-exponent-sliced|*"
+    }
+   ],
+   "row": "D5",
+   "siteChanges": [
+    {
+     "id": "sliced-primitive",
+     "sites": {
+      "evaluation/export_v2/mapping.py": 1,
+      "evaluation/export_v2/sliced_add_overlay.py": 2,
+      "evaluation/export_v2/sliced_v2.py": 2,
+      "evaluation/intake_v2.py": 1
+     }
+    }
+   ],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D5/b2-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D5/b2-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D5/b2-design-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D5/b2-exponent-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|D5/b2-step-sliced|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "G1/intake-coherent-catalytic-step",
+    "G1/intake-coherent-data-family",
+    "G1/intake-coherent-exponent-and-catalytic-step",
+    "G1/intake-coherent-exponent-and-work",
+    "G1/intake-hybrid-coherent-comparator-family",
+    "G1/intake-hybrid-coherent-exponent-and-data",
+    "G1/overlay-hybrid-coherent-data-family",
+    "G1/overlay-hybrid-coherent-exponent-and-data",
+    "G1/overlay-reference-coherent-catalytic-step",
+    "G1/overlay-reference-coherent-exponent-and-step"
+   ],
+   "corpusShapes": [
+    "G1/coherent-data-family",
+    "G1/coherent-work-scratch-families",
+    "G1/coherent-catalytic-step2",
+    "G1/coherent-catalytic-step1-step5",
+    "G1/coherent-exponent-and-work",
+    "G1/coherent-exponent-and-catalytic-step",
+    "G1/coherent-exponent-and-three-families",
+    "G1/coherent-hybrid-data-family",
+    "G1/coherent-hybrid-exponent-and-comparator-family"
+   ],
+   "dependsOn": [
+    "P2-steps_compose",
+    "P3-hybrid_compose",
+    "site qftDesignSchema phaseSteps (results-v2.ts:816ff) + checkPanel",
+    "P0-corpus",
+    "L-coherentBody?/semiclassicalOnly"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-exponent-and-work|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-exponent-and-catalytic-step|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-exponent-and-three-families|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G1/coherent-hybrid-exponent-and-comparator-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|empty-import|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|fullrun-only|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|misplaced|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|no-header|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|no-import|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|policy+comparator|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|policy+fullrun|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|policy|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|two-on-a-line|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|unapproved|fullrun/exponent-exponent-and-data"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "G1",
+   "rule": "coherent: families (+exponent) and catalytic steps; reference via coherent_design_overlay, hybrid via hybrid_compose",
+   "siteChanges": [],
+   "siteChangesPlanned": "existing bodies fullrun/exponent-exponent-and-data and comparator/hybrid-exponent-coherent are the first flips",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-exponent-and-work|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-exponent-and-catalytic-step|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-exponent-and-three-families|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-exponent-and-comparator-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|empty-import|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|misplaced|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|no-header|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|no-import|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|policy|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|unapproved|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|empty-import|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|misplaced|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|no-header|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|policy+comparator|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|unapproved|fullrun/exponent-exponent-and-data"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|empty-import"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|fullrun-only"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|misplaced"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|no-header"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|no-import"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|policy"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|policy+comparator"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|policy+fullrun"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|two-on-a-line"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-methods-only|PTPPolicySubmission|unapproved"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "G2/intake-coherent-hybrid-exponent-family-and-method",
+    "G2/intake-coherent-hybrid-exponent-rotations",
+    "G2/intake-coherent-reference-data-rotations",
+    "G2/intake-coherent-reference-exponent-rotations",
+    "G2/intake-coherent-reference-global-method",
+    "G2/split-exponent-rotations-hybrid",
+    "G2/split-exponent-rotations-reference"
+   ],
+   "conditionalShapes": {
+    "G2/coherent-reference-exponent-rotations": {
+     "flipsIfLifted": 35,
+     "textChangesIfLifted": 45,
+     "why": "the twin differs in the readout and the field name (no admitted reference design takes exponentRotations), so the counts extrapolate from the hybrid shape"
+    }
+   },
+   "corpusShapes": [
+    "G2/coherent-hybrid-exponent-rotations",
+    "G2/coherent-hybrid-global-and-exponent-rotations",
+    "G2/coherent-hybrid-exponent-family-and-global-method",
+    "G2/coherent-hybrid-exponent-family-and-comparator-rotations",
+    "G2/coherent-reference-global-method",
+    "G2/coherent-reference-data-work-rotations",
+    "G2/coherent-reference-step-methods"
+   ],
+   "dependsOn": [
+    "G1",
+    "P4-expected_compose",
+    "L-fallbackExponent readout-aware"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G2/coherent-hybrid-exponent-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G2/coherent-hybrid-global-and-exponent-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G2/coherent-hybrid-exponent-family-and-global-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G2/coherent-hybrid-exponent-family-and-comparator-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G2/coherent-reference-global-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G2/coherent-reference-data-work-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G2/coherent-reference-step-methods|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G2/coherent-reference-exponent-rotations|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "G2",
+   "rule": "methods on the coherent reference + exponentRotations on coherent",
+   "siteChanges": [],
+   "siteChangesPlanned": "existing body fullrun/synthesis-exponent-rotations must stay refused on the semiclassical readout",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|G2/coherent-hybrid-exponent-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|G2/coherent-hybrid-global-and-exponent-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|G2/coherent-hybrid-exponent-family-and-global-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-exponent-family-and-comparator-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G2/coherent-reference-global-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G2/coherent-reference-data-work-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G2/coherent-reference-step-methods|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|empty-import"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|fullrun-only"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|misplaced"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|no-header"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|no-import"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|policy"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|policy+comparator"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|policy+fullrun"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|two-on-a-line"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-global-and-data-rotations|PTPPolicySubmission|unapproved"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G2/coherent-reference-exponent-rotations|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [],
+   "corpusShapes": [
+    "G3/coherent-rotations-leaf-and-data-family",
+    "G3/coherent-cma-leaf-and-catalytic-step2",
+    "G3/coherent-explicit-cma-leaf-and-work-family",
+    "G3/coherent-mixed-leaf-and-global-method"
+   ],
+   "dependsOn": [
+    "G1",
+    "G2",
+    "P5-leaf_compose"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G3/coherent-mixed-leaf-and-global-method|*"
+    }
+   ],
+   "jointShapes": {
+    "G3/coherent-cma-leaf-and-catalytic-step2": [
+     "G1"
+    ],
+    "G3/coherent-explicit-cma-leaf-and-work-family": [
+     "G1"
+    ],
+    "G3/coherent-mixed-leaf-and-global-method": [
+     "G2"
+    ],
+    "G3/coherent-rotations-leaf-and-data-family": [
+     "G1"
+    ]
+   },
+   "newIds": [
+    "leaf-exponent-method"
+   ],
+   "newSources": [],
+   "removedIds": [],
+   "row": "G3",
+   "rule": "RULE-141 (leaf + design on coherent)",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|G3/coherent-rotations-leaf-and-data-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|G3/coherent-cma-leaf-and-catalytic-step2|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|G3/coherent-explicit-cma-leaf-and-work-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|G3/coherent-mixed-leaf-and-global-method|*"
+    }
+   ]
+  },
+  {
+   "flips": [],
+   "newIds": [
+    "primitive-synthesis"
+   ],
+   "newSources": [],
+   "note": "integration: resulting spelling of each id on the merged tree (union of the leads' sites); measured, not declared by one lead; audit-fix: R:primitive-synthesis (new id, verifier and publisher) and one more R:sliced-ptp spelling in intake_v2.py; audit-fix F-6: R:aqft-stacked and R:fallback-catalytic also named at the source gate (policy_source.check_design_pairs)",
+   "removedIds": [],
+   "row": "INT",
+   "siteChanges": [
+    {
+     "id": "aqft-stacked",
+     "sites": {
+      "evaluation/export_v2/aqft_overlay.py": 5,
+      "evaluation/export_v2/steps_compose.py": 3,
+      "evaluation/intake_v2.py": 1,
+      "scripts/ci/policy_source.py": 2
+     }
+    },
+    {
+     "id": "aqft-synthesis",
+     "sites": {
+      "evaluation/export_v2/aqft_expected.py": 2,
+      "evaluation/export_v2/aqft_leaf.py": 1,
+      "evaluation/export_v2/steps_compose.py": 2,
+      "evaluation/intake_v2.py": 4,
+      "scripts/ci/policy_source.py": 1
+     }
+    },
+    {
+     "id": "budget",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 2,
+      "evaluation/export_v2/full_board_primitive.py": 3,
+      "evaluation/export_v2/full_leaf_overlay.py": 2,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/steps_compose.py": 2,
+      "evaluation/intake_v2.py": 1
+     }
+    },
+    {
+     "id": "catalyst",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/full_leaf_overlay.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/steps_compose.py": 4
+     }
+    },
+    {
+     "id": "cmp-catalytic-step",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/pricing.py": 1
+     }
+    },
+    {
+     "id": "cmp-step4-method",
+     "sites": {
+      "evaluation/export_v2/fallback_overlay.py": 3,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/full_leaf_overlay.py": 3,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/steps_compose.py": 7
+     }
+    },
+    {
+     "id": "design-delta",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/steps_compose.py": 2
+     }
+    },
+    {
+     "id": "exclusive",
+     "sites": {
+      "evaluation/export_v2/aqft_primitive.py": 1,
+      "evaluation/export_v2/full_board_primitive.py": 3,
+      "evaluation/export_v2/hybrid_census.py": 1,
+      "evaluation/export_v2/mapping.py": 1,
+      "evaluation/export_v2/request.py": 3,
+      "evaluation/export_v2/steps_compose.py": 1,
+      "evaluation/intake_v2.py": 7
+     }
+    },
+    {
+     "id": "fallback-catalytic",
+     "sites": {
+      "evaluation/export_v2/coherent_synthesis.py": 3,
+      "evaluation/export_v2/fallback_overlay.py": 6,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/steps_compose.py": 1,
+      "scripts/ci/policy_source.py": 2
+     }
+    },
+    {
+     "id": "fallback-catalytic-step",
+     "sites": {
+      "evaluation/export_v2/coherent_leaf_overlay.py": 1,
+      "evaluation/export_v2/coherent_synthesis.py": 1,
+      "evaluation/export_v2/fallback_overlay.py": 2,
+      "evaluation/export_v2/full_leaf_overlay.py": 2,
+      "evaluation/export_v2/steps_compose.py": 2
+     }
+    },
+    {
+     "id": "fallback-census",
+     "sites": {
+      "evaluation/export_v2/aqft_expected.py": 1,
+      "evaluation/export_v2/coherent_synthesis.py": 3,
+      "evaluation/export_v2/fallback_overlay.py": 10,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/full_leaf_overlay.py": 1,
+      "evaluation/export_v2/steps_compose.py": 4
+     }
+    },
+    {
+     "id": "fallback-route",
+     "sites": {
+      "evaluation/export_v2/aqft_expected.py": 1,
+      "evaluation/export_v2/coherent_leaf_overlay.py": 3,
+      "evaluation/export_v2/coherent_synthesis.py": 3,
+      "evaluation/export_v2/fallback_overlay.py": 4,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/full_leaf_overlay.py": 3,
+      "evaluation/export_v2/steps_compose.py": 3
+     }
+    },
+    {
+     "id": "hybrid-census",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 2,
+      "evaluation/export_v2/hybrid_census.py": 9,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/steps_compose.py": 3
+     }
+    },
+    {
+     "id": "hybrid-selection",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/hybrid_census.py": 2,
+      "evaluation/export_v2/hybrid_compose.py": 3,
+      "evaluation/export_v2/steps_compose.py": 1
+     }
+    },
+    {
+     "id": "leaf-aqft",
+     "sites": {
+      "evaluation/export_v2/aqft_leaf.py": 2,
+      "evaluation/export_v2/full_leaf_overlay.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/phase_leaf.py": 1,
+      "evaluation/export_v2/request.py": 1,
+      "evaluation/intake_v2.py": 6,
+      "scripts/ci/policy_source.py": 2
+     }
+    },
+    {
+     "id": "leaf-route",
+     "sites": {
+      "evaluation/export_v2/full_leaf_overlay.py": 10,
+      "evaluation/export_v2/hybrid_compose.py": 7,
+      "evaluation/export_v2/phase_leaf.py": 1,
+      "evaluation/export_v2/pp_leaf_overlay.py": 14,
+      "evaluation/export_v2/ptp_leaf_overlay.py": 4
+     }
+    },
+    {
+     "id": "leaf-twice",
+     "sites": {
+      "evaluation/export_v2/full_leaf_overlay.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/mapping.py": 2,
+      "evaluation/export_v2/phase_leaf.py": 3,
+      "evaluation/export_v2/pricing.py": 1,
+      "evaluation/export_v2/ptp_leaf_overlay.py": 2,
+      "evaluation/export_v2/ptp_route.py": 1,
+      "evaluation/export_v2/request.py": 1,
+      "scripts/ci/policy_source.py": 4
+     }
+    },
+    {
+     "id": "ledger",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 3,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/full_leaf_overlay.py": 5,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/steps_compose.py": 5
+     }
+    },
+    {
+     "id": "primitive-sites",
+     "sites": {
+      "evaluation/export_v2/aqft_primitive.py": 1,
+      "evaluation/export_v2/full_board_primitive.py": 3,
+      "evaluation/export_v2/steps_compose.py": 2
+     }
+    },
+    {
+     "id": "qft-design",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 9,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/full_leaf_overlay.py": 1,
+      "evaluation/export_v2/hybrid_census.py": 2,
+      "evaluation/export_v2/hybrid_compose.py": 7,
+      "evaluation/export_v2/steps_compose.py": 3
+     }
+    },
+    {
+     "id": "qubits",
+     "sites": {
+      "evaluation/export_v2/aqft_primitive.py": 1,
+      "evaluation/export_v2/comparator_overlay.py": 1,
+      "evaluation/export_v2/full_board_primitive.py": 1,
+      "evaluation/export_v2/full_leaf_overlay.py": 2,
+      "evaluation/export_v2/hybrid_compose.py": 2,
+      "evaluation/export_v2/steps_compose.py": 4
+     }
+    },
+    {
+     "id": "reference",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 7,
+      "evaluation/export_v2/full_board_primitive.py": 2,
+      "evaluation/export_v2/full_leaf_overlay.py": 1,
+      "evaluation/export_v2/hybrid_compose.py": 2,
+      "evaluation/export_v2/steps_compose.py": 3
+     }
+    },
+    {
+     "id": "semiclassical",
+     "sites": {
+      "evaluation/export_v2/comparator_overlay.py": 2,
+      "evaluation/export_v2/hybrid_compose.py": 1,
+      "evaluation/export_v2/pricing.py": 1,
+      "evaluation/export_v2/steps_compose.py": 4,
+      "evaluation/intake_v2.py": 2,
+      "scripts/ci/policy_source.py": 1
+     }
+    },
+    {
+     "id": "sliced-ptp",
+     "sites": {
+      "evaluation/export_v2/request.py": 1,
+      "evaluation/export_v2/sliced_add_overlay.py": 3,
+      "evaluation/export_v2/sliced_v2.py": 3,
+      "evaluation/intake_v2.py": 1,
+      "scripts/ci/policy_source.py": 2
+     }
+    }
+   ],
+   "textChanges": []
+  }
+ ],
+ "schema": "freeing.pre-free-flips/v1"
+}

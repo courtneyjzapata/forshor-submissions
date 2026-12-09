@@ -87,23 +87,32 @@ def _design(**body):
     return {"schema": "forshor.full-run-selection/v1", "design": {"schema": "forshor.design-local/v1", **body}}
 
 
-@pytest.mark.parametrize("body, cls", [
-    ({"phase_product": {"step2": {"backend": "catalytic", "max_error": "1e-3"}}}, "R:aqft-catalytic-step"),
-    ({"synthesis": {"global": "fallback"}}, "R:aqft-synthesis"),
-    ({"qft": {"scratch": {"rotation_backend": "direct"}}}, "R:aqft-synthesis"),
-    ({"phase_product": {"step5": {"backend": "mixed_fallback"}}}, "R:aqft-synthesis"),
-])
-def test_a_driver_beside_a_catalytic_step_or_a_synthesis_method_is_refused_by_name(ref_doc, hyb_doc, body, cls):
-    """ForShor's `aqftCatalyticStep` / `aqftSynthesis`: each divides the run's pool by its own rule, so neither is priced
-    beside the reference multiplication's driver; the explicit Ross-Selinger backend (the default) is admitted. On the
-    hybrid the driver is its cuts, so a catalytic step is still refused there and a synthesis method is not (below)."""
+def test_a_driver_beside_a_catalytic_step_is_refused_by_name(ref_doc, hyb_doc):
+    """ForShor's `aqftCatalyticStep`: a catalytic step divides the run's pool by its own rule, so `compiled_aqft` (the rule without the
+    composer) refuses it beside either multiplication's driver; the explicit Ross-Selinger backend (the default) is admitted."""
+    body = {"phase_product": {"step2": {"backend": "catalytic", "max_error": "1e-3"}}}
     for document in (ref_doc, hyb_doc):
-        if document is hyb_doc and ("qft" in body or cls == "R:aqft-synthesis"):
-            continue                                    # the hybrid has no scratch family; its methods are admitted
-        with pytest.raises(intake_v2.Refused, match=cls):
+        with pytest.raises(intake_v2.Refused, match="R:aqft-catalytic-step"):
             intake_v2.compiled_aqft({**document, "submitted_full_run": _design(**body)})
     ok = {**ref_doc, "submitted_full_run": _design(qft={"scratch": {"rotation_backend": "ross_selinger"}})}
     intake_v2.check_aqft_beside(ok)
+
+
+# freeing:C4 begin -- a synthesis method beside the reference driver is priced on the driver-patched census (`export_v2.aqft_expected`):
+# a global method, a step method and a method on a family the driver does not build are admitted; a method on a family a driver role
+# builds is still refused by ForShor's name (`aqftSynthesis`). The refusals this test pinned for the three admitted bodies are freed.
+@pytest.mark.parametrize("body", [{"synthesis": {"global": "fallback"}},
+                                  {"qft": {"scratch": {"rotation_backend": "direct"}}},
+                                  {"phase_product": {"step5": {"backend": "mixed_fallback"}}}])
+def test_a_driver_on_the_reference_run_is_admitted_beside_a_method_off_its_roles(ref_doc, body):
+    intake_v2.check_aqft_beside({**ref_doc, "submitted_full_run": _design(**body)})
+
+
+def test_a_driver_on_the_reference_run_still_refuses_a_method_on_a_family_it_builds(ref_doc):
+    built = {"qft": {"work": {"rotation_backend": "direct"}}}               # the reference driver's `work` role builds this family
+    with pytest.raises(ValueError, match="R:aqft-synthesis"):
+        intake_v2.check_aqft_beside({**ref_doc, "submitted_full_run": _design(**built)})
+# freeing:C4 end
 
 
 @pytest.mark.parametrize("body", [{"synthesis": {"global": "fallback"}},

@@ -77,10 +77,12 @@ def test_a_node_that_cannot_recurse_is_a_leaf():
 @pytest.mark.slow
 def test_options_the_boards_do_not_price_are_refused():
     for change in ({"exact_widths": False}, {"scratch_negation": True}):
-        with pytest.raises(ValueError):
-            overlay.price_pp(dict(starter.EXAMPLES["bands"](), **change), 2048, [0.01])
+        if "scratch_negation" not in change:                                   # freeing:I1 (the PhaseProduct board prices the scratch negation)
+            with pytest.raises(ValueError):
+                overlay.price_pp(dict(starter.EXAMPLES["bands"](), **change), 2048, [0.01])
         with pytest.raises(ValueError):
             overlay.price_full(dict(starter.EXAMPLES["bands"](), **change), [0.01])
+    overlay.price_pp(dict(starter.EXAMPLES["bands"](), scratch_negation=True), 2048, [0.01])      # freeing:I1
 
 
 @pytest.mark.slow

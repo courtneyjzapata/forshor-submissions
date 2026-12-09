@@ -572,6 +572,16 @@ def verify(source_bytes: bytes, *, forshor_tree: Optional[Path], workdir: Path, 
             raise Stop("refused", "source", f"Policy.lean is not UTF-8: {error}") from None
         _py("source", _source_gate, source)
         record["leanSource"] = source
+        # freeing:D3 begin
+        # The bit-sliced adder (`def slicedAdd : Bool := true`): inert in Lean, read from the verified source alone and bound to it
+        # by hash, as `intake_v2.sliced_binding` does for a policy file (the publisher re-reads it from the source and refuses a
+        # receipt that disagrees). A source that does not declare it adds no key.
+        sys.path.insert(0, str(REPO))
+        from scripts.ci import policy_source as _policy_source
+        if _policy_source.declared_sliced_add(source):
+            record["localSlicedAddQualification"] = {"declaration": "slicedAdd",
+                                                     "sourceSha256": hashlib.sha256(source.encode("utf-8")).hexdigest()}
+        # freeing:D3 end
         bundle = _py("pp-input", _pp_bundle, source, pp_entry_dir)
         if bundle is not None:
             commit = checkout_commit(forshor_tree)

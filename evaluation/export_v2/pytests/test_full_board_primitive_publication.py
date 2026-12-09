@@ -311,14 +311,19 @@ def test_b2_on_the_coherent_run_fails_closed_on_what_it_does_not_price(ctx, publ
     assert not publisher.sent
 
 
-def test_a_hybrid_driver_beside_b2_is_refused_on_the_request(ctx):  # noqa: F811
-    """ForShor's aqftExclusive on the hybrid: the request builder refuses the driver's key beside a full-board primitive
-    before pricing anything (the reference driver beside one was already refused)."""
+def test_a_hybrid_driver_beside_b2_is_no_longer_refused_on_the_request(ctx):  # noqa: F811
+    """freeing:C1 -- on the hybrid the driver is its cuts, carved from the pool once, so the request builder no longer refuses
+    the driver's key beside a full-board primitive with `R:exclusive` (the stand-in hybrid below fails later, in the pricer);
+    a standalone primitive beside the hybrid is still refused first."""
     doc, text = with_primitive("B")
     driver = {"schema": "forshor.aqft-driver/v1", "work": {"choice": "directCT", "t": 85}}
-    with pytest.raises(ValueError, match="^R:exclusive: an aqft driver on the hybrid"):
+    with pytest.raises(Exception) as caught:
         request._build_request(H.policy_json_of(ctx, doc), **ctx["common"], hybrid=object(), full_primitive=B2,
                                pp_preparation=words(ctx), aqft_hybrid=driver)
+    assert "R:exclusive" not in str(caught.value)
+    with pytest.raises(ValueError, match="hybrid"):
+        request._build_request(H.policy_json_of(ctx, doc), **ctx["common"], hybrid=object(), primitive=B2,
+                               aqft_hybrid=driver)
 
 
 def test_a_pricer_refusal_is_reported_as_a_refusal(ctx, publisher, tmp_path, monkeypatch):  # noqa: F811

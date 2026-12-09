@@ -173,22 +173,41 @@ def test_a_route_label_forshor_does_not_print_is_refused(base, route):
         f"{BIND}submitted_scaled_catalytic_route is {route!r}; ForShor prints one of ['B-Y', 'B-ext', 'B-pp'] (route A prints no key)")
 
 
+# freeing:B2 -- a scaled route beside no catalytic comparator family is the a = -M member alone (hybrid_compose); the intake
+# compiles it, an approximate family beside a route stays refused
 @pytest.mark.parametrize("route,families", [("B-Y", None), ("B-pp", {"comparator": RS_E}), ("B-ext", {"data": CAT_E})])
-def test_a_route_without_a_catalytic_comparator_family_is_refused(base, route, families):
+def test_a_route_without_a_catalytic_comparator_family_is_the_scaled_member_alone(base, route, families):
     doc = hybrid(base, submitted_scaled_catalytic_route=route,
                  submitted_full_run=design(**families) if families else None)
-    assert refused(doc) == (f"{BIND}route {route} builds the a = -M member under a catalytic comparator family, and the "
-                            "design has none")
+    sel = intake_v2.compiled_comparator(doc)
+    assert sel["scaled_route"] == route and (sel["design"] or {}).get("comparator") in (None, RS_E)
 
 
-@pytest.mark.parametrize("choice", [RS_A, CAT_A])
-def test_an_approximate_comparator_family_is_refused(base, choice):
-    # The a = -M member: the comparator family's QftChoice applies to it too.
-    assert refused(hybrid(base, submitted_full_run=design(comparator=choice))) == (
+@pytest.mark.parametrize("route", ["B-Y", "B-pp", "B-ext"])
+def test_a_route_beside_an_approximate_comparator_family_is_refused(base, route):
+    assert refused(hybrid(base, submitted_scaled_catalytic_route=route, submitted_full_run=design(comparator=CAT_A))) == (
         f"{BIND}an approximate target on the comparator family would approximate the a = -M member, which is exact only")
+    assert refused(hybrid(base, submitted_scaled_catalytic_route=route, submitted_full_run=design(comparator=RS_A))) == (
+        f"{BIND}route {route} builds the a = -M member under a catalytic comparator family, and the design has none")
 
 
-@pytest.mark.parametrize("slot,family,choice", [("t2", "data", CAT_E), ("t1", "work", RS_A), ("wide", "comparator", CAT_E)])
+def test_an_approximate_comparator_family_is_refused_unless_it_is_catalytic_beside_route_a(base):
+    # The a = -M member: the comparator family's QftChoice applies to it too. freeing:B3-A -- a catalytic approximate
+    # family beside route A bands the a = 1 members only (the a = -M member is route A, exact).
+    assert refused(hybrid(base, submitted_full_run=design(comparator=RS_A))) == (
+        f"{BIND}an approximate target on the comparator family would approximate the a = -M member, which is exact only")
+    assert intake_v2.compiled_comparator(hybrid(base, submitted_full_run=design(comparator=CAT_A)))["design"] == {"comparator": CAT_A}
+
+
+@pytest.mark.parametrize("slot,family,choice", [("t2", "data", CAT_E), ("wide", "comparator", CAT_E)])
+def test_an_exact_family_beside_a_cut_slot_is_compiled(base, slot, family, choice):
+    # freeing:B1 -- the slot cut wins: an exact family governs the members that are not cut
+    doc = hybrid(base, submitted_hybrid_approx_ct={"schema": "forshor.hybrid-approx-ct/v2", slot: {"cut": "truncated", "t": 85}},
+                 submitted_full_run=design(**{family: choice}))
+    assert intake_v2.compiled_comparator(doc)["design"] == {family: choice}
+
+
+@pytest.mark.parametrize("slot,family,choice", [("t1", "work", RS_A), ("t2", "data", CAT_A), ("wide", "comparator", CAT_A)])
 def test_stacking_within_one_family_is_refused(base, slot, family, choice):
     doc = hybrid(base, submitted_hybrid_approx_ct={"schema": "forshor.hybrid-approx-ct/v2", slot: {"cut": "truncated", "t": 85}},
                  submitted_full_run=design(**{family: choice}))
@@ -229,6 +248,12 @@ def test_a_body_that_is_not_qft_families_only_is_refused(base, selection):
 
 # ---- the hand-over to the overlay
 
+def _stub_hybrid_compose(monkeypatch, overlay_stub):
+    """freeing:HC -- the intake binds through `hybrid_compose`, which tries the overlay's binder first; stand-in with the same call."""
+    from export_v2 import hybrid_compose
+    monkeypatch.setattr(hybrid_compose, "bind_compiled_hybrid", overlay_stub.bind_compiled_hybrid)
+
+
 def test_the_binding_hands_the_selection_to_the_overlay(base, monkeypatch):
     # Fails if `bind_comparator` calls the overlay with anything but the documented keyword arguments, or passes the
     # submitted source as text.
@@ -239,6 +264,7 @@ def test_the_binding_hands_the_selection_to_the_overlay(base, monkeypatch):
     monkeypatch.setitem(sys.modules, "export_v2.comparator_overlay", stub)
     import export_v2
     monkeypatch.setattr(export_v2, "comparator_overlay", stub, raising=False)
+    _stub_hybrid_compose(monkeypatch, stub)
     doc = hybrid(base, submitted_full_run=design(comparator=CAT_E), submitted_scaled_catalytic_route="B-Y")
     assert intake_v2.bind_comparator("P", doc, "source") == "evidence"
     assert seen == {"policy": "P", "printed": doc, "verifier_pin": "pin", "lean_source": b"source",
@@ -255,6 +281,7 @@ def test_an_overlay_refusal_is_a_forshor_refusal(base, monkeypatch):
     monkeypatch.setitem(sys.modules, "export_v2.comparator_overlay", stub)
     import export_v2
     monkeypatch.setattr(export_v2, "comparator_overlay", stub, raising=False)
+    _stub_hybrid_compose(monkeypatch, stub)
     with pytest.raises(intake_v2.Refused, match="^forshor: census differs$"):
         intake_v2.bind_comparator("P", hybrid(base), "source")
 

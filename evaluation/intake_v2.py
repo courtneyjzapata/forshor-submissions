@@ -100,7 +100,7 @@ def normalise(policy_doc: Any) -> Dict[str, Any]:
     from export_v2 import engine
     from policy_options import check_table_options
     try:
-        check_table_options(policy_doc)
+        check_table_options(policy_doc, allow_scratch_negation=False)      # freeing:I1
     except ValueError as error:
         raise Refused("format", str(error)) from error
     eng = engine.load()
@@ -149,11 +149,17 @@ def forshor_record(eng, P, doc: Dict[str, Any], pin: str) -> Dict[str, Any]:
     sys.path.insert(0, str(eng.engine_dir))
     from site_engine import DEFAULT_DELTA
     from site_engine import fullalg as fa
+    # freeing:integration begin -- the policy is priced under the negation method the printed document names (`price_document` reads
+    # the same field), or the scratch negation's lower T would never agree with ForShor's own IR
+    negation = doc.get("negation", "oneQubit")
+    if negation not in ("oneQubit", "scratch"):
+        raise Refused("forshor", f"ForShor's printed document names the negation method {negation!r}, which is neither 'oneQubit' nor 'scratch'")
+    # freeing:integration end
     printed = policy_from_document(eng, doc)
     bands_agree = [(b.threshold, b.table.k, b.table.digest) for b in printed.bands] == [(b.threshold, b.table.k, b.table.digest) for b in P.bands]
     rule = fa.doc_width_rule(doc)
     t_document = float(fa.price_document(doc, 2048, DEFAULT_DELTA)["T"])
-    t_policy = float(fa.price_full(P, 2048, DEFAULT_DELTA, detail=False, rule=rule)["T"])
+    t_policy = float(fa.price_full(P, 2048, DEFAULT_DELTA, detail=False, rule=rule, negation=negation)["T"])     # freeing:integration
     ir_agrees = t_document == t_policy
     if not bands_agree:
         raise Refused("forshor", "the bands ForShor printed are not the submitted bands (the PhaseProduct document ForShor printed at the ForShor check)")
@@ -459,8 +465,12 @@ def _leaf_of_declaration(declared: Optional[Dict[str, Any]]) -> Optional[phase_l
 
 def compiled_leaf(document: Any) -> Optional[phase_leaf.Leaf]:
     """`phase_leaf.parse_leaf`, its refusals as `Refused`."""
+    # freeing:F2 begin
+    from export_v2 import ptp_leaf_overlay
+    parse = ptp_leaf_overlay.parse_leaf if ptp_leaf_overlay.is_ptp_document(document) else phase_leaf.parse_leaf
+    # freeing:F2 end
     try:
-        return phase_leaf.parse_leaf(document)
+        return parse(document)
     except phase_leaf.LeafRefused as error:
         raise Refused("format", str(error)) from error
 
@@ -504,16 +514,23 @@ def check_leaf_beside(document: Any) -> None:
                                     f"topology, and the full-run selection names {profile or modmul!r} (Lean's "
                                     "leafAttestable)")
         steps = body.get("phase_product") if isinstance(body, dict) else None
-        if COMPARATOR_KEY in document and isinstance(steps, dict) and "step4" in steps:
+        # freeing:H5 begin -- a `step4` that is a synthesis method names the hybrid's own P4 sites; anything else stays refused
+        if COMPARATOR_KEY in document and isinstance(steps, dict) and "step4" in steps \
+                and not _hybrid_compose().step4_is_method(steps["step4"]):
+            # freeing:H5 end
             raise Refused("format", f"R:leaf-design: a {leaf.form} PhaseProduct leaf beside the HRS-PP-hybrid covers the "
                                     "hybrid's own Step 4 products, and the full-run selection names `step4`, the scratch "
                                     "comparator's product, which the hybrid removes (Lean's leafHybridStep4Field); "
                                     "remove `step4` from submittedFullRunDesign")
     if AQFT_KEY not in document:
         return
-    if leaf.form == "cma" or document.get(COMPARATOR_KEY) != COMPARATOR_LABEL:
+    # freeing:C1 begin -- beside the hybrid the driver is its cuts: every leaf form is priced there
+    # freeing:C4 begin -- on the reference multiplication the rotations leaf is priced (`export_v2.aqft_leaf`), cma and the other forms are not
+    if document.get(COMPARATOR_KEY) != COMPARATOR_LABEL and leaf.form != "rotations":
+    # freeing:C1 end
         raise Refused("format", f"R:leaf-aqft: a {leaf.form} PhaseProduct leaf is not priced beside an approximate-QFT "
                                 "driver" + ("" if leaf.form == "cma" else " on the reference multiplication"))
+    # freeing:C4 end
 
 
 def leaf_qualification(document: Any) -> Optional[Dict[str, Any]]:
@@ -522,6 +539,11 @@ def leaf_qualification(document: Any) -> Optional[Dict[str, Any]]:
     leaf = compiled_leaf(document)
     if leaf is None or not leaf.printed:
         return None
+    # freeing:F2 begin
+    from export_v2 import ptp_leaf_overlay
+    if ptp_leaf_overlay.is_ptp_document(document):
+        return ptp_leaf_overlay.qualification(document)       # priced on the PhaseTripleProduct board alone
+    # freeing:F2 end
     from export_v2 import pp_leaf_overlay
     return {"leaf": leaf.selection(), "form": leaf.form, "paramsSha256": leaf.params_sha256(),
             "pricingRule": pp_leaf_overlay.RULE, "ruleSha256": pp_leaf_overlay.rule_fingerprint(), "publishable": True}
@@ -543,14 +565,30 @@ def check_full_board_primitive_beside(document: Any) -> None:
     rotations it does not kick (`full_leaf_overlay.expected_with`). Raises `Refused`."""
     if not isinstance(document, dict) or PRIMITIVE_KEY not in document:
         return
-    if AQFT_KEY in document:
+    # freeing:C1 begin -- beside the hybrid the driver is its cuts, and catalyticB2 is priced on them
+    # freeing:C5 begin
+    # catalyticB2 beside the driver on the reference multiplication is priced (`export_v2.aqft_primitive`); any other primitive
+    # spelling (adaptiveB3) beside a driver stays refused by name.
+    reference_b2 = (isinstance(document.get(PRIMITIVE_KEY), dict) and document[PRIMITIVE_KEY].get("backend") == "catalytic-b2")
+    if AQFT_KEY in document and document.get(COMPARATOR_KEY) != COMPARATOR_LABEL and not reference_b2:
+    # freeing:C1 end
         raise Refused("format", PRIMITIVE_AQFT_REFUSAL)
+    # freeing:C5 end
     if FULL_RUN_KEY in document:
         selection = document[FULL_RUN_KEY]
         body = selection.get("design") if isinstance(selection, dict) else None
         steps = body.get("phase_product") if isinstance(body, dict) else None
         if isinstance(steps, dict) and any(isinstance(v, dict) and v.get("backend") == "catalytic" for v in steps.values()):
             raise Refused("format", PRIMITIVE_CATALYTIC_STEP_REFUSAL)
+
+
+# freeing:C3 begin
+def check_full_board_primitive_beside_composed(document: Any) -> None:
+    """`check_full_board_primitive_beside` with a catalytic step admitted beside catalyticB2 on the reference run
+    (`export_v2.steps_compose`, C3); the verifier's and the publisher's call sites use this one."""
+    from export_v2 import steps_compose
+    return steps_compose.check_full_board_primitive_beside(document)
+# freeing:C3 end
 
 
 def bind_full_board_primitive(printed: Dict[str, Any], lean_source: str) -> Dict[str, Any]:
@@ -661,8 +699,13 @@ def compiled_aqft(printed: Any) -> Optional[Dict[str, Any]]:
                 # Beside a full-run QFT design on the other families (one division, `aqft_overlay.project`);
                 # a design family on a driver role is refused by name (R:aqft-stacked), as ForShor's aqftNotStacked.
                 from export_v2 import full_run_design
-                aqft_overlay.design_plan(driver, full_run_design.design_of(full_run_design.selection_of(printed)),
+                # freeing:C4 begin
+                # Synthesis methods are priced by `export_v2.aqft_expected` / `aqft_leaf`, not converted as design fields:
+                # the split leaves a selection without methods exactly as it was (the default path is unchanged).
+                from export_v2.fallback_overlay import split_rotations
+                aqft_overlay.design_plan(driver, full_run_design.design_of(split_rotations(full_run_design.selection_of(printed))[0]),
                                          printed.get("submitted_readout") == "semiclassical")
+                # freeing:C4 end
     except ValueError as error:
         raise Refused("format", str(error)) from error
     return printed[AQFT_KEY]
@@ -686,11 +729,90 @@ def check_aqft_beside(printed: Dict[str, Any]) -> None:
                          "step and the driver each divide the run's synthesis pool by their own rule, and the two are "
                          "not priced together")
     hybrid = printed.get(COMPARATOR_KEY) == COMPARATOR_LABEL
-    _rest, methods = fallback_overlay.split_rotations(selection, hybrid=hybrid)
+    # freeing:A2 begin
+    _rest, methods = (_hybrid_compose().split_rotations if hybrid else fallback_overlay.split_rotations)(selection, hybrid=hybrid)
+    # freeing:A2 end
+    # freeing:C4 begin
     if methods and not hybrid:
-        raise ValueError(f"R:aqft-synthesis: an approximate-QFT driver beside a synthesis method ({methods}): the "
-                         "methods re-synthesise the run's rotation sites, and the driver's transforms have their own "
-                         "rotation inventory and division of the pool; the two are not priced together")
+        # A method on a family a driver role builds names rotations the driver replaced (Lean's aqftSynthesis); a global
+        # method, a step method and a method on another family are priced on the driver-patched census.
+        from export_v2 import aqft_overlay
+        built = {aqft_overlay.ROLE_FAMILY[role] for role in aqft_overlay.parse_driver(printed[AQFT_KEY])}
+        if any(site in built and method != fallback_overlay.DEFAULT for site, method in methods.items()):
+            raise ValueError(f"R:aqft-synthesis: an approximate-QFT driver beside a synthesis method ({methods}) on a "
+                             "family the driver builds: its rotations are the driver's own inventory; a global method, a "
+                             "step method or a method on a family the driver does not build is priced")
+    # freeing:C4 end
+
+
+# freeing:C2 begin
+def compiled_aqft_composed(printed: Any) -> Optional[Dict[str, Any]]:
+    """`compiled_aqft` with the catalytic steps admitted beside the driver (`export_v2.steps_compose`, C2); the call sites of the
+    verifier and the publisher use this one, so `compiled_aqft` keeps its outcomes for every caller that wants the old rule."""
+    from export_v2 import steps_compose
+    # freeing:integration begin
+    check_driver_composed(printed)
+    # freeing:integration end
+    return steps_compose.compiled_aqft(printed)
+# freeing:C2 end
+
+
+# freeing:integration begin
+def _coherent_exponent_design_only(document: Dict[str, Any]) -> bool:
+    """Whether the full-run selection is exactly the one design the coherent readout took before the freed rows: the `exponent`
+    QFT family with its own choice and nothing else (`check_coherent_full_run_export`'s base shape)."""
+    selection = document.get(FULL_RUN_KEY)
+    body = selection.get("design") if isinstance(selection, dict) else None
+    qft = body.get("qft") if isinstance(body, dict) else None
+    return (isinstance(selection, dict) and set(selection) == {"schema", "design"} and isinstance(body, dict)
+            and set(body) == {"schema", "qft"} and isinstance(qft, dict) and set(qft) == set(COHERENT_DESIGN_FAMILIES)
+            and isinstance(qft["exponent"], dict) and "rotation_backend" not in qft["exponent"])
+
+
+def check_driver_composed(printed: Any) -> None:
+    """The pairs of options beside an approximate-QFT driver on the reference multiplication that the publisher's pricing refuses, refused
+    HERE by the publisher's own names, so a contributor meets them at verification and never at publication (a driver on the hybrid is
+    its cuts, ruled on by `aqft_overlay.fold_into_hybrid` and the hybrid's own checks). Both the verifier and the publisher call this
+    through `compiled_aqft_composed`. Raises `Refused`.
+
+    * Beside the COHERENT readout the driver is priced with the exponent design this route has always priced (or none, which the
+      verifier's readout flag refuses), and with nothing else: no other full-run design, no catalyticB2 or uniform leaf, no leaf
+      (`R:semiclassical`, `R:exclusive`, `R:leaf-aqft`). Lean offers the designs of `coherentOffered` beside the coherent readout, but
+      no board prices them beside a driver.
+    * On the semiclassical reference run catalyticB2 (the uniform leaf) beside a driver is priced with no QFT design and no catalytic step
+      (`R:exclusive`) and no synthesis method (`R:aqft-synthesis`); a rotations leaf beside a driver is priced with no QFT design and no
+      catalytic step (`R:leaf-aqft`)."""
+    if not isinstance(printed, dict) or AQFT_KEY not in printed or printed.get(COMPARATOR_KEY) == COMPARATOR_LABEL:
+        return
+    from export_v2 import fallback_overlay, full_run_design, steps_compose
+    leaf = printed.get(LEAF_KEY)
+    rotations_leaf = isinstance(leaf, dict) and leaf.get("form") == "rotations"
+    b2 = PRIMITIVE_KEY in printed
+    try:
+        if printed.get("submitted_readout") != "semiclassical":
+            if FULL_RUN_KEY in printed and not _coherent_exponent_design_only(printed):
+                raise ValueError("R:semiclassical: an approximate-QFT driver on the reference multiplication is priced beside the "
+                                 "coherent readout with the exponent design alone, and the full-run design names more (a family, a "
+                                 "catalytic step or a synthesis method); declare the semiclassical readout for them")
+            if b2:
+                raise ValueError("R:exclusive: catalyticB2 beside the driver is priced on the semiclassical reference run only")
+            if rotations_leaf:
+                raise ValueError("R:leaf-aqft: a rotations leaf beside the driver is priced on the semiclassical reference run's driver block")
+            return
+        if not (b2 or rotations_leaf) or FULL_RUN_KEY not in printed:
+            return
+        selection = full_run_design.selection_of(printed)
+        rest, methods = fallback_overlay.split_rotations(selection)
+        designed = bool(full_run_design.design_of(rest)) or bool(steps_compose._document_steps(printed))
+        if b2 and designed:
+            raise ValueError("R:exclusive: catalyticB2 beside a driver and a full-run QFT design is not priced")
+        if b2 and methods:
+            raise ValueError("R:aqft-synthesis: a synthesis method beside a driver and catalyticB2 is not priced")
+        if rotations_leaf and designed:
+            raise ValueError("R:leaf-aqft: a rotations leaf beside a driver and a full-run QFT design is not priced")
+    except ValueError as error:
+        raise Refused("format", str(error)) from error
+# freeing:integration end
 
 
 def aqft_folded(printed: Any) -> Any:
@@ -752,12 +874,18 @@ def check_sliced_beside(printed: Any) -> None:
                                 "export carries one")
     if LEAF_KEY in printed:
         refuse("leaf")
-    if any(k in printed for k in HYBRID_EXPORT_KEYS):
-        refuse("hybrid")
-    if AQFT_KEY in printed:
-        refuse("aqft")
+    # freeing:D1 begin
+    # (the hybrid's export keys are priced under the option)
+    # freeing:D1 end
+    # freeing:D2 begin
+    # (an approximate-QFT driver is priced under the option)
+    # freeing:D2 end
     if PRIMITIVE_KEY in printed:
-        refuse("full-primitive" if printed.get(PRIMITIVE_KEY, {}).get("scope") == "pp" else "primitive")
+        # freeing:D5 begin
+        selection = printed.get(PRIMITIVE_KEY, {})
+        if not (selection.get("scope") == "pp" and selection.get("backend") == "catalytic-b2"):
+            refuse("full-primitive" if selection.get("scope") == "pp" else "primitive")
+        # freeing:D5 end
     if FULL_RUN_KEY in printed:
         from export_v2 import full_run_design
         selection = full_run_design.selection_of(printed)
@@ -887,8 +1015,20 @@ def _hybrid_design_of(printed: Dict[str, Any]) -> Optional[Dict[str, Dict[str, A
     selection (the reference design). A qualified profile is refused: none is offered with the hybrid. Beside the
     coherent readout the `exponent` family alone is offered (`check_coherent_full_run_export`)."""
     if coherent_full_run(printed):
+        # freeing:G1h begin -- beside the coherent hybrid the exponent family WITH other families (hybrid_compose)
+        wide = _hybrid_compose().coherent_wide_families(printed, _qft_choice_of, _comparator_binding_refused)
+        if wide is not None:
+            return wide
+        # freeing:G1h end
         check_coherent_full_run_export(printed)
-        return {"exponent": _qft_choice_of("exponent", printed[FULL_RUN_KEY]["design"]["qft"]["exponent"])}
+        # freeing:G1 begin
+        body = printed[FULL_RUN_KEY]["design"]
+        if "phase_product" in body:
+            raise _comparator_binding_refused("a catalytic phase-product step beside the hybrid names Step 4's product, which "
+                                              "the hybrid removes; the hybrid takes QFT families only")
+        return {family: _qft_choice_of(family, {k: v for k, v in choice.items() if k != "rotation_backend"})
+                for family, choice in body.get("qft", {}).items() if set(choice) - {"rotation_backend"}}
+        # freeing:G1 end
     if FULL_RUN_KEY not in printed:
         return None
     selection = printed[FULL_RUN_KEY]
@@ -908,6 +1048,11 @@ def _hybrid_design_of(printed: Dict[str, Any]) -> Optional[Dict[str, Dict[str, A
                                           f"{list(HYBRID_DESIGN_FAMILIES)} (it has no scratch register, and the exponent "
                                           "register is replaced by the readout)")
     return {family: _qft_choice_of(family, choice) for family, choice in body["qft"].items()}
+
+
+def _hybrid_compose():
+    from export_v2 import hybrid_compose           # freeing:HC
+    return hybrid_compose
 
 
 def compiled_comparator(printed: Any) -> Optional[Dict[str, Any]]:
@@ -955,16 +1100,25 @@ def compiled_comparator(printed: Any) -> Optional[Dict[str, Any]]:
                                           "(the hybrid's Step 3 as built prints no key)")
     design = _hybrid_design_of(printed)
     comparator_family = (design or {}).get("comparator")
-    if route != DEFAULT_SCALED_ROUTE and not (comparator_family and comparator_family["backend"] == "catalytic"):
+    # freeing:B2 begin -- a route beside no catalytic comparator family prices the a = -M member alone (hybrid_compose)
+    scaled_alone = route != DEFAULT_SCALED_ROUTE and _hybrid_compose().scaled_member_alone(comparator_family)
+    # freeing:B2 end
+    if route != DEFAULT_SCALED_ROUTE and not (comparator_family and comparator_family["backend"] == "catalytic") \
+            and not scaled_alone:
         raise _comparator_binding_refused(f"route {route} builds the a = -M member under a catalytic comparator family, "
                                           "and the design has none")
-    if comparator_family and comparator_family["target"] != "exact":
+    # freeing:B3A begin -- an approximate catalytic comparator family beside route A (Lean comparatorFamilyExactOn)
+    approx_on_route_a = bool(comparator_family) and _hybrid_compose().approx_family_on_route_a(route, comparator_family)
+    # freeing:B3A end
+    if comparator_family and comparator_family["target"] != "exact" and not approx_on_route_a:
         raise _comparator_binding_refused("an approximate target on the comparator family would approximate the a = -M "
                                           "member, which is exact only")
     for slot in approx_ct or {}:
         family = APPROX_CT_SLOTS[slot]
         choice = (design or {}).get(family)
-        if choice and choice != {"backend": "ross_selinger", "target": "exact"}:
+        # freeing:B1 begin -- an exact family choice governs the members that are not cut; an approximate one is refused
+        if choice and choice != {"backend": "ross_selinger", "target": "exact"} and choice.get("target") != "exact":
+        # freeing:B1 end
             raise _comparator_binding_refused(f"the `{family}` family carries a cutoff ({slot}) and a {choice['backend']}/"
                                               f"{choice['target']} QFT choice: two constructions of the same transforms")
     out = {"comparator": COMPARATOR_LABEL, "readout": readout, "approx_ct": approx_ct, "scaled_route": route,
@@ -980,12 +1134,14 @@ def bind_comparator(policy, printed: Dict[str, Any], lean_source: str, provider=
     selection=compiled_comparator(printed))`, and its `ValueError` is a refusal at stage `forshor`, as the readout's is.
     The verifier route calls it after the readout binding (`_verify_submission`) and the publisher re-binds it
     (`publish_verification`). Raises `Refused`."""
+    steps_doc = printed                                   # freeing:A1 (the stripped document carries its catalytic steps)
     printed = aqft_folded(printed)
     selection = compiled_comparator(printed)
     if selection is None:
         return None
     try:
         from export_v2 import comparator_overlay
+        from export_v2 import hybrid_compose        # freeing:HC
     except ImportError:
         raise Refused("format", f"{COMPARATOR_BINDING_REFUSAL}: this checkout has no comparator overlay") from None
     block = printed.get(HYBRID_BLOCK_KEY)
@@ -993,12 +1149,20 @@ def bind_comparator(policy, printed: Dict[str, Any], lean_source: str, provider=
         # The record is checked against a tree's provider by the binding; nothing there reads it for a band policy.
         raise Refused("forshor", HYBRID_LOWERER_REFUSAL)
     try:
+        # freeing:A1 begin
+        from export_v2 import steps_compose
+        # freeing:A1 end
         if provider is not None:
             from export_v2 import request
-            return request.bind_provider_hybrid(provider, printed, lean_source=lean_source.encode("utf-8"),
-                                                selection=selection)
-        return comparator_overlay.bind_compiled_hybrid(policy, printed, verifier_pin=comparator_overlay.VERIFIER_PIN,
-                                                       lean_source=lean_source.encode("utf-8"), selection=selection)
+            # freeing:HC begin -- the old binder first, the fork only where it refuses (hybrid_compose.bind_provider_hybrid)
+            return steps_compose.attach_steps(hybrid_compose.bind_provider_hybrid(  # freeing:A1
+                provider, printed, lean_source=lean_source.encode("utf-8"), selection=selection), steps_doc)
+            # freeing:HC end
+        # freeing:HC begin
+        return steps_compose.attach_steps(hybrid_compose.bind_compiled_hybrid(  # freeing:A1
+            policy, printed, verifier_pin=comparator_overlay.VERIFIER_PIN, lean_source=lean_source.encode("utf-8"),
+            selection=selection), steps_doc)
+        # freeing:HC end
     except ValueError as error:
         raise Refused("forshor", str(error)) from error
 
@@ -1043,7 +1207,17 @@ def check_leaf_prices(policy, printed: Dict[str, Any], comparator=None, provider
     from export_v2.fallback_overlay import split_rotations
     selection = printed.get(FULL_RUN_KEY)
     try:
-        rotations = full_leaf_overlay.leaf_scopes(selection, hybrid=comparator is not None)
+        # freeing:G3 begin
+        coherent_leaf = comparator is None and selection is not None and printed.get("submitted_readout") == "coherent"
+        if coherent_leaf:
+            from export_v2 import coherent_leaf_overlay, coherent_synthesis
+            split_rotations = coherent_synthesis.split_rotations
+        # freeing:G3 end
+        # freeing:H5 begin -- the hybrid's leaf scopes keep a Step 4 method (hybrid_compose.leaf_scopes)
+        rotations = coherent_leaf_overlay.leaf_scopes(selection) if coherent_leaf else \
+            (_hybrid_compose().leaf_scopes if comparator is not None else full_leaf_overlay.leaf_scopes)(
+                selection, hybrid=comparator is not None)
+        # freeing:H5 end
         design = None
         if comparator is None and selection is not None:
             stripped = split_rotations(selection)[0]
@@ -1134,6 +1308,11 @@ def compiled_full_run(printed: Any, *, measured: bool = False) -> tuple:
             # backend is returned by the split untouched.
             stripped, _rotations = _fallback_split(selection)
             return selection, design_of_measured(stripped)
+        # freeing:G2 begin
+        if coherent_full_run(printed):
+            from export_v2.coherent_synthesis import split_rotations as _coherent_split
+            return selection, full_run_design.design_of(_coherent_split(selection)[0])    # the methods are priced by `fallback`
+        # freeing:G2 end
         return selection, full_run_design.design_of(selection)
     except ValueError as error:
         raise Refused("format", str(error)) from error
@@ -1161,6 +1340,10 @@ def _fallback_split(selection, *, hybrid: bool = False):
         from export_v2 import fallback_overlay
     except ImportError:
         return selection, {}
+    # freeing:A2 begin
+    if hybrid:
+        return _hybrid_compose().split_rotations(selection, hybrid=True)
+    # freeing:A2 end
     return fallback_overlay.split_rotations(selection, hybrid=hybrid)
 
 
@@ -1186,7 +1369,16 @@ def fallback_rotations(printed: Any, *, hybrid: bool = False) -> tuple:
     except ImportError:
         return printed, {}
     try:
-        return fallback_overlay.strip_document(printed, hybrid=hybrid)
+        # freeing:G2 begin
+        if printed.get("submitted_readout") == "coherent":
+            from export_v2 import coherent_synthesis
+            return coherent_synthesis.strip_document(printed, hybrid=hybrid)
+        # freeing:G2 end
+        # freeing:A1 begin -- steps_compose.strip_document sets the catalytic steps aside; on the hybrid the rest goes through
+        # hybrid_compose.strip_document (freeing:A2: a Step 4 method beside the hybrid is kept, the hybrid's own P4 sites)
+        from export_v2 import steps_compose
+        return steps_compose.strip_document(printed, hybrid=hybrid)
+        # freeing:A1 end
     except ValueError as error:
         raise Refused("format", str(error)) from error
 
@@ -1198,7 +1390,7 @@ def coherent_full_run(document: Any) -> bool:
             and document.get("schema") == "forshor.policy-submission/v1")
 
 
-def check_coherent_full_run_export(document: Any) -> None:
+def check_coherent_full_run_export(document: Any, hybrid: Optional[bool] = None) -> None:
     """The gate for a full-run selection on a coherent export. It must be the shape ForShor prints for an
     exponent-only design (`FullRunDesign.coherentBody?`): a `forshor.full-run-selection/v1` object naming a
     `forshor.design-local/v1` body whose `qft` object holds the `exponent` family and nothing else. Anything else is
@@ -1209,6 +1401,19 @@ def check_coherent_full_run_export(document: Any) -> None:
           and selection.get("schema") == "forshor.full-run-selection/v1" and isinstance(body, dict)
           and set(body) == {"schema", "qft"} and body.get("schema") == "forshor.design-local/v1"
           and isinstance(body.get("qft"), dict) and set(body["qft"]) == set(COHERENT_DESIGN_FAMILIES))
+    # freeing:G1 begin
+    if not ok or (isinstance(body["qft"].get(COHERENT_DESIGN_FAMILIES[0]), dict)
+                  and "rotation_backend" in body["qft"][COHERENT_DESIGN_FAMILIES[0]]):
+        from export_v2 import coherent_design_overlay
+        if (why := coherent_design_overlay.export_problem(document, hybrid=(isinstance(document, dict) and COMPARATOR_KEY in document)
+                                                                       if hybrid is None else hybrid)) is None:
+            for family, choice in (body.get("qft") or {}).items():
+                chosen = {k: v for k, v in choice.items() if k != "rotation_backend"} if isinstance(choice, dict) else choice
+                if chosen or not isinstance(choice, dict):          # a family that held only its rotation backend names no choice
+                    _qft_choice_of(family, chosen)
+            return
+        raise Refused("format", f"{COHERENT_DESIGN_REFUSAL}: {why}")
+    # freeing:G1 end
     if not ok:
         raise Refused("format", f"{COHERENT_DESIGN_REFUSAL}: beside the coherent readout the one design offered is the "
                                 f"`exponent` QFT family alone, as ForShor prints it, and the export carries {selection!r}")
@@ -1227,13 +1432,12 @@ def check_coherent_hybrid_methods(document: Any) -> None:
     Step 4 method (the hybrid removes that product). Raises `Refused`."""
     from export_v2 import fallback_overlay
     rest, methods = fallback_rotations(document, hybrid=True)
-    if methods.get("step4", fallback_overlay.DEFAULT) != fallback_overlay.DEFAULT:
-        raise Refused("format", f"{COHERENT_METHODS_REFUSAL}: a synthesis method on Step 4 names the scratch comparator's "
-                                "product, which the hybrid removes; Steps 1, 2 and 5 take methods")
+    # freeing:A2 begin -- a Step 4 method beside the coherent hybrid is a method on the hybrid's own P4 sites (kept)
+    # freeing:A2 end
+    # freeing:G2 begin
     if FULL_RUN_KEY in rest:
-        raise Refused("format", f"{COHERENT_METHODS_REFUSAL}: beside the coherent readout a design holds synthesis methods "
-                                f"alone, and the export also names {json.dumps(rest[FULL_RUN_KEY].get('design'), sort_keys=True)} "
-                                "(the `exponent` family, a QFT choice or a catalytic step is refused beside a method)")
+        check_coherent_full_run_export(rest, hybrid=True)       # a design beside the methods: the coherent design export shape
+    # freeing:G2 end
 
 
 def readout_route_gate(document: Any) -> bool:
@@ -1247,6 +1451,11 @@ def readout_route_gate(document: Any) -> bool:
     if hybrid and coherent_full_run(gated) and fallback_rotations(gated, hybrid=True)[1]:
         check_coherent_hybrid_methods(gated)
         gated = without_full_run(gated)
+    # freeing:G1h begin -- a coherent hybrid's wide design body (the exponent family with other families) is the hybrid's own
+    if hybrid and coherent_full_run(gated) and _hybrid_compose().coherent_wide_families(
+            gated, _qft_choice_of, _comparator_binding_refused) is not None:
+        gated = without_full_run(gated)
+    # freeing:G1h end
     coherent = coherent_full_run(gated)
     if coherent:
         check_coherent_full_run_export(gated)
@@ -1495,10 +1704,15 @@ def _forshor_build(forshor_tree, template, workdir, timeout, kind, qualify_reado
         raise Refused("format", "a combined readout and primitive qualification is not admitted (asked for at the ForShor build)")
     if qualify_readout:
         from export_v2.readout_overlay import VERIFIER_PIN
-        if kind != "pp":
+        # freeing:F2 begin
+        if kind not in ("pp", "ptp"):
+        # freeing:F2 end
             raise Refused("format", "readout qualification only supports PhaseProduct (asked for at the ForShor build)")
         _pinned_verifier_or_refused(forshor_tree, template, VERIFIER_PIN, "readout qualification", deadline)
-        exe = [*exe, "--readout", "submitted"]
+        # freeing:F2 begin
+        if kind == "pp":              # the PhaseTripleProduct executable has no readout argument: it prints the leaf or primitive it is given
+        # freeing:F2 end
+            exe = [*exe, "--readout", "submitted"]
     if qualify_primitive:
         # The standalone primitive is qualified on BOTH single-product boards (`primitive_overlay.BOARD_SCHEMA`), so
         # unlike readout there is no `kind` restriction here. The pin is the primitive rule's own VERIFIER_PIN, the
@@ -1567,7 +1781,10 @@ def _forshor_build(forshor_tree, template, workdir, timeout, kind, qualify_reado
     if qualify_readout:
         # The measured route is the one route a full-run design publishes on: the verifier emits one only here. The
         # hybrid's keys are bound by `bind_comparator`, so the ordinary gate rules on the rest of the document.
-        readout_route_gate(phase_leaf.without_leaf(without_primitive(document)))
+        # freeing:F2 begin
+        if kind == "pp":
+        # freeing:F2 end
+            readout_route_gate(phase_leaf.without_leaf(without_primitive(document)))
     elif qualify_primitive:
         require_legacy_export(check_no_full_run_export, document)
     return document
@@ -1590,7 +1807,7 @@ def gate_readout_export(lean_text: str, doc: Dict[str, Any], hybrid: bool) -> No
         # checked by name now, before the mirror runs; the census is bound after it (`bind_comparator`).
         readout_route_gate(without_aqft(without_primitive(doc)))
         check_full_run_binding(lean_text, doc)
-        compiled_aqft(doc)
+        compiled_aqft_composed(doc)  # freeing:C2
         compiled_comparator(fallback_rotations(aqft_folded(doc), hybrid=True)[0])
     else:
         # A full-run design is admitted on the measured route, bound to this source, and converted now so that a
@@ -1600,7 +1817,7 @@ def gate_readout_export(lean_text: str, doc: Dict[str, Any], hybrid: bool) -> No
         coherent_design = readout_route_gate(without_aqft(without_primitive(doc)))
         check_full_run_binding(lean_text, doc)
         compiled_full_run(without_primitive(doc), measured=not coherent_design)
-        compiled_aqft(doc)
+        compiled_aqft_composed(doc)  # freeing:C2
 
 
 def gate_readout_selections(lean_text: str, doc: Dict[str, Any]) -> None:
@@ -1615,11 +1832,12 @@ def gate_readout_selections(lean_text: str, doc: Dict[str, Any]) -> None:
     leaf = check_leaf_binding(doc, leaf_declared(lean_text))
     if leaf is not None:
         check_leaf_beside(doc)
+        check_driver_composed(doc)          # freeing:integration (the leaf is still on the document here; `compiled_aqft_composed` below sees it set aside)
         doc = phase_leaf.without_leaf(doc)
     full_primitive = full_board_primitive_declared(lean_text)
     if full_primitive:
         check_full_board_primitive_binding(doc, full_primitive)
-        check_full_board_primitive_beside(doc)
+        check_full_board_primitive_beside_composed(doc)  # freeing:C3
     elif PRIMITIVE_KEY in doc:
         raise Refused("format", PRIMITIVE_EXPORT_REFUSAL)
     gate_readout_export(lean_text, doc, hybrid)
@@ -1658,8 +1876,9 @@ def policy_from_lean(eng, lean_text: str, forshor_tree: Optional[Path], workdir:
     # the standalone primitive route and beside every option it is not priced with (the source gate's `R:sliced-*`). A source
     # that does not mention it takes none of these lines' branches, so every other submission is checked exactly as before.
     sliced = sliced_declared(lean_text)
-    if sliced and kind != "pp":
-        raise Refused("format", "R:sliced-ptp: the bit-sliced adder is a PhaseProduct band-policy option")
+    # freeing:D4 begin
+    # (a PhaseTripleProduct policy takes the option: priced on its own board, alone)
+    # freeing:D4 end
     if sliced and qualify_primitive:
         raise Refused("format", "R:sliced-primitive: a sliced adder is not priced beside a synthesis primitive, and the primitive "
                                 "qualification is local only")
@@ -1669,8 +1888,17 @@ def policy_from_lean(eng, lean_text: str, forshor_tree: Optional[Path], workdir:
     # On the readout route (the full board's), `.catalyticB2` in its shipped form is admitted and priced on the
     # full board; `.adaptiveB3` there is refused by name; everything else keeps the standing refusal.
     full_primitive = qualify_readout and not qualify_primitive and full_board_primitive_declared(lean_text)
-    # A declared PhaseProduct leaf (any form but the default) is compiled by the readout route's build only, and is not a
-    # PhaseTripleProduct option (the source gate says so too, by name).
+    # freeing:F3 begin
+    if full_primitive and kind == "ptp":
+        from export_v2 import ptp_route
+        # freeing:audit-fix S2 -- a PhaseTripleProduct `.catalyticB2` beside the sliced adder is refused by name (it was the sentence of the
+        # standalone primitive route, with no id): the board prices the line alone
+        if sliced:
+            raise Refused("format", "R:sliced-ptp: a PhaseTripleProduct file takes the `slicedAdd` line alone; it is not priced beside `.catalyticB2`")
+        full_primitive = ptp_route.admits(lean_text)     # a PhaseTripleProduct `.catalyticB2` beside anything the route does not price keeps its old refusal
+    # freeing:F3 end
+    # A declared leaf (any form but the default) is compiled by the readout route's build only; on a PhaseTripleProduct file
+    # only a `rotations` leaf is an option (the source gate says so too, by name).
     leaf = leaf_declared(lean_text)
     if leaf is not None and (not qualify_readout or qualify_primitive):
         raise Refused("format", f"{LEAF_SOURCE_REFUSAL}: {LEAF_NEEDS_SUBMITTED_READOUT}")
@@ -1679,7 +1907,11 @@ def policy_from_lean(eng, lean_text: str, forshor_tree: Optional[Path], workdir:
         raise Refused("format", f"submittedAqftDriver is not accepted as written: {AQFT_NEEDS_SUBMITTED_READOUT}")
     if not qualify_primitive and not full_primitive:
         refuse_unqualified_primitive(lean_text)
-    if qualify_readout and kind != "pp":
+    # freeing:F2 begin
+    from export_v2 import ptp_route
+    ptp_option = qualify_readout and not qualify_primitive and kind == "ptp" and ptp_route.admits(lean_text)
+    # freeing:F2 end
+    if qualify_readout and kind != "pp" and not ptp_option:
         raise Refused("format", "readout qualification only supports PhaseProduct (asked for at intake)")
     if not qualify_readout:
         refuse_unqualified_design(lean_text)
@@ -1692,7 +1924,9 @@ def policy_from_lean(eng, lean_text: str, forshor_tree: Optional[Path], workdir:
     if sliced:
         check_sliced_beside(doc)
     if qualify_readout:
-        gate_readout_selections(lean_text, doc)
+        # freeing:F2 begin
+        (ptp_route.gate_selections if ptp_option else gate_readout_selections)(lean_text, doc)
+        # freeing:F2 end
     else:
         check_comparator_binding(doc, hybrid)
         check_aqft_binding(doc, aqft)
@@ -1715,7 +1949,40 @@ def policy_from_lean(eng, lean_text: str, forshor_tree: Optional[Path], workdir:
     for band in bands:
         if not 2 <= band["k"] <= MAX_FORSHOR_K:
             raise Refused("format", f"band at threshold {band['threshold']} has k = {band['k']}; submissions take 2 <= k <= {MAX_FORSHOR_K}")
-    if doc.get("negation", "oneQubit") != "oneQubit":
+    # freeing:I1 begin
+    # The scratch negation is priced on the plain coherent band route (`export_v2.negation_overlay`: the PhaseProduct and PhaseTripleProduct
+    # boards, beside no other option); on every other route the refusal below stands, with its text unchanged.
+    from export_v2 import negation_overlay
+    try:
+        scratch_priced = negation_overlay.plain_route(doc, qualify_readout=qualify_readout, qualify_primitive=qualify_primitive,
+                                                      hybrid=bool(hybrid), full_primitive=bool(full_primitive), aqft=bool(aqft),
+                                                      leaf=leaf is not None, sliced=bool(sliced), designed=declares_design)
+    except ValueError:                  # a method this module does not name: the refusal below states it
+        scratch_priced = False
+    # freeing:I1 end
+    if doc.get("negation") == "scratch" and not scratch_priced:
+        # freeing:audit-fix S1 -- the scratch negation beside another option is refused by the id `negation_overlay.check_request` names for
+        # it (the same flags and order as the publisher's check), so the participant is told which option it does not compose with (RULE-032)
+        try:
+            from export_v2.readout_overlay import MEASURED_SCHEMA
+            measured_doc = isinstance(doc, dict) and doc.get("schema") == MEASURED_SCHEMA
+            try:
+                from export_v2.fallback_overlay import duplicate_key as _no_key
+                if isinstance(doc, dict) and doc.get("submitted_readout") == "coherent":
+                    from export_v2.coherent_synthesis import duplicate_key as _no_key
+                synthesis_doc = _no_key(fallback_rotations(doc, hybrid=bool(hybrid) or COMPARATOR_KEY in doc)[1],
+                                        hybrid=bool(hybrid) or COMPARATOR_KEY in doc) is not None
+            except (Refused, ImportError):
+                synthesis_doc = False
+            negation_overlay.check_request(
+                {"method": "scratch", "sourceSha256": "0" * 64}, readout=bool(measured_doc), hybrid=True if hybrid else None,
+                aqft=True if aqft else None, primitive=bool(qualify_primitive), full_primitive=True if full_primitive else None,
+                fallback=True if synthesis_doc else None,
+                design=True if (not measured_doc and not hybrid and coherent_full_run(doc)) else None,
+                leaf=leaf, sliced=True if sliced else None)
+        except ValueError as error:
+            raise Refused("format", str(error)) from error
+    if doc.get("negation", "oneQubit") != "oneQubit" and not scratch_priced:      # freeing:I1
         raise Refused("format", f"the policy asks for negation {doc.get('negation')!r}; the boards price oneQubit only (from the compiled Lean export, not the submitted table JSON)")
     if kind == "pp":
         from site_engine import fullalg as fa
@@ -1894,7 +2161,7 @@ def qualification_record(P, printed: Dict[str, Any], selected: str, readout, ful
         # board (`export_v2.full_leaf_overlay`), re-derived and compared by `publish_verification`.
         out["localPhaseLeafQualification"] = leaf
         printed = phase_leaf.without_leaf(printed)
-    if (aqft := compiled_aqft(printed)) is not None:
+    if (aqft := compiled_aqft_composed(printed)) is not None:  # freeing:C2
         # The driver as compiled, checked by name; priced by `export_v2.aqft_overlay` (reference) or folded into the
         # hybrid's cuts (hybrid). Published with `archive.aqft` once `publish_verification` re-derives this record
         # from the compiled export; a missing or different record is refused (`AQFT_PUBLICATION_REFUSAL`).
@@ -2021,7 +2288,10 @@ def _verify_submission(policy_doc, lean_policy, summary, login, url, token, tree
             require_coherent_export(printed)
     readout = selected = full_primitive = comparator = None
     comparator_bound = None
-    if qualify_readout:
+    # freeing:F2 begin
+    ptp_option = qualify_readout and board == "ptp"          # a PhaseTripleProduct leaf or B2: no measured arm (`export_v2.ptp_route`)
+    # freeing:F2 end
+    if qualify_readout and not ptp_option:
         selected, readout, full_primitive, comparator_bound = bind_readout_route(P, printed, lean_policy, model)
         comparator = comparator_bound.evidence if comparator_bound is not None else None
     from export_v2 import point_rule
@@ -2100,7 +2370,13 @@ def _verify_submission(policy_doc, lean_policy, summary, login, url, token, tree
     if pp_bundle is not None:
         from export_v2 import pp_input
         out[pp_input.RECEIPT_KEY] = pp_input.receipt(pp_bundle, ["mirror"] if reused is not None else [])
-    if qualify_readout:
+    # freeing:F2 begin
+    if ptp_option:
+        from export_v2 import ptp_route
+        require_primitive_epoch(model)                       # an operator-side epoch stop is not this policy's fault
+        out.update(ptp_route.qualification_record(P, printed, lean_policy))
+    elif qualify_readout:
+    # freeing:F2 end
         out.update(qualification_record(P, printed, selected, readout, full_primitive, comparator_bound))
     if qualify_primitive:
         # `primitive` is the DEFAULT name when the export named no selector, so the receipt states the default
@@ -2204,7 +2480,10 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
     # below (the Lean file declares the readout the export carries, the export is the one the file declares) still rule.
     measured = isinstance(printed, dict) and printed.get("schema") == MEASURED_SCHEMA
     trusted_origin = None
-    if "localReadoutQualification" in v or measured:
+    # freeing:F3 begin
+    from export_v2 import ptp_route as _ptp_origin
+    # freeing:F3 end
+    if "localReadoutQualification" in v or measured or _ptp_origin.needs_origin(v, printed):
         if not qualified_in_run and origin is None:
             raise Refused("format", "a semiclassical readout receipt is published only from the trusted verification run that produced it, and this receipt does not come from one")
         if not qualified_in_run:
@@ -2243,7 +2522,7 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
         qualification = v.get("localAqftQualification")
         if not isinstance(qualification, dict) or not isinstance(printed, dict) or AQFT_KEY not in printed:
             raise Refused("format", f"{AQFT_PUBLICATION_REFUSAL}: {AQFT_RECEIPT_UNQUALIFIED}")
-        aqft = compiled_aqft(printed)
+        aqft = compiled_aqft_composed(printed)  # freeing:C2
         multiplication = "hybrid" if printed.get(COMPARATOR_KEY) == COMPARATOR_LABEL else "reference"
         if qualification != {"driver": aqft, "multiplication": multiplication}:
             raise Refused("format", f"{AQFT_PUBLICATION_REFUSAL}: {AQFT_RECEIPT_MISMATCH}")
@@ -2254,6 +2533,20 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
     # before anything else reads it.
     compiled_leaf(printed)
     full_primitive = pp_preparation = None
+    # freeing:F3 begin
+    # A PhaseTripleProduct `.catalyticB2` (`export_v2.ptp_route`): bound to the source and priced on the triple board as the
+    # option it is; the full-board binding below is PhaseProduct's and never sees it.
+    from export_v2 import ptp_leaf_overlay, ptp_route
+    ptp_selection = ptp_preparation = None
+    if ptp_leaf_overlay.is_ptp_document(printed) and ptp_route.involved(v, printed):
+        from export_v2 import engine as _ptp_engine
+        try:
+            ptp_policy = _ptp_engine.load().tables.Policy.from_json(normalise(v["policy"]))
+        except Exception as error:      # a hand-edited receipt's policy is no policy: a refusal, not a crash
+            raise Refused("format", ptp_route.STANDING_REFUSAL) from error
+        ptp_selection, ptp_preparation = ptp_route.bind_publication(v, printed, ptp_policy)
+        printed = without_primitive(printed)
+    # freeing:F3 end
     if isinstance(printed, dict) and PRIMITIVE_KEY in printed:
         qualification = v.get("localFullBoardPrimitiveQualification")
         if not isinstance(qualification, dict) or not isinstance(v.get("leanSource"), str):
@@ -2262,7 +2555,7 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
         if declared is None:
             raise Refused("format", "primitive qualification is local only; publishing is not enabled")
         check_full_board_primitive_binding(printed, declared)
-        check_full_board_primitive_beside(printed)
+        check_full_board_primitive_beside_composed(printed)  # freeing:C3
         if bind_full_board_primitive(printed, v["leanSource"]) != qualification:
             raise Refused("forshor", f"{FULL_BOARD_PRIMITIVE_MISMATCH}: the receipt's full-board primitive evidence is not "
                                      "the one re-derived from the compiled export and the source")
@@ -2305,6 +2598,10 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
     # anything is priced. Its resolved per-site methods are this result's synthesis axis in the archive.
     synthesis_hybrid = isinstance(printed, dict) and COMPARATOR_KEY in printed
     from export_v2.fallback_overlay import duplicate_key as _synthesis_key
+    # freeing:G2 begin
+    if isinstance(printed, dict) and printed.get("submitted_readout") == "coherent":
+        from export_v2.coherent_synthesis import duplicate_key as _synthesis_key      # the exponent site, when the design names it
+    # freeing:G2 end
     synthesis_key = _synthesis_key(fallback_rotations(printed, hybrid=synthesis_hybrid)[1], hybrid=synthesis_hybrid)
     hybrid = "localComparatorQualification" in v or (isinstance(printed, dict) and any(k in printed for k in HYBRID_EXPORT_KEYS))
     if hybrid:
@@ -2328,9 +2625,33 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
                                    ("aqft", aqft is not None, "an approximate-QFT driver"),
                                    ("full-primitive", full_primitive is not None, "the full-board primitive"),
                                    ("synthesis", synthesis_key is not None, "a synthesis method")):
-            if present:
+            # freeing:D1 begin
+            # The hybrid, the driver, catalyticB2 and a tree are priced under the option (rows D1, D2, D5, D3).
+            if present and not (key in ("hybrid", "aqft", "tree") or (key == "full-primitive" and full_primitive.get("backend") == "catalytic-b2")):
+            # freeing:D1 end
                 raise Refused("format", f"R:sliced-{key}: a sliced adder is not priced beside {what}")
         check_sliced_beside(printed)
+    # freeing:I1 begin
+    # The scratch negation is read from the verified document (a tree: its printed tree) and bound to the verified source, never taken
+    # from the receipt. It is priced on the single-product board of a plain coherent band policy or tree (`export_v2.negation_overlay`);
+    # beside any other option it is refused by name.
+    from export_v2 import negation_overlay
+    try:
+        negation = negation_overlay.binding(
+            {"negation": "scratch" if provider.raw["scratch_negation"] else "oneQubit"} if provider is not None else printed,
+            v["leanSource"] if isinstance(v.get("leanSource"), str) else None)
+    except ValueError as error:
+        raise Refused("forshor", str(error)) from error
+    if negation is not None:
+        try:
+            negation_overlay.check_request(
+                negation, readout=bool(measured), hybrid=True if hybrid else None,
+                aqft=aqft, full_primitive=full_primitive, fallback=True if synthesis_key is not None else None, leaf=leaf,
+                sliced=sliced, design=True if (not measured and not hybrid and isinstance(printed, dict)
+                                               and coherent_full_run(printed)) else None)
+        except ValueError as error:
+            raise Refused("forshor", str(error)) from error
+    # freeing:I1 end
     # The ordinary export gates rule on the document without the hybrid's keys and its design (both bound below by
     # `bind_comparator`; the design is the hybrid's, never converted as a reference design), as on the verifier route;
     # every other document is gated exactly as before.
@@ -2421,8 +2742,9 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
     if digest != v.get("digest"):
         raise Refused("format", "the verification's policy does not match its digest")
     board = "ptp" if policy_json["mode"] == eng.tables.TRIPLE else "pp"
-    if sliced is not None and board != "pp":
-        raise Refused("format", "R:sliced-ptp: the bit-sliced adder is a PhaseProduct band-policy option")
+    # freeing:D4 begin
+    # (a PhaseTripleProduct policy takes the option: priced on its own board)
+    # freeing:D4 end
     # Never let a prior pass in the workdir vouch for a different verification.
     store = EvidenceStore(envelope=v.get("envelope"))
     mirror, why = store.stomirror(policy_json, model, board)
@@ -2439,7 +2761,9 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
     P = eng.tables.Policy.from_json(policy_json)
     printed = v.get("printed") if provider is None else provider.export_view(v["printed"])
     compiled = printed                                          # what the pricer binds: the full-board primitive included
-    if full_primitive is not None:
+    # freeing:F3 begin
+    if full_primitive is not None or ptp_selection is not None:
+    # freeing:F3 end
         printed = without_primitive(printed)
     if leaf is not None:                                        # and the PhaseProduct leaf, which the request binds again
         printed = phase_leaf.without_leaf(printed)
@@ -2517,7 +2841,11 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
                                                 head_sha=head_sha, pull_number=pull, github_login=login, run_id=run_id,
                                                 submitted_at=submitted_at, evaluated_at=submitted_at, archive_commit=archive,
                                                 accepted_ids=accepted, number=0, evaluation_key=evaluation_key,
-                                                base_generation="", forshor=forshor, primitive_from=primitive_from, **({"pp_preparation": pp_preparation} if pp_preparation is not None else {}), log=log)
+                                                base_generation="", forshor=forshor, primitive_from=primitive_from, **({"pp_preparation": pp_preparation} if pp_preparation is not None else {}),
+                                                # freeing:D1 begin
+                                                **({"sliced": sliced} if sliced is not None else {}),
+                                                # freeing:D1 end
+                                                log=log)
         if readout is not None:
             from export_v2.readout_overlay import VERIFIER_PIN
             # The measured pricer re-binds the evidence and re-converts the compiled selection itself, so the design
@@ -2532,6 +2860,14 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
                                                   submitted_at=submitted_at, evaluated_at=submitted_at, archive_commit=archive,
                                                   accepted_ids=accepted, number=0, evaluation_key=evaluation_key,
                                                   base_generation="", primitive_from=primitive_from, **({"pp_preparation": pp_preparation} if pp_preparation is not None else {}), log=log)
+        # freeing:F3 begin
+        if ptp_selection is not None:
+            return ptp_route.build_primitive_request(
+                policy_json, selection=ptp_selection, preparation=ptp_preparation, model=model, store=store, head_sha=head_sha,
+                pull_number=pull, github_login=login, run_id=run_id, submitted_at=submitted_at, evaluated_at=submitted_at,
+                archive_commit=archive, accepted_ids=accepted, number=0, evaluation_key=evaluation_key, base_generation="",
+                forshor=forshor, primitive_from=primitive_from, log=log)
+        # freeing:F3 end
         if full_primitive is not None:
             # The coherent reference run with a full-board primitive (no hybrid), priced by the same builder with the
             # selector threaded to the full board, and with the coherent exponent design when one is declared
@@ -2542,13 +2878,19 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
                 ("a full-run selection other than the coherent exponent design", selection is not None and not coherent_design))
                 if present]
             if unpassed:
-                raise Refused("format", f"catalyticB2 on the coherent reference run is not priced beside {unpassed[0]}")
+                # freeing:audit-fix B3 -- the one pairing the archive now keys (`archive_policy.MIXED_T_KIND`) that this route still does not price keeps its name
+                prefix = "R:primitive-synthesis: " if unpassed[0] == "a synthesis method" else ""
+                raise Refused("format", f"{prefix}catalyticB2 on the coherent reference run is not priced beside {unpassed[0]}")
             return request._build_request(policy_json, model=model, store=store, head_sha=head_sha, pull_number=pull,
                                           github_login=login, **via, run_id=run_id, submitted_at=submitted_at,
                                           evaluated_at=submitted_at, archive_commit=archive, accepted_ids=accepted,
                                           number=0, evaluation_key=evaluation_key, base_generation="", forshor=forshor,
                                           primitive_from=primitive_from, full_primitive=full_primitive, **({"pp_preparation": pp_preparation} if pp_preparation is not None else {}),
-                                          **({"full_run": selection} if coherent_design else {}), log=log)
+                                          **({"full_run": selection} if coherent_design else {}),
+                                          # freeing:D5 begin
+                                          **({"sliced": sliced} if sliced is not None else {}),
+                                          # freeing:D5 end
+                                          log=log)
         return request.build_request(policy_json, model=model, store=store, head_sha=head_sha, pull_number=pull, github_login=login, run_id=run_id, **via,
                                      submitted_at=submitted_at, evaluated_at=submitted_at, archive_commit=archive, accepted_ids=accepted, number=0,
                                      evaluation_key=evaluation_key, base_generation="", forshor=forshor, primitive_from=primitive_from, log=log,
@@ -2556,7 +2898,8 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
                                      **({"full_run": selection} if coherent_design else {}),
                                      **({"compiled": compiled if leaf is not None else printed}
                                         if aqft is not None or leaf is not None else {}),
-                                     **({"sliced": sliced} if sliced is not None else {}))
+                                     **({"sliced": sliced} if sliced is not None else {}),
+                                     **({"negation": negation} if negation is not None else {}))      # freeing:I1
 
     priced_by = price
 
@@ -2622,12 +2965,19 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
                                               f"request prices {sorted(priced_variant['submission']['boards'])}")
             planned["template"] = priced_variant
 
+        # freeing:archive-axes begin -- the archive axes the priced request determines beyond the ones bound above (`negation`, `steps`):
+        # without them a scratch-negation or catalytic-steps policy would be archived with the keys of its plain twin
+        import archive_policy as ap_axes
+        request_axes = ap_axes.axes_of_request(template) if hasattr(ap_axes, "axes_of_request") else {}
+        # freeing:archive-axes end
         # The PhaseProduct-board entry an order-finding design is built on, read from the verified source (the archive
         # compares that source with the file at the head commit): `archive_policy.write_policy` refuses an order-finding
         # design without one, and one without a design (R:pp-input-*).
         pp_entry = declared_pp_entry_of(v)
         archived = archive_write(v, readout="semiclassical" if measured else "coherent",
-                                 primitive="catalyticB2" if pp_preparation is not None else None, design=design,
+                                 # freeing:F3 begin
+                                 primitive="catalyticB2" if pp_preparation is not None or ptp_selection is not None else None, design=design,
+                                 # freeing:F3 end
                                  **({"comparator": comparator} if comparator is not None else {}),
                                  **({"synthesis": synthesis_key} if synthesis_key is not None else {}),
                                  **({"full_primitive": primitive_overlay_name(full_primitive)} if full_primitive is not None else {}),
@@ -2635,6 +2985,10 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
                                  **({"adder": "sliced"} if sliced is not None else {}),
                                  **({"route": "tree"} if provider is not None else {}),
                                  **({"leaf": leaf} if leaf is not None else {}),
+                                 # freeing:archive-axes begin
+                                 **({"negation": request_axes["negation"]} if "negation" in request_axes else {}),
+                                 **({"steps": request_axes["steps"]} if "steps" in request_axes else {}),
+                                 # freeing:archive-axes end
                                  **({"pp_entry": pp_entry} if pp_entry is not None else {}), check=check_variant)
         # The archive entry says which boards this submission occupies: your own earlier copy priced the other way keeps
         # the boards both results price alike, so this one is a variant of it and enters the full board alone. The
@@ -2818,7 +3172,8 @@ def _run_args(a, ap, verification_path):
     archive_write = None
     if a.archive and a.publish_from is not None:
         def archive_write(v, *, readout="coherent", primitive=None, design=None, comparator=None, synthesis=None,
-                          full_primitive=None, aqft=None, route=None, adder=None, leaf=None, check=None, pp_entry=None):
+                          full_primitive=None, aqft=None, route=None, adder=None, leaf=None, check=None, pp_entry=None,
+                          negation=None, steps=None):      # freeing:archive-axes
             # The result kind is the CALLER's: `publish_verification` is the only thing that has checked the compiled
             # document, so it says which result is being archived and this closure only carries it through. The
             # defaults are `archive_policy`'s own (`KIND_DEFAULT`), so a caller that names no axis still writes the
@@ -2841,6 +3196,10 @@ def _run_args(a, ap, verification_path):
                                       **({"adder": adder} if adder is not None else {}),
                                       **({"route": route} if route is not None else {}),
                                       **({"leaf": leaf} if leaf is not None else {}),
+                                      # freeing:archive-axes begin
+                                      **({"negation": negation} if negation is not None else {}),
+                                      **({"steps": steps} if steps is not None else {}),
+                                      # freeing:archive-axes end
                                       **({"check": check} if check is not None else {}),
                                       **({"pp_entry": pp_entry, "retired_ids": set(state.get("retiredSubmissionIds", []))}
                                          if pp_entry is not None else {}))

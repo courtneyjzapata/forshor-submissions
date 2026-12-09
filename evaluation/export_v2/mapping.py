@@ -151,6 +151,15 @@ def reference_circuit_priced(full: Raw) -> bool:
 #: beside the option, and a panel that carries both was not built by this pipeline, so its ranked price is refused too.
 SLICED_REFUSED_BLOCKS = (("leaf", "R:sliced-leaf"), ("hybrid", "R:sliced-hybrid"), ("aqft", "R:sliced-aqft"), ("primitive", "R:sliced-full-primitive"),
                          ("expected", "R:sliced-synthesis"), ("synthesis", "R:sliced-synthesis"))
+# freeing:D1 begin
+SLICED_REFUSED_BLOCKS = tuple(entry for entry in SLICED_REFUSED_BLOCKS if entry[0] != "hybrid")
+# freeing:D1 end
+# freeing:D2 begin
+SLICED_REFUSED_BLOCKS = tuple(entry for entry in SLICED_REFUSED_BLOCKS if entry[0] != "aqft")
+# freeing:D2 end
+# freeing:D5 begin
+SLICED_REFUSED_BLOCKS = tuple(entry for entry in SLICED_REFUSED_BLOCKS if entry[0] != "primitive")
+# freeing:D5 end
 
 
 def check_sliced_blocks(full: Raw) -> None:
@@ -265,11 +274,23 @@ def panel_of(view: Raw, *, epoch: str, row_id: str, board: str, delta: str, veri
         raise ValueError("a panel's Q is labelled as Lean-evaluated only for the plain circuit its proof states, and this panel "
                          "prices a standalone primitive: the primitive's own Q is the ranked one")
     if "slicedAdd" in view:
-        if board == "ptp":
-            raise ValueError("R:sliced-ptp: the bit-sliced adder is declared on PhaseProduct submissions: the PhaseTripleProduct "
-                             "board is not priced under it")
-        if "primitive" in view:
-            raise ValueError("R:sliced-primitive: the bit-sliced adder is not priced beside a standalone primitive")
+        # freeing:D4 begin
+        if board == "ptp" and lean_peak:
+            raise ValueError("R:sliced-lean-peak: a PhaseTripleProduct Q is labelled as Lean-evaluated only for the circuit Lean's "
+                             "proof states, and a bit-sliced adder circuit is a different one")
+        # freeing:D4 end
+        # freeing:D5 begin
+        if "primitive" in view and view["primitive"].get("backend") != "catalytic-b2":
+            raise ValueError("R:sliced-primitive: the bit-sliced adder is not priced beside a primitive other than catalyticB2")
+        # freeing:D5 end
+    # freeing:I1 begin
+    if "scratchNegation" in view:
+        if board == "full":
+            raise ValueError("R:negation-full: the scratch negation is not priced on the full order-finding board")
+        if lean_peak:
+            raise ValueError("R:negation-lean-peak: a Q is labelled as Lean-evaluated only for the circuit Lean's proof states, "
+                             "and a scratch-negation circuit is a different one")
+    # freeing:I1 end
     if lean_peak and board == "ptp":
         qubits_label, qubits_rule = PTP_LEAN_LABEL, ptp_lean_rule(qubits_rule, row_id)
     sc, gl = view.get("scan_cross_check"), view.get("grid_leaf_cross_check")
@@ -329,6 +350,9 @@ def panel_of(view: Raw, *, epoch: str, row_id: str, board: str, delta: str, veri
         # The bit-sliced adder option's evidence for the single-product numbers above (`sliced_add_overlay.adjust_view`):
         # present only when `price_views` was given the declaration, absent on every panel ever published.
         **({"slicedAdd": view["slicedAdd"]} if "slicedAdd" in view else {}),
+        # The scratch negation's evidence for the numbers above (`negation_overlay.adjust_view`): present only when `price_views` was given
+        # the declaration, absent on every panel ever published.                                                          # freeing:I1
+        **({"scratchNegation": view["scratchNegation"]} if "scratchNegation" in view else {}),                            # freeing:I1
     }
 
 
@@ -394,9 +418,14 @@ def ranked_price_of(full: Raw) -> Raw:
     check_sliced_blocks(full)
     if "leaf" in full:
         return _leaf_price_of(full["leaf"], {k: v for k, v in full.items() if k != "leaf"}, full)
-    if "aqft" in full and ("primitive" in full or "expected" in full):
+    # freeing:C4 begin
+    # freeing:C5 begin
+    if "aqft" in full and "primitive" in full and (full["primitive"].get("mode") != "full-board-primitive-aqft-reference-measured"
+                                                    or "expected" in full or "readout" not in full):
         raise ValueError("an aqft driver price is never on one panel with a full-board primitive or an expected price (a "
                          "synthesis method): no route of this pipeline composes them")
+    # freeing:C5 end
+    # freeing:C4 end
     if "aqft" in full and _aqft_phase_steps(full):
         raise ValueError("R:aqft-catalytic-step: an aqft driver price never carries catalytic phase-product steps: "
                          "`aqft_overlay.design_plan` refuses them, so no route of this pipeline composes them")
@@ -624,7 +653,10 @@ def row_of(panel: Raw, *, origin: str, name: str, created_at: str, pull_request_
     """A ledger row (no rank): the numbers a board shows, taken from the panel they came from."""
     full = panel["fullRun"]
     label = full["ladderLabel"] if full else panel["ladderLabel"]
-    price = ranked_price_of(full) if full else standalone_price_of(panel)
+    # freeing:C2 begin
+    from . import steps_compose
+    price = steps_compose.ranked_price_of(full) if full else standalone_price_of(panel)
+    # freeing:C2 end
     return {
         "rowId": panel["rowId"], "origin": origin, "name": name, "T": price["T"],
         # The row's T is the expected T exactly when its panel ranks an expected price: a full run's `expected` block,

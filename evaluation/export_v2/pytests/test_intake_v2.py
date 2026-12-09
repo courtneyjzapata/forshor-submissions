@@ -348,13 +348,21 @@ def test_a_lean_policy_that_asks_for_something_the_boards_do_not_price_is_refuse
     eng = engine.load()
     base = json.loads(DROPIN.read_text())
     monkeypatch.setattr(intake_v2, "forshor_build", lambda *a, **k: dict(base, negation="scratch"))
-    with pytest.raises(intake_v2.Refused, match="oneQubit only") as compiled:
+    # freeing:I1 begin
+    # The scratch negation is priced on the plain coherent band route (`negation_overlay`); beside another option, or for any other method, the refusal stands.
+    intake_v2.policy_from_lean(eng, "namespace PolicySubmission", tmp_path, tmp_path)
+    monkeypatch.setattr(intake_v2, "forshor_build", lambda *a, **k: dict(base, negation="gidney"))
+    with pytest.raises(intake_v2.Refused, match="oneQubit only"):
         intake_v2.policy_from_lean(eng, "namespace PolicySubmission", tmp_path, tmp_path)
+    monkeypatch.setattr(intake_v2, "forshor_build", lambda *a, **k: dict(base, negation="scratch"))
+    # freeing:I1 end
+    with pytest.raises(intake_v2.Refused, match="oneQubit only") as compiled:
+        intake_v2.policy_from_lean(eng, "namespace PolicySubmission", tmp_path, tmp_path, qualify_readout=True)      # freeing:I1
     # policy_options.check_table_options raises the byte-identical sentence for the submitted table JSON.
     # Production change that would fail this: dropping the parenthetical that names the compiled Lean export.
     from policy_options import check_table_options
     with pytest.raises(ValueError) as table_json:
-        check_table_options({"negation": "scratch"})
+        check_table_options({"negation": "scratch"}, allow_scratch_negation=False)      # freeing:I1
     assert compiled.value.reason.startswith(str(table_json.value)), (compiled.value.reason, str(table_json.value))
     assert compiled.value.reason != str(table_json.value), "the two routes shared one message (census C4)"
     assert "compiled Lean export" in compiled.value.reason, compiled.value.reason

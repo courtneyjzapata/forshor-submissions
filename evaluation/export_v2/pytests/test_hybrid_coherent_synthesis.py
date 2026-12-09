@@ -147,8 +147,13 @@ def test_the_pricing_hook_offers_methods_beside_the_coherent_hybrid_only():
     assert full["hybrid"]["mode"] == "hrs-pp-hybrid-coherent" and "readout" not in full
     assert full["expected"]["methods"] == ["rotation-fallback"] and full["synthesis"]["route"] == "hybrid-coherent"
     assert full["expected"]["baseT"] == full["hybrid"]["T"]
-    with pytest.raises(ValueError, match="semiclassical readout"):
-        pricing.price_views(P, "t", mapping.DESIGN_DELTA, ["full"], measured=False, fallback={"global": "fallback"})
+    # freeing:G2 begin
+    # the coherent reference run now offers methods: the route is "reference-coherent" and no hybrid block is attached
+    reference = pricing.price_views(P, "t", mapping.DESIGN_DELTA, ["full"], measured=False,
+                                    fallback={"global": "fallback"})["full"]["full"]
+    assert reference["synthesis"]["route"] == "reference-coherent" and "hybrid" not in reference
+    assert reference["expected"]["methods"] == ["rotation-fallback"]
+    # freeing:G2 end
     with pytest.raises(ValueError, match="1e-2 only"):
         pricing.price_views(P, "t", "3e-4", ["full"], measured=False, hybrid=bound, fallback=rotations)
 
@@ -165,7 +170,10 @@ def gate(document):
 @pytest.mark.parametrize("body", [{"synthesis": {"global": "FALLBACK"}},
                                   {"qft": {"comparator": {"rotation_backend": "FALLBACK"}}},
                                   {"qft": {"data": {"rotation_backend": "FALLBACK"}, "work": {"rotation_backend": "FALLBACK"}}},
-                                  {"phase_product": {"step1": {"backend": "FALLBACK"}, "step5": {"backend": "FALLBACK"}}}])
+                                  {"phase_product": {"step1": {"backend": "FALLBACK"}, "step5": {"backend": "FALLBACK"}}},
+                                  # freeing:A2 -- a Step 4 method is a method on the hybrid's own P4 sites
+                                  {"phase_product": {"step4": {"backend": "FALLBACK"}}},
+                                  {"phase_product": {"step1": {"backend": "FALLBACK"}, "step4": {"backend": "FALLBACK"}}}])
 def test_a_coherent_hybrid_export_with_methods_is_admitted(body, method):
     # Fails if the readout route's gate refuses a coherent hybrid whose design holds methods only.
     text = json.loads(json.dumps(body).replace("FALLBACK", method))
@@ -176,30 +184,59 @@ def test_a_coherent_hybrid_export_with_methods_is_admitted(body, method):
 
 
 @pytest.mark.parametrize("body, why", [
-    ({"phase_product": {"step4": {"backend": "fallback"}}}, "Step 4"),
-    ({"qft": {"exponent": {"rotation_backend": "fallback"}}}, "R:fallback-exponent"),
-    ({"qft": {"exponent": {"backend": "catalytic", "target": "exact"}}, "synthesis": {"global": "fallback"}}, "exponent"),
-    ({"qft": {"exponent": {"backend": "ross_selinger", "target": "exact"}, "comparator": {"rotation_backend": "direct"}}}, "exponent"),
-    ({"qft": {"data": {"backend": "catalytic", "target": "exact"}}, "synthesis": {"global": "fallback"}}, "coherent readout"),
-    ({"phase_product": {"step2": {"backend": "catalytic", "max_error": "1e-3"}}, "synthesis": {"global": "fallback"}}, "coherent readout"),
+    ({"phase_product": {"step4": {"backend": "catalytic", "max_error": "1e-3"}}, "synthesis": {"global": "fallback"}}, "Step 4|coherent readout"),   # freeing:A2
+    ({"phase_product": {"step2": {"backend": "catalytic", "max_error": "1e-3"}}, "synthesis": {"global": "fallback"}}, "Step 4"),
     ({"qft": {"scratch": {"rotation_backend": "fallback"}}}, "R:cmp-scratch-family"),
 ])
-def test_a_coherent_hybrid_export_beside_a_design_or_step4_or_exponent_is_refused(body, why):
-    # Fails if the gate admits a QFT choice, a catalytic step, a Step 4 method, an exponent family or exponent methods
-    # beside the coherent hybrid's methods.
+def test_a_coherent_hybrid_export_beside_step4_or_a_step_or_scratch_is_refused(body, why):
+    # Fails if the gate admits a Step 4 method, a catalytic step (the hybrid removes Step 4's product) or the scratch family
+    # (the hybrid has no scratch register) beside the coherent hybrid.
     document = {**S.raw("A"), "submitted_full_run": {"schema": "forshor.full-run-selection/v1",
                                                      "design": {"schema": "forshor.design-local/v1", **body}}}
     with pytest.raises(intake_v2.Refused, match=why):
         gate(document)
 
 
-def test_the_coherent_reference_run_keeps_its_refusal():
+@pytest.mark.parametrize("body, design", [
+    ({"qft": {"exponent": {"rotation_backend": "fallback"}}}, None),
+    ({"qft": {"exponent": {"backend": "catalytic", "target": "exact"}}, "synthesis": {"global": "fallback"}},
+     {"exponent": {"backend": "catalytic", "target": "exact"}}),
+    ({"qft": {"exponent": {"backend": "ross_selinger", "target": "exact"}, "comparator": {"rotation_backend": "direct"}}},
+     {"exponent": {"backend": "ross_selinger", "target": "exact"}}),
+])
+def test_a_coherent_hybrid_export_beside_a_design_or_the_exponent_is_admitted(body, design):
+    # Freeing G1/G2: a QFT choice, the exponent family and the exponent site's method are admitted beside the coherent hybrid's
+    # methods; the binding hands the families to the overlay (the methods are priced by `fallback`).
+    document = {**S.raw("A"), "submitted_full_run": {"schema": "forshor.full-run-selection/v1",
+                                                     "design": {"schema": "forshor.design-local/v1", **body}}}
+    selection = gate(document)
+    assert selection["readout"] == "coherent" and (selection["design"] or None) == design
+
+
+def test_a_coherent_hybrid_export_with_other_families_needs_the_exponent_family():
+    # freeing:integration -- Lean's `coherentWideOnly` offers the other QFT families beside the coherent readout only with the exponent
+    # family set, and the hybrid half of G1 follows it; the pair `data` + a method without the exponent family, which the G2 lead's
+    # gate admitted, is refused by name here (item (c) of the integration).
+    document = {**S.raw("A"), "submitted_full_run": {"schema": "forshor.full-run-selection/v1", "design": {
+        "schema": "forshor.design-local/v1", "qft": {"data": {"backend": "catalytic", "target": "exact"}},
+        "synthesis": {"global": "fallback"}}}}
+    with pytest.raises(intake_v2.Refused, match="needs the exponent family"):
+        gate(document)
+
+
+def test_the_coherent_reference_run_takes_methods():
+    # Freeing G2: the coherent reference run offers the methods; the export gate says "coherent design" and the converter
+    # prices them through `fallback`.
     reference = S.raw("A")
     reference = {k: v for k, v in reference.items() if not k.startswith("submitted_comparator") and k != "hybrid"}
     document = {**reference, "submitted_full_run": {"schema": "forshor.full-run-selection/v1", "design": {
         "schema": "forshor.design-local/v1", "synthesis": {"global": "fallback"}}}}
+    assert intake_v2.readout_route_gate(document) is True
+    # control: a selection that is no design body stays refused by the coherent readout's own message
+    bad = {**document, "submitted_full_run": {"schema": "forshor.full-run-selection/v1", "design": {
+        "schema": "forshor.design-local/v1", "modmul": "quotientExact", "synthesis": {"global": "fallback"}}}}
     with pytest.raises(intake_v2.Refused, match=intake_v2.COHERENT_DESIGN_REFUSAL):
-        intake_v2.readout_route_gate(document)
+        intake_v2.readout_route_gate(bad)
 
 
 # ---------------------------------------------------------------- verify, then publish, one document (engine)

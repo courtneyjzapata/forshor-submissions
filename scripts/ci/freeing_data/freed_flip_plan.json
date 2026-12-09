@@ -1,0 +1,2282 @@
+{
+ "baseCommit": "3fb02c0d255366a9273272b5ef5e7778fa993aad",
+ "rows": [
+  {
+   "callShapes": [],
+   "corpusShapes": [
+    "A1/step1-catalytic-hybrid",
+    "A1/step5-catalytic-hybrid",
+    "A1/step2-step5-catalytic-hybrid",
+    "A1/step2-catalytic-cuts-hybrid",
+    "A1/step1-step2-step5-catalytic-hybrid",
+    "A1/step1-catalytic-comparator-family-hybrid"
+   ],
+   "dependsOn": [
+    "P0-corpus",
+    "P2-steps_compose",
+    "P3-hybrid_compose",
+    "L-OptIn.comparatorCatalyticStep(M1 pin)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|empty-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|misplaced|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|no-header|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|no-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|policy|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|unapproved|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step1-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step2-step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step2-catalytic-cuts-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step1-step2-step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A1/step1-catalytic-comparator-family-hybrid|*"
+    }
+   ],
+   "keepShapesThatMove": [
+    "A1/step2-step4-catalytic-hybrid"
+   ],
+   "measuredBy": "S1 scratch emulation of the gate edit (main-corpus bodies); the extra shapes by twin prediction",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "A1",
+   "rule": "RULE-110 (steps 1/2/5 beside the HRS comparator; step4 stays refused)",
+   "siteChanges": [],
+   "siteChangesPlanned": "none in policy_source/intake (branch narrows a condition, message ids unchanged); the new modules steps_compose.py/hybrid_compose.py re-spell cmp-*/ledger/budget/catalyst/qubits ids: declare exact sites at build",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|empty-import|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|misplaced|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|no-header|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|unapproved|fullrun/cma-hybrid-catalytic-step"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step1-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step2-step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step2-catalytic-cuts-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step1-step2-step5-catalytic-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A1/step1-catalytic-comparator-family-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|A1/step2-step4-catalytic-hybrid|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "A2/coherent-hybrid-step4-and-step1-methods",
+    "A2/coherent-hybrid-step4-direct",
+    "A2/split-step4-fallback-hybrid",
+    "A2/split-step4-mixed-fallback-hybrid"
+   ],
+   "corpusShapes": [
+    "A2/step4-fallback-hybrid",
+    "A2/step4-mixed-fallback-hybrid",
+    "A2/step4-direct-hybrid-cuts",
+    "A2/step2-step4-methods-hybrid",
+    "A2/step4-direct-global-synthesis-hybrid",
+    "A2/step4-method-comparator-family-hybrid",
+    "A2/step4-method-comparator-rotations-hybrid"
+   ],
+   "dependsOn": [
+    "P0-corpus",
+    "L-OptIn.comparatorStep4Method",
+    "P4-expected_compose",
+    "decision D-step4 (ORDER s7: accepted)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-fallback-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-mixed-fallback-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-direct-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step2-step4-methods-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-direct-global-synthesis-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-method-comparator-family-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|A2/step4-method-comparator-rotations-hybrid|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "A2",
+   "rule": "RULE-114 (method on step4 beside the hybrid; step4 = hybrid P4 sites)",
+   "siteChanges": [],
+   "siteChangesPlanned": "emulation of policy_source.py:899 alone flips 0 pairs on the existing corpus (no step4-method hybrid body)",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-fallback-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-mixed-fallback-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-direct-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step2-step4-methods-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-direct-global-synthesis-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-method-comparator-family-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|A2/step4-method-comparator-rotations-hybrid|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "B1/comparator-catalytic-exact-all-a1-members-cut",
+    "B1/comparator-catalytic-exact-low-cut",
+    "B1/comparator-catalytic-exact-wide-cut",
+    "B1/work-catalytic-exact-t1-cut",
+    "B1/work-catalytic-exact-t5-cut",
+    "B1/work-data-catalytic-exact-t1-t5-cuts"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "P3-hybrid_compose",
+    "A1 (ORDER: ships only with A1)",
+    "L-approxCTNotStacked"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "B1",
+   "rule": "RULE-116 safe version (slot cut wins; approximate family + cut on one member stays refused)",
+   "siteChanges": [],
+   "siteChangesPlanned": "gate lets 116 through lexically; refusal is Lean + comparator_overlay.py:470 only",
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "B2/census-route-b-ext-members-export",
+    "B2/census-route-b-y-measured-export",
+    "B2/route-b-ext-data-family",
+    "B2/route-b-ext-work-catalytic-exact",
+    "B2/route-b-pp-comparator-ross-selinger",
+    "B2/route-b-y-hybrid-cuts",
+    "B2/route-b-y-no-family"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "P3-hybrid_compose",
+    "probe_B2 (dominated: ship as comparison row)",
+    "L-scaledRouteNeedsCatalytic (Lean slot, M1)"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "B2",
+   "rule": "RULE-125 (route implies catalyst on the a=-M member) comparison rows, lowest priority",
+   "siteChanges": [],
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "B3-A/default-route-catalytic-approx-comparator",
+    "B3-A/route-a-catalytic-approx-comparator-cuts",
+    "B3-A/route-a-catalytic-approx-comparator-data-family",
+    "B3-A/route-a-catalytic-approx-comparator-exact-ct"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "P3-hybrid_compose",
+    "L-comparatorFamilyExact route-aware"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "B3-A",
+   "rule": "RULE-117 route A only (banded family on the a=-M member)",
+   "siteChanges": [],
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "C1/intake-b2-beside-hybrid-driver",
+    "C1/intake-cma-bits-leaf-beside-hybrid-driver",
+    "C1/intake-cma-leaf-beside-hybrid-driver",
+    "C1/request-b2-beside-hybrid-driver"
+   ],
+   "corpusShapes": [
+    "C1/b2-driver-hybrid",
+    "C1/b2-driver-hybrid-cuts",
+    "C1/uniform-leaf-driver-hybrid",
+    "C1/cma-leaf-driver-hybrid",
+    "C1/cma-bits-rest-leaf-driver-hybrid-cuts"
+   ],
+   "dependsOn": [
+    "P3-hybrid_compose",
+    "P0-corpus",
+    "L-aqftExclusive+leafAqft"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|C1/b2-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|C1/b2-driver-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 12,
+     "source": "extra|C1/uniform-leaf-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 12,
+     "source": "extra|C1/cma-leaf-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 12,
+     "source": "extra|C1/cma-bits-rest-leaf-driver-hybrid-cuts|*"
+    }
+   ],
+   "keepShapesThatMove": [
+    "C1/b2-driver-hybrid-step4-catalytic"
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "C1",
+   "rule": "RULE-130 hybrid half + RULE-138 hybrid half (driver folds into cuts, plus B2 / uniform / cma leaf)",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|C1/b2-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|C1/b2-driver-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 8,
+     "source": "extra|C1/uniform-leaf-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 8,
+     "source": "extra|C1/cma-leaf-driver-hybrid|*"
+    },
+    {
+     "entry": "*",
+     "expect": 8,
+     "source": "extra|C1/cma-bits-rest-leaf-driver-hybrid-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 50,
+     "source": "extra|C1/b2-driver-hybrid-step4-catalytic|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "C2/intake-catalytic-step2-beside-reference-driver",
+    "C2/intake-catalytic-step4-beside-reference-driver",
+    "C2/intake-catalytic-step5-beside-hybrid-driver",
+    "C2/mapping-aqft-panel-with-phase-steps",
+    "C2/overlay-design-plan-catalytic-step"
+   ],
+   "corpusShapes": [
+    "C2/step2-catalytic-driver",
+    "C2/step1-catalytic-driver",
+    "C2/step4-catalytic-driver-all-roles",
+    "C2/step5-catalytic-driver-arith",
+    "C2/step2-step5-catalytic-driver"
+   ],
+   "dependsOn": [
+    "P2-steps_compose",
+    "A1 (hybrid exception)",
+    "P0-corpus",
+    "L-aqftCatalyticStep"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step2-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step1-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step4-catalytic-driver-all-roles|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step5-catalytic-driver-arith|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C2/step2-step5-catalytic-driver|*"
+    }
+   ],
+   "jointShapes": {
+    "C2/intake-catalytic-step5-beside-hybrid-driver": [
+     "A1"
+    ]
+   },
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "C2",
+   "rule": "RULE-112 (driver + catalytic step)",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step2-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step1-catalytic-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step4-catalytic-driver-all-roles|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step5-catalytic-driver-arith|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C2/step2-step5-catalytic-driver|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "C3/intake-catalytic-step2-beside-b2",
+    "C3/intake-catalytic-step4-beside-b2",
+    "C3/intake-catalytic-steps-1-5-beside-b2",
+    "C3/overlay-catalytic-step2-beside-b2-measured",
+    "C3/overlay-catalytic-steps-1-5-beside-b2-coherent"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "C2",
+    "P2-steps_compose",
+    "L-catalyticStepPrimitive+leafUniformCmaStep"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "C3",
+   "rule": "RULE-113 (catalytic step + catalyticB2): step wins its sites, B2 owns the rest",
+   "siteChanges": [],
+   "siteChangesPlanned": "intake_v2.py:535-553 only (no gate branch)",
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "C4/intake-family-method-beside-reference-driver",
+    "C4/intake-global-method-beside-reference-driver",
+    "C4/intake-rotations-leaf-beside-reference-driver",
+    "C4/intake-step-method-beside-reference-driver",
+    "C4/mapping-aqft-panel-with-expected",
+    "C4/pricing-rotations-leaf-beside-aqft-view",
+    "C4/request-method-beside-reference-driver",
+    "C4/request-rotations-leaf-beside-reference-driver"
+   ],
+   "corpusShapes": [
+    "C4/step2-fallback-driver",
+    "C4/synthesis-global-driver",
+    "C4/data-rotations-direct-driver",
+    "C4/step5-direct-driver",
+    "C4/rotations-fallback-leaf-driver",
+    "C4/rotations-direct-leaf-driver"
+   ],
+   "dependsOn": [
+    "P4-expected_compose",
+    "P0-corpus",
+    "L-aqftSynthesis+leafAqftSynthesis"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C4/step2-fallback-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C4/synthesis-global-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C4/data-rotations-direct-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|C4/step5-direct-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C4/rotations-fallback-leaf-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C4/rotations-direct-leaf-driver|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "C4",
+   "rule": "RULE-115 + RULE-139 (driver + synthesis method / rotations leaf, reference route)",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C4/step2-fallback-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C4/synthesis-global-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C4/data-rotations-direct-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|C4/step5-direct-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C4/rotations-fallback-leaf-driver|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C4/rotations-direct-leaf-driver|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "C5/intake-b2-beside-reference-driver",
+    "C5/intake-cma-leaf-beside-reference-driver",
+    "C5/mapping-aqft-panel-with-primitive",
+    "C5/pricing-cma-leaf-beside-aqft-view",
+    "C5/request-b2-beside-reference-driver",
+    "C5/request-cma-leaf-beside-reference-driver"
+   ],
+   "corpusShapes": [
+    "C5/b2-driver-reference",
+    "C5/b2-driver-arith-reference",
+    "C5/uniform-leaf-driver-reference",
+    "C5/cma-leaf-driver-reference",
+    "C5/cma-bits-rest-leaf-driver-reference"
+   ],
+   "dependsOn": [
+    "C1",
+    "C3 (ownership map)",
+    "C4 (sites)",
+    "P5-leaf_compose",
+    "L-same as C1"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|C5/b2-driver-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|C5/b2-driver-arith-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C5/uniform-leaf-driver-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C5/cma-leaf-driver-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C5/cma-bits-rest-leaf-driver-reference|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "C5",
+   "rule": "RULE-130 + RULE-138 reference halves (driver + B2 / uniform / cma on the reference run)",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|C5/b2-driver-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|C5/b2-driver-arith-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C5/uniform-leaf-driver-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C5/cma-leaf-driver-reference|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|C5/cma-bits-rest-leaf-driver-reference|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "D1/archive-hybrid",
+    "D1/export-hybrid",
+    "D1/intake-hybrid",
+    "D1/overlay-hybrid",
+    "D1/request-hybrid"
+   ],
+   "corpusShapes": [
+    "D1/hybrid-sliced",
+    "D1/hybrid-measured-sliced",
+    "D1/hybrid-cuts-sliced",
+    "D1/hybrid-route-design-sliced"
+   ],
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|D1/hybrid-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|D1/hybrid-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 9,
+     "source": "extra|D1/hybrid-cuts-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 12,
+     "source": "extra|D1/hybrid-route-design-sliced|*"
+    }
+   ],
+   "keepShapesThatMove": [
+    "D1/hybrid-step-method-sliced"
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "D1",
+   "rule": "R:sliced-hybrid",
+   "siteChanges": [],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|D1/hybrid-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|D1/hybrid-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 11,
+     "source": "extra|D1/hybrid-cuts-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 8,
+     "source": "extra|D1/hybrid-route-design-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|D1/hybrid-step-method-sliced|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "D2/archive-aqft",
+    "D2/export-aqft",
+    "D2/intake-aqft",
+    "D2/overlay-aqft",
+    "D2/request-aqft"
+   ],
+   "corpusShapes": [
+    "D2/aqft-sliced",
+    "D2/aqft-measured-sliced",
+    "D2/aqft-classic-sliced",
+    "D2/aqft-arithmetic-slots-sliced",
+    "D2/aqft-design-sliced"
+   ],
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)",
+    "D1 (shared refusal helper)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D2/aqft-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D2/aqft-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D2/aqft-classic-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D2/aqft-arithmetic-slots-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D2/aqft-design-sliced|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "D2",
+   "rule": "R:sliced-aqft",
+   "siteChanges": [],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D2/aqft-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D2/aqft-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D2/aqft-classic-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D2/aqft-arithmetic-slots-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D2/aqft-design-sliced|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "D3/intake-source-tree",
+    "D3/overlay-tree",
+    "D3/request-tree"
+   ],
+   "corpusShapes": [
+    "D3/tree-sliced",
+    "D3/tree-measured-sliced",
+    "D3/tree-design-sliced"
+   ],
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-design-sliced|*"
+    }
+   ],
+   "keepShapesThatMove": [
+    "D3/tree-hybrid-sliced",
+    "D3/tree-sliced-wrong-form",
+    "D3/tree-sliced-twice"
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "D3",
+   "rule": "R:sliced-tree (RULE-088)",
+   "siteChanges": [],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "extra|D3/tree-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "extra|D3/tree-design-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|D3/tree-hybrid-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 2,
+     "source": "extra|D3/tree-sliced-wrong-form|*"
+    },
+    {
+     "entry": "*",
+     "expect": 2,
+     "source": "extra|D3/tree-sliced-twice|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "D4/archive-ptp",
+    "D4/intake-source-ptp",
+    "D4/overlay-ptp",
+    "D4/request-ptp"
+   ],
+   "corpusShapes": [
+    "D4/ptp-sliced",
+    "D4/ptp-sliced-first",
+    "D4/ptp-points-sliced",
+    "D4/ptp-measured-sliced"
+   ],
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)",
+    "I6 + site accept (archive adder axis)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D4/ptp-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D4/ptp-sliced-first|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D4/ptp-points-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D4/ptp-measured-sliced|*"
+    }
+   ],
+   "keepShapesThatMove": [
+    "D4/ptp-sliced-wrong-form",
+    "D4/ptp-sliced-twice"
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "D4",
+   "rule": "R:sliced-ptp (RULE-088)",
+   "siteChanges": [],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D4/ptp-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D4/ptp-sliced-first|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D4/ptp-points-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D4/ptp-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|D4/ptp-sliced-wrong-form|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|D4/ptp-sliced-twice|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "D5/archive-full-primitive",
+    "D5/export-full-primitive",
+    "D5/intake-full-primitive",
+    "D5/overlay-full-primitive",
+    "D5/request-full-primitive"
+   ],
+   "corpusShapes": [
+    "D5/b2-sliced",
+    "D5/b2-measured-sliced",
+    "D5/b2-design-sliced",
+    "D5/b2-exponent-sliced"
+   ],
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D5/b2-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|D5/b2-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D5/b2-design-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D5/b2-exponent-sliced|*"
+    }
+   ],
+   "keepShapesThatMove": [
+    "D5/b2-step-sliced"
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "D5",
+   "rule": "R:sliced-full-primitive",
+   "siteChanges": [],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D5/b2-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|D5/b2-measured-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D5/b2-design-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|D5/b2-exponent-sliced|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|D5/b2-step-sliced|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [],
+   "conditionalShapes": {
+    "E1/step1-catalytic-data-family-rotations-rs": {
+     "flipsIfLifted": 35,
+     "textChangesIfLifted": 45,
+     "why": "an explicit Ross-Selinger family rotation is refused today by the same gate branch as a method (`_synthesis_assignment` matches it); the counts hold only if that branch is lifted wholesale for reference shapes"
+    }
+   },
+   "corpusShapes": [
+    "E1/step1-catalytic-step4-method",
+    "E1/step2-catalytic-global-synthesis",
+    "E1/step5-catalytic-work-rotations",
+    "E1/step4-catalytic-scratch-rotations",
+    "E1/step1-step2-catalytic-global-synthesis",
+    "E1/hybrid-step1-catalytic-global-synthesis",
+    "E1/hybrid-step2-catalytic-comparator-rotations",
+    "E1/hybrid-cuts-step5-catalytic-global-synthesis"
+   ],
+   "dependsOn": [
+    "P0-corpus",
+    "L-synthesisOnly(M1 pin)",
+    "A1 (hybrid half only)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 3,
+     "source": "PolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step1-catalytic-step4-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step2-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step5-catalytic-work-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step4-catalytic-scratch-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|E1/step1-step2-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|E1/hybrid-step1-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|E1/hybrid-step2-catalytic-comparator-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|E1/hybrid-cuts-step5-catalytic-global-synthesis|*"
+    }
+   ],
+   "jointShapes": {
+    "E1/hybrid-cuts-step5-catalytic-global-synthesis": [
+     "A1"
+    ],
+    "E1/hybrid-step1-catalytic-global-synthesis": [
+     "A1"
+    ],
+    "E1/hybrid-step2-catalytic-comparator-rotations": [
+     "A1"
+    ]
+   },
+   "keepShapesThatMove": [
+    "E1/step4-catalytic-hybrid-global-synthesis"
+   ],
+   "measuredBy": "S1 scratch emulation of the gate edit (main-corpus bodies); the extra shapes by twin prediction",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "E1",
+   "rule": "RULE-111 (catalytic step + synthesis method in one design)",
+   "siteChanges": [],
+   "siteChangesPlanned": "none; fallback_overlay.py:486 and full_leaf_overlay.py:596/925 are frozen and keep their ids",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "PTPPolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 1,
+     "source": "PolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step1-catalytic-step4-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step2-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step5-catalytic-work-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step4-catalytic-scratch-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|E1/step1-step2-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|E1/hybrid-step1-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|E1/hybrid-step2-catalytic-comparator-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|E1/hybrid-cuts-step5-catalytic-global-synthesis|*"
+    },
+    {
+     "entry": "*",
+     "expect": 80,
+     "source": "extra|E1/step4-catalytic-hybrid-global-synthesis|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "E3/comparator-rs-catalytic-comparator-global-method",
+    "E3/comparator-rs-catalytic-comparator-step-method",
+    "E3/data-rs-catalytic-data-global-method",
+    "E3/work-rs-banded-work-global-method"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "P4-expected_compose"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "E3",
+   "rule": "hybrid + comparatorRotations := .rossSelinger + another method (bug-like refusal R:fallback-catalytic)",
+   "siteChanges": [],
+   "siteChangesPlanned": "overlay only (fallback_overlay.py:303-306 hybrid_rotations, :398-404 sites_of are frozen); fix in the new wrapper, NO in-place edit",
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "F2/archive-ptp-leaf-fallback",
+    "F2/archive-ptp-leaf-mixed",
+    "F2/forshor-build-ptp-readout",
+    "F2/intake-ptp-leaf-source",
+    "F2/parse-leaf-ptp-document",
+    "F2/request-leaf-label-ptp-panel"
+   ],
+   "corpusShapes": [
+    "F2/ptp-leaf-fallback",
+    "F2/ptp-leaf-mixed-fallback",
+    "F2/ptp-leaf-direct",
+    "F2/ptp-leaf-measured",
+    "F2/ptp-leaf-explicit-default"
+   ],
+   "dependsOn": [
+    "I6",
+    "site accept (results-v2.ts:2357,3706,3749,3755,3868)",
+    "P7-ptp_leaf_overlay",
+    "L-PTPPolicyMain prints PhaseLeaf.attestWith (M1 pin)"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-fallback|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-mixed-fallback|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-direct|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-measured|*"
+    },
+    {
+     "entry": "*",
+     "expect": 7,
+     "source": "extra|F2/ptp-leaf-explicit-default|*"
+    }
+   ],
+   "keepShapesThatMove": [
+    "F2/ptp-leaf-uniform",
+    "F2/ptp-leaf-cma"
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "F2",
+   "rule": "PTP rotations leaf (fallback / mixedFallback / direct): expected T travels as a leaf",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-fallback|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-mixed-fallback|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-direct|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-measured|*"
+    },
+    {
+     "entry": "*",
+     "expect": 13,
+     "source": "extra|F2/ptp-leaf-explicit-default|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|F2/ptp-leaf-uniform|*"
+    },
+    {
+     "entry": "*",
+     "expect": 20,
+     "source": "extra|F2/ptp-leaf-cma|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "F3/intake-ptp-b2-measured-readout",
+    "F3/intake-ptp-b2-readout-route"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "F2 (route shape)",
+    "I6",
+    "P7-ptp_primitive_overlay"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "F3",
+   "rule": "PTP .catalyticB2 (RULE-095): wire for publication, loses ~0.9% T",
+   "siteChanges": [],
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "F4/ptp-admit-tables-point-3",
+    "F4/ptp-admit-tables-point-third",
+    "F4/ptp-check-policy-point-3",
+    "F4/ptp-evidence-general-board"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "L-PTP tableCheckGeneral arity 3",
+    "own pin",
+    "site 4 spots"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "F4",
+   "rule": "RULE-043 PTP general points (own train, own pin)",
+   "siteChanges": [],
+   "siteChangesPlanned": "point_rule.py is WATCHED not frozen: owner decision whether it joins the freeze before F4 edits it",
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "G1/intake-coherent-catalytic-step",
+    "G1/intake-coherent-data-family",
+    "G1/intake-coherent-exponent-and-catalytic-step",
+    "G1/intake-coherent-exponent-and-work",
+    "G1/intake-hybrid-coherent-comparator-family",
+    "G1/intake-hybrid-coherent-exponent-and-data",
+    "G1/overlay-hybrid-coherent-data-family",
+    "G1/overlay-hybrid-coherent-exponent-and-data",
+    "G1/overlay-reference-coherent-catalytic-step",
+    "G1/overlay-reference-coherent-exponent-and-step"
+   ],
+   "corpusShapes": [
+    "G1/coherent-data-family",
+    "G1/coherent-work-scratch-families",
+    "G1/coherent-catalytic-step2",
+    "G1/coherent-catalytic-step1-step5",
+    "G1/coherent-exponent-and-work",
+    "G1/coherent-exponent-and-catalytic-step",
+    "G1/coherent-exponent-and-three-families",
+    "G1/coherent-hybrid-data-family",
+    "G1/coherent-hybrid-exponent-and-comparator-family"
+   ],
+   "dependsOn": [
+    "P2-steps_compose",
+    "P3-hybrid_compose",
+    "site qftDesignSchema phaseSteps (results-v2.ts:816ff) + checkPanel",
+    "P0-corpus",
+    "L-coherentBody?/semiclassicalOnly"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-data-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-work-scratch-families|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-catalytic-step2|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-catalytic-step1-step5|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-exponent-and-work|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-exponent-and-catalytic-step|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G1/coherent-exponent-and-three-families|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G1/coherent-hybrid-data-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G1/coherent-hybrid-exponent-and-comparator-family|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "G1",
+   "rule": "coherent: families (+exponent) and catalytic steps; reference via coherent_design_overlay, hybrid via hybrid_compose",
+   "siteChanges": [],
+   "siteChangesPlanned": "existing bodies fullrun/exponent-exponent-and-data and comparator/hybrid-exponent-coherent are the first flips",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-data-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-work-scratch-families|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-catalytic-step2|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-catalytic-step1-step5|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-exponent-and-work|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-exponent-and-catalytic-step|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G1/coherent-exponent-and-three-families|*"
+    },
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|G1/coherent-hybrid-data-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G1/coherent-hybrid-exponent-and-comparator-family|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "G2/intake-coherent-hybrid-exponent-family-and-method",
+    "G2/intake-coherent-hybrid-exponent-rotations",
+    "G2/intake-coherent-reference-data-rotations",
+    "G2/intake-coherent-reference-exponent-rotations",
+    "G2/intake-coherent-reference-global-method",
+    "G2/split-exponent-rotations-hybrid",
+    "G2/split-exponent-rotations-reference"
+   ],
+   "conditionalShapes": {
+    "G2/coherent-reference-exponent-rotations": {
+     "flipsIfLifted": 35,
+     "textChangesIfLifted": 45,
+     "why": "the twin differs in the readout and the field name (no admitted reference design takes exponentRotations), so the counts extrapolate from the hybrid shape"
+    }
+   },
+   "corpusShapes": [
+    "G2/coherent-hybrid-exponent-rotations",
+    "G2/coherent-hybrid-global-and-exponent-rotations",
+    "G2/coherent-hybrid-exponent-family-and-global-method",
+    "G2/coherent-hybrid-exponent-family-and-comparator-rotations",
+    "G2/coherent-reference-global-method",
+    "G2/coherent-reference-data-work-rotations",
+    "G2/coherent-reference-step-methods"
+   ],
+   "dependsOn": [
+    "G1",
+    "P4-expected_compose",
+    "L-fallbackExponent readout-aware"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G2/coherent-hybrid-exponent-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G2/coherent-hybrid-global-and-exponent-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G2/coherent-hybrid-exponent-family-and-global-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|G2/coherent-hybrid-exponent-family-and-comparator-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G2/coherent-reference-global-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G2/coherent-reference-data-work-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G2/coherent-reference-step-methods|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "G2",
+   "rule": "methods on the coherent reference + exponentRotations on coherent",
+   "siteChanges": [],
+   "siteChangesPlanned": "existing body fullrun/synthesis-exponent-rotations must stay refused on the semiclassical readout",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|G2/coherent-hybrid-exponent-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|G2/coherent-hybrid-global-and-exponent-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 44,
+     "source": "extra|G2/coherent-hybrid-exponent-family-and-global-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|G2/coherent-hybrid-exponent-family-and-comparator-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G2/coherent-reference-global-method|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G2/coherent-reference-data-work-rotations|*"
+    },
+    {
+     "entry": "*",
+     "expect": 45,
+     "source": "extra|G2/coherent-reference-step-methods|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [],
+   "corpusShapes": [
+    "G3/coherent-rotations-leaf-and-data-family",
+    "G3/coherent-cma-leaf-and-catalytic-step2",
+    "G3/coherent-explicit-cma-leaf-and-work-family",
+    "G3/coherent-mixed-leaf-and-global-method"
+   ],
+   "dependsOn": [
+    "G1",
+    "G2",
+    "P5-leaf_compose"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G3/coherent-rotations-leaf-and-data-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G3/coherent-cma-leaf-and-catalytic-step2|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G3/coherent-explicit-cma-leaf-and-work-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|G3/coherent-mixed-leaf-and-global-method|*"
+    }
+   ],
+   "jointShapes": {
+    "G3/coherent-cma-leaf-and-catalytic-step2": [
+     "G1"
+    ],
+    "G3/coherent-explicit-cma-leaf-and-work-family": [
+     "G1"
+    ],
+    "G3/coherent-mixed-leaf-and-global-method": [
+     "G2"
+    ],
+    "G3/coherent-rotations-leaf-and-data-family": [
+     "G1"
+    ]
+   },
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "G3",
+   "rule": "RULE-141 (leaf + design on coherent)",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|G3/coherent-rotations-leaf-and-data-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|G3/coherent-cma-leaf-and-catalytic-step2|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|G3/coherent-explicit-cma-leaf-and-work-family|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|G3/coherent-mixed-leaf-and-global-method|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "H2/leaf-on-step-grid-lower-edge-1e-3",
+    "H2/leaf-on-step-grid-lower-edge-per-shape",
+    "H2/per-shape-lower-edge",
+    "H2/step-grid-lower-edge-1e-3",
+    "H2/step-grid-lower-edge-4e-3",
+    "H2/step-grid-lower-edge-few-wide-leaves"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "P2-steps_compose (call-site wrap)",
+    "P8-phase_grid_ext"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "H2",
+   "rule": "RULE-108/143 lower grid edge only (W>=4, G>=0); upper edges stay refused",
+   "siteChanges": [],
+   "siteChangesPlanned": "phase_overlay.py:304/622 and pp_cma.py:246 are frozen; wrapper catches the lower-edge refusal and re-runs",
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "H4/intake-cma-leaf-beside-quotient-stream",
+    "H4/intake-cma-leaf-beside-split-compare"
+   ],
+   "corpusShapes": [
+    "H4/cma-leaf-quotient-stream",
+    "H4/cma-leaf-split-compare",
+    "H4/rotations-leaf-quotient-stream",
+    "H4/rotations-leaf-split-compare-step"
+   ],
+   "dependsOn": [
+    "no circuit or census exists (heavy)",
+    "L-leafAttestable"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|H4/cma-leaf-quotient-stream|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|H4/cma-leaf-split-compare|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|H4/rotations-leaf-quotient-stream|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|H4/rotations-leaf-split-compare-step|*"
+    }
+   ],
+   "keepShapesThatMove": [
+    "H4/coherent-cma-leaf-and-topology-design"
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "requires": "the leaf-design token refusal AND the multiplier-topology axis refusal (two stacked refusals in check_full_run_selector); the counts hold only if both are lifted",
+   "row": "H4",
+   "rule": "RULE-136 quotientStream/splitCompare half (kick half waits for H3)",
+   "siteChanges": [],
+   "siteChangesPlanned": "entry kept so the guard sees the row; expected flips: none until a topology census exists",
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|H4/cma-leaf-quotient-stream|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|H4/cma-leaf-split-compare|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|H4/rotations-leaf-quotient-stream|*"
+    },
+    {
+     "entry": "*",
+     "expect": 10,
+     "source": "extra|H4/rotations-leaf-split-compare-step|*"
+    },
+    {
+     "entry": "*",
+     "expect": 50,
+     "source": "extra|H4/coherent-cma-leaf-and-topology-design|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "H5/leaf-cma-no-bits-step4-direct-hybrid",
+    "H5/leaf-cma-step4-method-hybrid",
+    "H5/leaf-rotations-step4-method-hybrid"
+   ],
+   "corpusShapes": [
+    "H5/step4-rs-hybrid-rotations-leaf",
+    "H5/step4-rs-hybrid-cma-leaf",
+    "H5/step4-rs-hybrid-cma-leaf-bits",
+    "H5/step4-rs-hybrid-mixed-leaf-cuts",
+    "H5/step2-step4-rs-hybrid-direct-leaf",
+    "H5/step4-fallback-hybrid-rotations-leaf",
+    "H5/step4-mixed-hybrid-cma-leaf"
+   ],
+   "dependsOn": [
+    "A2",
+    "P0-corpus",
+    "L-leafHybridStep4Field"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-rs-hybrid-rotations-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-rs-hybrid-cma-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-rs-hybrid-cma-leaf-bits|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-rs-hybrid-mixed-leaf-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step2-step4-rs-hybrid-direct-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-fallback-hybrid-rotations-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H5/step4-mixed-hybrid-cma-leaf|*"
+    }
+   ],
+   "jointShapes": {
+    "H5/leaf-cma-step4-method-hybrid": [
+     "A2"
+    ],
+    "H5/leaf-rotations-step4-method-hybrid": [
+     "A2"
+    ],
+    "H5/step4-fallback-hybrid-rotations-leaf": [
+     "A2"
+    ],
+    "H5/step4-mixed-hybrid-cma-leaf": [
+     "A2"
+    ]
+   },
+   "keepShapesThatMove": [
+    "H5/step4-catalytic-hybrid-rotations-leaf"
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "H5",
+   "rule": "RULE-137 (step4 field beside hybrid + rotations/cma leaf)",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-rs-hybrid-rotations-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-rs-hybrid-cma-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-rs-hybrid-cma-leaf-bits|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-rs-hybrid-mixed-leaf-cuts|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step2-step4-rs-hybrid-direct-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-fallback-hybrid-rotations-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H5/step4-mixed-hybrid-cma-leaf|*"
+    },
+    {
+     "entry": "*",
+     "expect": 40,
+     "source": "extra|H5/step4-catalytic-hybrid-rotations-leaf|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [],
+   "corpusShapes": [
+    "H6/b2-step2-rs",
+    "H6/b2-step1-rs",
+    "H6/b2-step4-rs",
+    "H6/b2-step2-step5-rs",
+    "H6/uniform-leaf-step2-rs",
+    "H6/b2-hybrid-step2-rs"
+   ],
+   "dependsOn": [
+    "P2-steps_compose",
+    "L-bodyBesideLeaf? on the B2 path (M1 pin)",
+    "P0-corpus"
+   ],
+   "flips": [
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/b2-step2-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/b2-step1-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/b2-step4-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/b2-step2-step5-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 35,
+     "source": "extra|H6/uniform-leaf-step2-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 36,
+     "source": "extra|H6/b2-hybrid-step2-rs|*"
+    }
+   ],
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "H6",
+   "rule": "RULE-140 (explicit RS step beside catalyticB2 / uniform leaf)",
+   "siteChanges": [],
+   "textChanges": [
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/b2-step2-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/b2-step1-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/b2-step4-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/b2-step2-step5-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 5,
+     "source": "extra|H6/uniform-leaf-step2-rs|*"
+    },
+    {
+     "entry": "*",
+     "expect": 4,
+     "source": "extra|H6/b2-hybrid-step2-rs|*"
+    }
+   ]
+  },
+  {
+   "callShapes": [
+    "H7/overlay-b2-global-direct",
+    "H7/overlay-b2-global-fallback",
+    "H7/overlay-b2-global-mixed-fallback"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "P4-expected_compose"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "H7",
+   "rule": "R:primitive-global-synthesis (global method beside catalyticB2)",
+   "siteChanges": [],
+   "siteChangesPlanned": "overlay only; Lean already lifted",
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "I1/intake-pp-printed-scratch-negation",
+    "I1/intake-ptp-printed-scratch-negation",
+    "I1/policy-json-scratch-negation",
+    "I1/tree-board-pp-scratch-negation",
+    "I1/tree-overlay-scratch-negation"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "I6-style archive axis + site label first",
+    "P9-negation_overlay"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "I1",
+   "rule": "RULE-032 scratch negation (plain/pp/ptp/tree boards only; full board stays refused: readout_overlay.py:110 and primitive_overlay.py:243 are frozen)",
+   "siteChanges": [],
+   "siteChangesPlanned": "no gate refusal; refusal sites are intake_v2.py:1718, tree_route/board.py:51, tree_overlay.py:123, pack policy_options.py:149",
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "I3/intake-pp-band-k9",
+    "I3/intake-ptp-band-k9",
+    "I3/readout-bind-band-k9"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "I3 timing campaign after the M1 warm (owner go)"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "I3",
+   "rule": "RULE-033/034/150 constants (k up to a measured max; bands unchanged)",
+   "siteChanges": [],
+   "siteChangesPlanned": "constants only; readout_overlay.py:101 and primitive_overlay.py:229 import intake_v2.MAX_FORSHOR_K, so no frozen byte moves",
+   "textChanges": []
+  },
+  {
+   "callShapes": [
+    "I6/plan-ptp-leaf-beside-plain-row",
+    "I6/plan-ptp-leaf-first-entry",
+    "I6/plan-ptp-leaf-mixed-beside-leaf-row",
+    "I6/write-ptp-leaf"
+   ],
+   "corpusShapes": [],
+   "dependsOn": [
+    "site accept"
+   ],
+   "flips": [],
+   "flipsNote": "no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
+   "newIds": [],
+   "newSources": [],
+   "removedIds": [],
+   "row": "I6",
+   "rule": "PTP archive analogue: plain and leaf-keyed PTP rows coexist (archive_policy.py refuses leaf off pp and re-prices no board of a ptp policy)",
+   "siteChanges": [],
+   "siteChangesPlanned": "archive_policy.py is not an INPUT: no identity flip",
+   "textChanges": []
+  }
+ ],
+ "schema": "freeing.pre-free-flips/v1",
+ "status": "PLAN (P0-corpus): the flips each row will make, exact per recorded shape; the live list (pre_free_flips.json) stays rows: [] until a row's branch lands"
+}

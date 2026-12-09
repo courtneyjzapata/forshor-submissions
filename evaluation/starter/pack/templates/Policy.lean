@@ -37,7 +37,7 @@ and, outside the `policy` record, one line that is not an option of the policy a
 
 | | what it chooses |
 |---|---|
-| `slicedAdd` | `def slicedAdd : Bool := true` at the end of the file (a PhaseProduct policy only): every shifted add of a table is priced as one adder of width `w2 - sh` instead of the legacy price. Delete the line to price shifted adds the legacy way |
+| `slicedAdd` | `def slicedAdd : Bool := true` at the end of the file (this template has it; a PhaseTripleProduct file and a tree take the same line, and their templates do not write it): every shifted add of a table is priced as one adder of width `w2 - sh` instead of the legacy price. Delete the line to price shifted adds the legacy way |
 
 Then run
 
@@ -65,10 +65,12 @@ design options, and which of them can be submitted".
 `slicedAdd` is not one of those selectors: it is an inert declaration, which Lean elaborates and
 ForShor ignores (it changes no circuit, no printed document and no proof). The submission checks and
 the hosted pricing read it from your file, in this one form only (`SUBMISSION_FORMAT.md` section 2,
-"The bit-sliced adder"). It is not priced beside the HRS-PP-hybrid comparator, an approximate-QFT
-driver, a synthesis primitive, a synthesis method, a catalytic phase-product step or a PhaseProduct leaf
-(`submittedPhaseLeaf`: delete the `slicedAdd` line to declare one), which the submission checks refuse by name; it is a PhaseProduct option, so a PhaseTripleProduct file
-(`namespace PTPPolicySubmission`) and a tree file (`namespace TreePolicySubmission`) do not take it.
+"The bit-sliced adder"). It is priced beside the HRS-PP-hybrid comparator, an approximate-QFT
+driver and `submittedPrimitive := .catalyticB2`. It is not priced beside another synthesis primitive, a synthesis method,
+a catalytic phase-product step or a PhaseProduct leaf (`submittedPhaseLeaf`: delete the `slicedAdd` line to declare
+one), which the submission checks refuse by name. A PhaseTripleProduct file (`namespace PTPPolicySubmission`) takes the line
+with no design option, and a tree file (`namespace TreePolicySubmission`) with the readout or a QFT design; the templates
+for those files do not write it.
 
 ## What `sorted` is, and why it is the only new obligation
 

@@ -255,8 +255,9 @@ def engine_info() -> Dict[str, Any]:
 
 
 NEGATION_REFUSAL = ("the policy asks for negation {m!r}. ForShor's policies carry an optional `negation` (`oneQubit`, the default, or `scratch`), but "
-                    "the boards and this pack price every policy under the default `oneQubit`, so a number for any other method would be wrong. "
-                    "Remove the key (or set it to \"oneQubit\").")
+                    "this pack prices every policy under the default `oneQubit`, so it prints no number for any other method. The hosted check prices "
+                    "`negation := .scratch` from a `Policy.lean`, on one board, in a file with no other option. "
+                    "Remove the key (or set it to \"oneQubit\") to price the policy here.")
 
 
 def check_negation(doc: Any) -> None:
