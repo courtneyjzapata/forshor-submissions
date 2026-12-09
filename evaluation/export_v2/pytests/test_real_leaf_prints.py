@@ -40,6 +40,10 @@ PRINTS = Path(__file__).parent / "data" / "leaf_prints"
 MANIFEST = json.loads((PRINTS / "MANIFEST.json").read_text())
 POLICY = sorted(k.split("/", 1)[1] for k in MANIFEST["prints"] if k.startswith("policy/"))
 REFUSED = sorted(k.split("/", 1)[1] for k in MANIFEST["refusals"])
+# freeing:G3 begin
+#: Templates whose recorded refusal (`R:semiclassical`, a leaf declared beside a design) the gate no longer holds.
+FREED_BY_G3 = {"C-X-cma25+s2fb"}
+# freeing:G3 end
 TREE = sorted(k.split("/", 1)[1] for k in MANIFEST["prints"] if k.startswith("tree/"))
 #: An import the source gate admits only beside its selector.
 SELECTOR_IMPORTS = {"ForShor.ShorVerification.Framework.PrimitiveSynthesis": "submittedPrimitive",
@@ -135,22 +139,43 @@ def test_the_uniform_prints_publish_what_the_legacy_prints_publish(ctx, publishe
         [(p["board"], p["delta"], p["row"]["T"]) for p in br["priced"]]
 
 
+H6_FREED_AT_THE_GATE = {"S-X-uniform+s2rs", "S-X-legacyB2+s2rs"}   # freeing:H6
+GATE_FREED_FOR_LEAN = {"S-H-rot-fallback+s4rs"}
+
+
 @pytest.mark.parametrize("name", REFUSED)
 def test_every_template_the_build_refused_is_refused_before_the_build(ctx, monkeypatch, tmp_path, name):  # noqa: F811
     """Fails if a template ForShor's build refuses reaches the build here, or is refused under another class than
     Lean's (adaptiveB3 beside a method is the intake's `R:exclusive`, Lean's `exclusive`)."""
     import intake_v2
     from scripts.ci import policy_source
+    # freeing:H5 -- the gate now passes a `step4` method beside the hybrid and a leaf on to ForShor's build; the recorded
+    # refusal of this template is Lean's at the base pin and is re-recorded with the Lean change
+    if name in GATE_FREED_FOR_LEAN:
+        pytest.skip("the source gate admits this template (row H5); the recorded refusal is Lean's at the base pin")
     entry = MANIFEST["refusals"][f"policy/{name}"]
     src = gzip.decompress((PRINTS / "policy" / f"{name}.Template.lean.gz").read_bytes())
     assert hashlib.sha256(src).hexdigest() == entry["template"]
     text = submission_source(src.decode())
     want = entry.get("class", "R:exclusive")
+    # freeing:G3 begin
+    if name in FREED_BY_G3:
+        policy_source.validate(text)           # the source gate admits it: a leaf beside methods on the coherent run
+        return
+    # freeing:G3 end
     try:
         policy_source.validate(text)
     except ValueError as error:
         assert want in str(error), str(error)
         return
+    # freeing:H6 begin
+    # An explicit Ross-Selinger step beside catalyticB2 / the uniform leaf is no longer refused by the source gate (the line keeps
+    # its rotations, `export_v2.steps_compose`); the build's own `primitiveDefaultStep` class is what refuses it at the pin this
+    # recording was made at. Exactly these two templates move; every other refused template still stops at the gate or intake.
+    if name in H6_FREED_AT_THE_GATE:
+        assert want == "R:primitive-default-step", want
+        return
+    # freeing:H6 end
     monkeypatch.setattr(intake_v2, "forshor_build", lambda *a, **kw: pytest.fail("a refused template reached the build"))
     with pytest.raises(intake_v2.Refused) as caught:
         intake_v2.verify_submission(None, lean_policy=text, login="tester", tree=tmp_path, workdir=tmp_path / "v",

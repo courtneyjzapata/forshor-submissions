@@ -48,8 +48,10 @@ def check(raw: dict, board: str) -> None:
         raise BoardRefused("board", f"unknown board {board!r}; the tree route ranks on {sorted(BOARDS)}")
     if not raw["exact_widths"]:
         raise BoardRefused("options", "the boards require the exact width rule (`widthRule := .exact` on the bands)")
-    if raw["scratch_negation"]:
+    # freeing:I1 begin
+    if raw["scratch_negation"] and board != "pp":          # the scratch negation is priced on the PhaseProduct board only
         raise BoardRefused("options", "the boards require the one-qubit negation (omit `negation`, or `negation := .oneQubit`)")
+    # freeing:I1 end
     if len(raw["bands"]) > MAX_POLICY_BANDS:
         raise BoardRefused("format", f"a policy may contain at most {MAX_POLICY_BANDS} bands; found {len(raw['bands'])}")
     if not raw["bands"]:

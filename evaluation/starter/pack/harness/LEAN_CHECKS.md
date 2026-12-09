@@ -116,14 +116,15 @@ table policy JSON, which refuses every design key with `table policy JSON cannot
   The document's schema is `forshor.policy-submission-semiclassical/v1`, and a design appears in it as `submitted_full_run`,
   with each family's `backend`, `target` and, for an approximate family, `max_error` written `<units>e-<scale>`. Without
   `--readout submitted`, or without the readout declaration, ForShor refuses a design before printing anything:
-  `full-run synthesis requires saved semiclassical readout and --balanced --readout submitted`. A design together with a
-  standalone primitive is refused with `full-run and standalone synthesis opt-ins are not jointly qualified`.
+  `full-run synthesis requires saved semiclassical readout and --balanced --readout submitted`. A design
+  beside `.catalyticB2` is refused before any build (`R:pp-input-full-primitive`); a design beside
+  `.adaptiveB3` is refused by name (`R:exclusive`).
   `cd - && python starter.py forshor-doc $F/policy.json --source Policy.lean` prices this measured document as the boards do (row T
   and Q per board and delta, the readout alone and with the design, the catalyst register, the rule fingerprints);
   `./forshor check` runs the same build and checks the design.
-* **Local only; does not publish.** The standalone synthesis primitives `.catalyticB2` and `.adaptiveB3`. The verifier attests
-  the choice on your own machine; hosted intake refuses it and there is no publication route: attested and priced locally,
-  not accepted by hosted intake, no score.
+* **Local only; does not publish.** The standalone synthesis primitive `.adaptiveB3`, and `.catalyticB2` outside the readout-route form that
+  `SUBMISSION_FORMAT.md` section 2 describes. The verifier attests the choice on your own machine; hosted intake refuses it and
+  there is no publication route: attested and priced locally, not accepted by hosted intake, no score.
 * **Anything else.** No typed selector exists for it. A QFT design may set only the `data`, `work` and `scratch` families;
   any other field is refused, and the refusal names it. A QFT design is priced at δ = 1e-2 only.
 

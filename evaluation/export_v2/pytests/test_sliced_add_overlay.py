@@ -118,29 +118,30 @@ def test_the_refusals_stop_the_request_before_anything_is_priced(policy, monkeyp
     def pricer(*a, **k):
         raise AssertionError("priced a refused request")
 
-    for name, kwargs in (("R:sliced-hybrid", dict(hybrid=boom)), ("R:sliced-aqft", dict(aqft={"d": 1})),
-                         ("R:sliced-primitive", dict(primitive={"p": 1})),
+    # freeing:D1, D2, D4, D5 -- the hybrid, the driver, catalyticB2 and the PhaseTripleProduct board are priced by `sliced_v2`
+    # (`test_sliced_v2.py`); a primitive that is not catalyticB2 keeps its refusal by name
+    for name, kwargs in (("R:sliced-primitive", dict(primitive={"p": 1})),
                          ("R:sliced-full-primitive", dict(full_primitive={"p": 1})),
                          ("R:sliced-synthesis", dict(fallback={"global": "x"})),
                          ("R:sliced-leaf", dict(leaf=object()))):
         with pytest.raises(ValueError, match="^" + re.escape(name)):
             pricing.price_views(policy, "t", "1e-2", ["pp", "full"], sliced=DECL, pricer=pricer, **kwargs)
-    with pytest.raises(ValueError, match="^R:sliced-ptp"):
-        pricing.price_views(policy, "t", "1e-2", ["ptp"], sliced=DECL, pricer=pricer)
 
     class Tree(pp_provider.PhaseProduct):
         route = "tree"
 
-    with pytest.raises(ValueError, match="^R:sliced-tree"):
-        pricing.price_views(Tree(), "t", "1e-2", ["full"], sliced=DECL, pricer=pricer)
-    with pytest.raises(ValueError, match="^R:sliced-tree"):
-        pricing.full_hooks(Tree(), {}, {}, "1e-2", sliced=DECL)
+    # freeing:D3 -- a tree is priced (`test_sliced_v2.py`); beside anything but the coherent run, the readout and the design it is refused
     with pytest.raises(ValueError, match="^R:sliced-hybrid"):
-        pricing.full_hooks(policy, {}, {}, "1e-2", hybrid=boom, sliced=DECL)
+        pricing.price_views(Tree(), "t", "1e-2", ["full"], sliced=DECL, pricer=pricer, hybrid=boom)
+    with pytest.raises(ValueError, match="^R:sliced-aqft"):
+        pricing.full_hooks(Tree(), {}, {}, "1e-2", aqft={"d": 1}, sliced=DECL)
+    with pytest.raises(ValueError, match="^R:sliced-synthesis"):
+        pricing.full_hooks(policy, {}, {}, "1e-2", fallback={"global": "x"}, sliced=DECL)
 
 
 def test_mapping_refuses_the_blocks_the_option_does_not_compose_with():
     base = {"T": 1.0, "slicedAdd": {}}
+    assert [k for k, _ in mapping.SLICED_REFUSED_BLOCKS] == ["leaf", "expected", "synthesis"]      # freeing:D1, D2, D5
     for key, name in mapping.SLICED_REFUSED_BLOCKS:
         with pytest.raises(ValueError, match="^" + re.escape(name)):
             mapping.ranked_price_of({**base, key: {}})
@@ -148,12 +149,14 @@ def test_mapping_refuses_the_blocks_the_option_does_not_compose_with():
     mapping.check_sliced_blocks({"T": 1.0, "hybrid": {}})
     # the ranked price of a sliced reference run is the run's own (the annotation is evidence, not a price)
     assert mapping.ranked_price_of(base) is base
-    with pytest.raises(ValueError, match="^R:sliced-ptp"):
+    # freeing:D4 -- a PhaseTripleProduct panel is built; only its Lean-evaluated Q label is refused
+    with pytest.raises(ValueError, match="^R:sliced-lean-peak"):
         mapping.panel_of({"qubits_label": "", "qubits_rule": "", "slicedAdd": {}}, epoch="e", row_id="r", board="ptp", delta="1e-2",
-                         verification={})
+                         verification={}, lean_peak=True)
+    # freeing:D5 -- a primitive block that is not catalyticB2 is refused beside the option
     with pytest.raises(ValueError, match="^R:sliced-primitive"):
-        mapping.panel_of({"qubits_label": "", "qubits_rule": "", "slicedAdd": {}, "primitive": {}}, epoch="e", row_id="r",
-                         board="pp", delta="1e-2", verification={})
+        mapping.panel_of({"qubits_label": "", "qubits_rule": "", "slicedAdd": {}, "primitive": {"backend": "adaptive-b3"}}, epoch="e",
+                         row_id="r", board="pp", delta="1e-2", verification={})
     with pytest.raises(ValueError, match="^R:sliced-lean-peak"):
         mapping.full_run_of({"full": {"slicedAdd": {}}}, lean_peak=True)
 

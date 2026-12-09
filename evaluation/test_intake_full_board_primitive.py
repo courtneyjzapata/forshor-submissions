@@ -164,10 +164,16 @@ def test_b2_beside_a_driver_is_refused_by_name_and_beside_a_global_method_admitt
     doc = {**copy.deepcopy(measured_doc), "submitted_primitive": dict(B2)}
     intake_v2.check_full_board_primitive_beside(doc)
     driver = {"schema": "forshor.aqft-driver/v1", "work": {"choice": "directCT", "t": 85}}
-    for extra in ({}, {"submitted_comparator": intake_v2.COMPARATOR_LABEL}):
-        with pytest.raises(intake_v2.Refused, match="R:exclusive") as caught:
-            intake_v2.check_full_board_primitive_beside({**doc, **extra, "submitted_aqft_driver": driver})
-        assert caught.value.reason == intake_v2.PRIMITIVE_AQFT_REFUSAL
+    # freeing:C5 begin -- catalyticB2 beside the driver on the reference multiplication is priced (`export_v2.aqft_primitive`); the
+    # refusal this test pinned is freed. adaptiveB3 beside a driver is the control that keeps `R:exclusive`.
+    intake_v2.check_full_board_primitive_beside({**doc, "submitted_aqft_driver": driver})
+    with pytest.raises(intake_v2.Refused, match="R:exclusive") as caught:
+        intake_v2.check_full_board_primitive_beside({**doc, "submitted_primitive": dict(B3), "submitted_aqft_driver": driver})
+    assert caught.value.reason == intake_v2.PRIMITIVE_AQFT_REFUSAL
+    # freeing:C5 end
+    # freeing:C1 -- beside the hybrid the driver is its cuts, carved from the pool once: admitted
+    intake_v2.check_full_board_primitive_beside({**doc, "submitted_comparator": intake_v2.COMPARATOR_LABEL,
+                                                 "submitted_aqft_driver": driver})
     for method in ("fallback", "mixed_fallback", "direct"):
         intake_v2.check_full_board_primitive_beside({**doc, "submitted_full_run": _full_run(synthesis={"global": method})})
     intake_v2.check_full_board_primitive_beside({**doc, "submitted_full_run": _full_run(synthesis={"global": "ross_selinger"})})
@@ -191,6 +197,7 @@ def test_the_source_gate_refuses_the_same_pairs_by_name():
     driver = "def submittedAqftDriver : Shor.AqftDriver := { work := .directCT 85 }\n"
     aqft_src = (f"{head}import ForShor.ShorVerification.Framework.AqftDriver\nnamespace PolicySubmission\n{MEASURED}{driver}"
                 f"{B2_LINE}\nend PolicySubmission\n")
-    with pytest.raises(ValueError, match="aqftExclusive"):
-        ps.validate(aqft_src)
+    # freeing:C5 -- catalyticB2 beside a driver is priced (`export_v2.aqft_primitive`): admitted by the gate. adaptiveB3 beside a driver
+    # keeps its name where Lean (`aqftExclusive`) and the verifier (`check_full_board_primitive_beside`, the test above) rule on it.
+    ps.validate(aqft_src)
     ps.validate(aqft_src.replace(B2_LINE + "\n", ""))

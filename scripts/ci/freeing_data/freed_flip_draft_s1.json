@@ -1,0 +1,938 @@
+{
+ "schema": "freeing.pre-free-flips/v1",
+ "status": "DRAFT S1 2026-12-07: not committed anywhere; rows A1 and E1 carry exact flips from a scratch emulation, every other row needs the extended corpus (P0-corpus) before its flips can be written",
+ "baseCommit": "0e9df76fad68531f00ecee0c92c63e269c45a84d",
+ "format": "scripts/ci/freeing_pre_free.py validate_flips/diff: rows[].{row,flips,textChanges,newSources,newIds,removedIds,siteChanges}; extra keys are ignored by the guard",
+ "deferred": [
+  "H3"
+ ],
+ "keepRefused": [
+  "B-keep 118/119/120",
+  "C-keep 135",
+  "E2",
+  "H1",
+  "H8",
+  "RULE-019/090/101/102",
+  "file/syntax/gate hygiene"
+ ],
+ "rows": [
+  {
+   "row": "A1",
+   "status": "draft",
+   "rule": "RULE-110 (steps 1/2/5 beside the HRS comparator; step4 stays refused)",
+   "branch": "freeing/A1",
+   "dependsOn": [
+    "P0-corpus",
+    "P2-steps_compose",
+    "P3-hybrid_compose",
+    "L-OptIn.comparatorCatalyticStep(M1 pin)"
+   ],
+   "flips": [
+    {
+     "source": "PolicySubmission|empty-import|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|misplaced|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|no-header|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|no-import|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|unapproved|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 3
+    }
+   ],
+   "textChanges": [
+    {
+     "source": "PolicySubmission|empty-import|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|misplaced|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|no-header|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|unapproved|fullrun/cma-hybrid-catalytic-step",
+     "entry": "*",
+     "expect": 1
+    }
+   ],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "basis": "scratch emulation (clone of build/subs, policy_source.py:890 narrowed to step4): 36 flipped pairs, 4 text changes, 0 accept-to-refuse; body fullrun/cma-hybrid-catalytic-step (step2 only). Step4 hybrid body is NOT in the corpus: add extra|A1/step4-catalytic-hybrid (must stay refused).",
+   "corpusBodiesNeeded": [
+    "extra|A1/step4-catalytic-hybrid (refused before and after)",
+    "extra|A1/step1-step5-catalytic-hybrid",
+    "extra|A1/step2-catalytic+cuts-hybrid"
+   ],
+   "siteChangesPlanned": "none in policy_source/intake (branch narrows a condition, message ids unchanged); the new modules steps_compose.py/hybrid_compose.py re-spell cmp-*/ledger/budget/catalyst/qubits ids: declare exact sites at build"
+  },
+  {
+   "row": "E1",
+   "status": "draft",
+   "rule": "RULE-111 (catalytic step + synthesis method in one design)",
+   "branch": "freeing/E1",
+   "dependsOn": [
+    "P0-corpus",
+    "L-synthesisOnly(M1 pin)",
+    "A1 (hybrid half only)"
+   ],
+   "flips": [
+    {
+     "source": "PolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 3
+    }
+   ],
+   "textChanges": [
+    {
+     "source": "PTPPolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|no-import|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|empty-import|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|misplaced|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|no-header|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|policy+comparator|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|unapproved|fullrun/cma-catalytic-step-and-rotation",
+     "entry": "*",
+     "expect": 1
+    }
+   ],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "basis": "scratch emulation (policy_source.py:895 branch disabled): 35 flipped pairs, 45 text changes, 0 accept-to-refuse; body fullrun/cma-catalytic-step-and-rotation (step2 catalytic + dataRotations fallback). A1 and E1 emulated jointly: union equals the sum, no interaction entry needed (pairs disjoint).",
+   "corpusBodiesNeeded": [
+    "extra|E1/step-catalytic+global-synthesis",
+    "extra|E1/step2-catalytic+step5-method",
+    "extra|E1/step2-catalytic+step2-method (stays refused by type)",
+    "extra|E1/catalytic-hybrid-step+method (needs A1)"
+   ],
+   "siteChangesPlanned": "none; fallback_overlay.py:486 and full_leaf_overlay.py:596/925 are frozen and keep their ids"
+  },
+  {
+   "row": "A2",
+   "status": "draft",
+   "rule": "RULE-114 (method on step4 beside the hybrid; step4 = hybrid P4 sites)",
+   "branch": "freeing/A2",
+   "dependsOn": [
+    "P0-corpus",
+    "L-OptIn.comparatorStep4Method",
+    "P4-expected_compose",
+    "decision D-step4 (ORDER s7: accepted)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|A2/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|A2/step4-method-hybrid (semiclassical)",
+    "extra|A2/step4-method-hybrid-coherent",
+    "extra|A2/step4-catalytic-hybrid (stays refused)"
+   ],
+   "siteChangesPlanned": "emulation of policy_source.py:899 alone flips 0 pairs on the existing corpus (no step4-method hybrid body)"
+  },
+  {
+   "row": "H5",
+   "status": "draft",
+   "rule": "RULE-137 (step4 field beside hybrid + rotations/cma leaf)",
+   "branch": "freeing/H5",
+   "dependsOn": [
+    "A2",
+    "P0-corpus",
+    "L-leafHybridStep4Field"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|H5/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|H5/hybrid-leaf-rotations-step4-method",
+    "extra|H5/hybrid-leaf-cma-step4"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "B1",
+   "status": "draft",
+   "rule": "RULE-116 safe version (slot cut wins; approximate family + cut on one member stays refused)",
+   "branch": "freeing/B1",
+   "dependsOn": [
+    "P3-hybrid_compose",
+    "A1 (ORDER: ships only with A1)",
+    "L-approxCTNotStacked"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "gate lets 116 through lexically; refusal is Lean + comparator_overlay.py:470 only"
+  },
+  {
+   "row": "B2",
+   "status": "draft",
+   "rule": "RULE-125 (route implies catalyst on the a=-M member) comparison rows, lowest priority",
+   "branch": "freeing/B2",
+   "dependsOn": [
+    "P3-hybrid_compose",
+    "probe_B2 (dominated: ship as comparison row)",
+    "L-scaledRouteNeedsCatalytic (Lean slot, M1)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "B3A",
+   "status": "draft",
+   "rule": "RULE-117 route A only (banded family on the a=-M member)",
+   "branch": "freeing/B3A",
+   "dependsOn": [
+    "P3-hybrid_compose",
+    "L-comparatorFamilyExact route-aware"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "C1",
+   "status": "draft",
+   "rule": "RULE-130 hybrid half + RULE-138 hybrid half (driver folds into cuts, plus B2 / uniform / cma leaf)",
+   "branch": "freeing/C1",
+   "dependsOn": [
+    "P3-hybrid_compose",
+    "P0-corpus",
+    "L-aqftExclusive+leafAqft"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|C1/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|C1/driver+catalyticB2-hybrid",
+    "extra|C1/driver+uniform-leaf-hybrid",
+    "extra|C1/driver+cma-leaf-hybrid",
+    "extra|C1/driver+catalyticB2-reference (stays refused until C5)"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "C2",
+   "status": "draft",
+   "rule": "RULE-112 (driver + catalytic step)",
+   "branch": "freeing/C2",
+   "dependsOn": [
+    "P2-steps_compose",
+    "A1 (hybrid exception)",
+    "P0-corpus",
+    "L-aqftCatalyticStep"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|C2/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|C2/driver+step-reference",
+    "extra|C2/driver+step-hybrid"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "C3",
+   "status": "draft",
+   "rule": "RULE-113 (catalytic step + catalyticB2): step wins its sites, B2 owns the rest",
+   "branch": "freeing/C3",
+   "dependsOn": [
+    "C2",
+    "P2-steps_compose",
+    "L-catalyticStepPrimitive+leafUniformCmaStep"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "intake_v2.py:535-553 only (no gate branch)"
+  },
+  {
+   "row": "C4",
+   "status": "draft",
+   "rule": "RULE-115 + RULE-139 (driver + synthesis method / rotations leaf, reference route)",
+   "branch": "freeing/C4",
+   "dependsOn": [
+    "P4-expected_compose",
+    "P0-corpus",
+    "L-aqftSynthesis+leafAqftSynthesis"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|C4/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|C4/driver+global-synthesis-reference",
+    "extra|C4/driver+rotations-leaf-reference"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "C5",
+   "status": "draft",
+   "rule": "RULE-130 + RULE-138 reference halves (driver + B2 / uniform / cma on the reference run)",
+   "branch": "freeing/C5",
+   "dependsOn": [
+    "C1",
+    "C3 (ownership map)",
+    "C4 (sites)",
+    "P5-leaf_compose",
+    "L-same as C1"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|C5/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|C5/driver+catalyticB2-reference",
+    "extra|C5/driver+cma-leaf-reference"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "D1",
+   "status": "draft",
+   "rule": "R:sliced-hybrid",
+   "branch": "freeing/D1",
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|D1/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|D1/sliced+hybrid",
+    "extra|D1/sliced+hybrid+cuts"
+   ],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none"
+  },
+  {
+   "row": "D2",
+   "status": "draft",
+   "rule": "R:sliced-aqft",
+   "branch": "freeing/D2",
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)",
+    "D1 (shared refusal helper)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|D2/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|D2/sliced+driver-reference",
+    "extra|D2/sliced+driver-hybrid"
+   ],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none"
+  },
+  {
+   "row": "D3",
+   "status": "draft",
+   "rule": "R:sliced-tree (RULE-088)",
+   "branch": "freeing/D3",
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|D3/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|D3/sliced-tree"
+   ],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none"
+  },
+  {
+   "row": "D4",
+   "status": "draft",
+   "rule": "R:sliced-ptp (RULE-088)",
+   "branch": "freeing/D4",
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)",
+    "I6 + site accept (archive adder axis)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|D4/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|D4/sliced-ptp"
+   ],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none"
+  },
+  {
+   "row": "D5",
+   "status": "draft",
+   "rule": "R:sliced-full-primitive",
+   "branch": "freeing/D5",
+   "dependsOn": [
+    "P0-corpus",
+    "P6-sliced_v2",
+    "engine-patch oracle (test_sliced_add_overlay.py:284 engine_with_sliced_adders)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|D5/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|D5/sliced+catalyticB2"
+   ],
+   "siteChangesPlanned": "sliced ids spelled in 6 files today; keep the old frozen sliced_add_overlay.py ids, add none"
+  },
+  {
+   "row": "E3",
+   "status": "draft",
+   "rule": "hybrid + comparatorRotations := .rossSelinger + another method (bug-like refusal R:fallback-catalytic)",
+   "branch": "freeing/E3",
+   "dependsOn": [
+    "P4-expected_compose"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "overlay only (fallback_overlay.py:303-306 hybrid_rotations, :398-404 sites_of are frozen); fix in the new wrapper, NO in-place edit"
+  },
+  {
+   "row": "F2",
+   "status": "draft",
+   "rule": "PTP rotations leaf (fallback / mixedFallback / direct): expected T travels as a leaf",
+   "branch": "freeing/F2",
+   "dependsOn": [
+    "I6",
+    "site accept (results-v2.ts:2357,3706,3749,3755,3868)",
+    "P7-ptp_leaf_overlay",
+    "L-PTPPolicyMain prints PhaseLeaf.attestWith (M1 pin)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|F2/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|F2/ptp-leaf-fallback",
+    "extra|F2/ptp-leaf-direct",
+    "extra|F2/ptp-leaf-uniform (stays refused)",
+    "extra|F2/ptp-leaf-cma (stays refused)"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "F3",
+   "status": "draft",
+   "rule": "PTP .catalyticB2 (RULE-095): wire for publication, loses ~0.9% T",
+   "branch": "freeing/F3",
+   "dependsOn": [
+    "F2 (route shape)",
+    "I6",
+    "P7-ptp_primitive_overlay"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|F3/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|F3/ptp-catalyticB2"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "F4",
+   "status": "draft",
+   "rule": "RULE-043 PTP general points (own train, own pin)",
+   "branch": "freeing/F4",
+   "dependsOn": [
+    "L-PTP tableCheckGeneral arity 3",
+    "own pin",
+    "site 4 spots"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "point_rule.py is WATCHED not frozen: owner decision whether it joins the freeze before F4 edits it"
+  },
+  {
+   "row": "G1",
+   "status": "draft",
+   "rule": "coherent: families (+exponent) and catalytic steps; reference via coherent_design_overlay, hybrid via hybrid_compose",
+   "branch": "freeing/G1",
+   "dependsOn": [
+    "P2-steps_compose",
+    "P3-hybrid_compose",
+    "site qftDesignSchema phaseSteps (results-v2.ts:816ff) + checkPanel",
+    "P0-corpus",
+    "L-coherentBody?/semiclassicalOnly"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|G1/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|G1/coherent-data",
+    "extra|G1/coherent-exponent+data",
+    "extra|G1/coherent-catalytic-step",
+    "extra|G1/coherent-hybrid-family"
+   ],
+   "siteChangesPlanned": "existing bodies fullrun/exponent-exponent-and-data and comparator/hybrid-exponent-coherent are the first flips"
+  },
+  {
+   "row": "G2",
+   "status": "draft",
+   "rule": "methods on the coherent reference + exponentRotations on coherent",
+   "branch": "freeing/G2",
+   "dependsOn": [
+    "G1",
+    "P4-expected_compose",
+    "L-fallbackExponent readout-aware"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|G2/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|G2/coherent-reference-synthesis",
+    "extra|G2/coherent-exponentRotations",
+    "extra|G2/semiclassical-exponentRotations (stays refused)"
+   ],
+   "siteChangesPlanned": "existing body fullrun/synthesis-exponent-rotations must stay refused on the semiclassical readout"
+  },
+  {
+   "row": "G3",
+   "status": "draft",
+   "rule": "RULE-141 (leaf + design on coherent)",
+   "branch": "freeing/G3",
+   "dependsOn": [
+    "G1",
+    "G2",
+    "P5-leaf_compose"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|G3/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|G3/coherent-leaf+design"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "H2",
+   "status": "draft",
+   "rule": "RULE-108/143 lower grid edge only (W>=4, G>=0); upper edges stay refused",
+   "branch": "freeing/H2",
+   "dependsOn": [
+    "P2-steps_compose (call-site wrap)",
+    "P8-phase_grid_ext"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "phase_overlay.py:304/622 and pp_cma.py:246 are frozen; wrapper catches the lower-edge refusal and re-runs"
+  },
+  {
+   "row": "H4",
+   "status": "draft",
+   "rule": "RULE-136 quotientStream/splitCompare half (kick half waits for H3)",
+   "branch": "freeing/H4",
+   "dependsOn": [
+    "no circuit or census exists (heavy)",
+    "L-leafAttestable"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|H4/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|H4/leaf+topology (stays refused until a census exists)"
+   ],
+   "siteChangesPlanned": "entry kept so the guard sees the row; expected flips: none until a topology census exists"
+  },
+  {
+   "row": "H6",
+   "status": "draft",
+   "rule": "RULE-140 (explicit RS step beside catalyticB2 / uniform leaf)",
+   "branch": "freeing/H6",
+   "dependsOn": [
+    "P2-steps_compose",
+    "L-bodyBesideLeaf? on the B2 path (M1 pin)",
+    "P0-corpus"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [
+    "extra|H6/*"
+   ],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "fill flips/textChanges from scratch emulation after P0-corpus records the extra bodies at the base commit (record is refused off the base commit)",
+   "corpusBodiesNeeded": [
+    "extra|H6/catalyticB2+step2-RS",
+    "extra|H6/uniform-leaf+step5-RS"
+   ],
+   "siteChangesPlanned": ""
+  },
+  {
+   "row": "H7",
+   "status": "draft",
+   "rule": "R:primitive-global-synthesis (global method beside catalyticB2)",
+   "branch": "freeing/H7",
+   "dependsOn": [
+    "P4-expected_compose"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "overlay only; Lean already lifted"
+  },
+  {
+   "row": "I1",
+   "status": "draft",
+   "rule": "RULE-032 scratch negation (plain/pp/ptp/tree boards only; full board stays refused: readout_overlay.py:110 and primitive_overlay.py:243 are frozen)",
+   "branch": "freeing/I1",
+   "dependsOn": [
+    "I6-style archive axis + site label first",
+    "P9-negation_overlay"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "no gate refusal; refusal sites are intake_v2.py:1718, tree_route/board.py:51, tree_overlay.py:123, pack policy_options.py:149"
+  },
+  {
+   "row": "I3",
+   "status": "draft",
+   "rule": "RULE-033/034/150 constants (k up to a measured max; bands unchanged)",
+   "branch": "freeing/I3",
+   "dependsOn": [
+    "I3 timing campaign after the M1 warm (owner go)"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "constants only; readout_overlay.py:101 and primitive_overlay.py:229 import intake_v2.MAX_FORSHOR_K, so no frozen byte moves"
+  },
+  {
+   "row": "I6",
+   "status": "draft",
+   "rule": "PTP archive analogue: plain and leaf-keyed PTP rows coexist (archive_policy.py refuses leaf off pp and re-prices no board of a ptp policy)",
+   "branch": "freeing/I6",
+   "dependsOn": [
+    "site accept"
+   ],
+   "flips": [],
+   "textChanges": [],
+   "newSources": [],
+   "newIds": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsPending": "no gate-surface refusal for this row: the 12 entry points cannot see it; the guards are the price replay, entry_kind and siteChanges",
+   "corpusBodiesNeeded": [],
+   "siteChangesPlanned": "archive_policy.py is not an INPUT: no identity flip"
+  }
+ ]
+}

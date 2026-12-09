@@ -1,0 +1,145 @@
+{
+ "baseCommit": "3fb02c0d255366a9273272b5ef5e7778fa993aad",
+ "lockedFiles": {
+  "TableGeneration.lean": "dac1bc0ebef1059773e1cecadaa5cf65bd60f3b0dc390d3658f4b2eba929b23f",
+  "lake-manifest.json": "ab08f2e071bd4fa9a269b4ebacb7d8287875a1571d1f68c451694b64deebc348",
+  "lakefile.lean": "cbdcd509018293abd9678e35ee4ebd8f81e9131fa6012e46ccccff2f6a0d33f3",
+  "lean-toolchain": "d581a24b57a4ae9e0b2132ca8ac7cc3ac336a9fc2751fe6b29414e2d434d54c4"
+ },
+ "modules": {
+  "evaluation/export_v2/aqft_overlay.py": {
+   "policy": "frozen",
+   "sha256": "d12233161a20ede96106f7b2aa66ad99ed1aa618cef10a6751a9f727dab7c4e1"
+  },
+  "evaluation/export_v2/b2_prep_driver.py": {
+   "policy": "frozen",
+   "sha256": "5a5a1d20f2f3d2336efc3b14fd1da37830faf97b245fed66bf9dde66ccdf4ec2"
+  },
+  "evaluation/export_v2/canon.py": {
+   "policy": "frozen",
+   "sha256": "5d571042c12cde43dda4788a1e2d67716b12d0d69da3aab51f941bea8e67c313"
+  },
+  "evaluation/export_v2/cma_leaf.py": {
+   "policy": "frozen",
+   "sha256": "d4ae463456c9c3c16ea87fd297ef7c7fe3f6d20c5ff031b082e0f136b081c87a"
+  },
+  "evaluation/export_v2/comparator_overlay.py": {
+   "policy": "frozen",
+   "sha256": "b7b411ac0bd450d68e14b86617658f87d07800eb669d415d0587e16b40730ea1"
+  },
+  "evaluation/export_v2/data/board_instance.json": {
+   "policy": "frozen",
+   "sha256": "f56933f89b8ddb37f9f926ea83b6112107c5249caaa6037c9f5fc563fa3a6a27"
+  },
+  "evaluation/export_v2/data/synthesis/pin.json": {
+   "policy": "frozen",
+   "sha256": "bb3330766a88ea7b00c8065674b9997e2181a682414cd53c907b755d21746f21"
+  },
+  "evaluation/export_v2/data/synthesis/table-v1.json": {
+   "policy": "frozen",
+   "sha256": "aa04a2c8ee0604229b38a554d3f49ebb711c1551b2f39a13926391287f4539ed"
+  },
+  "evaluation/export_v2/fallback_overlay.py": {
+   "policy": "registered-edit",
+   "sha256": "c587323c05e115dd7ec8f620c71661d9b2f5be04e150e3c22d710ae778a61308"
+  },
+  "evaluation/export_v2/full_board_primitive.py": {
+   "policy": "frozen",
+   "sha256": "0cd292d824e19d617add203b701074a709952b44889153cab71b1bc2c732a311"
+  },
+  "evaluation/export_v2/full_leaf_overlay.py": {
+   "policy": "frozen",
+   "sha256": "a4247c8858a056b0b8efe9bab7bd0b859b386e388725a516ebda200922ffd619"
+  },
+  "evaluation/export_v2/hybrid_census.py": {
+   "policy": "frozen",
+   "sha256": "f9ef7e03ed44a094618bb1cd14ea0bd916ab2929a23bb947c4d85a1c33611271"
+  },
+  "evaluation/export_v2/leaf_census.py": {
+   "policy": "frozen",
+   "sha256": "01e26b50ca9a4d1fa682e63ee859356ef0fee97be01949fb1b8b03c3c6b91bed"
+  },
+  "evaluation/export_v2/phase_leaf.py": {
+   "policy": "frozen",
+   "sha256": "e856f86f84708f11782cdf26914fea0b72b74c67b610aabfb539683df697c07b"
+  },
+  "evaluation/export_v2/phase_overlay.py": {
+   "policy": "frozen",
+   "sha256": "a7375d0334253f1a4b632205632590dcce164e70e8df2f8a970350bd0e88fc10"
+  },
+  "evaluation/export_v2/phase_rounds.py": {
+   "policy": "frozen",
+   "sha256": "522ba1ee68ad9ae0340fce519fc09af3c97b9d34c009a0264f2406c7f8b35770"
+  },
+  "evaluation/export_v2/pp_cma.py": {
+   "policy": "frozen",
+   "sha256": "674bb0d2e9c2a86daf0e16216595cf8705574a5fe15de24f78f3a403a69890da"
+  },
+  "evaluation/export_v2/pp_leaf_overlay.py": {
+   "policy": "frozen",
+   "sha256": "86b24a58f42b9c3b6db664af4d98633aacd5551710ef346062a0bbc70f68757c"
+  },
+  "evaluation/export_v2/primitive_overlay.py": {
+   "normalisedSha256": "4e754892e980344e74ef60d96d237d9145aeb8ff857b2bf98dae197414c01b0b",
+   "policy": "pin-literal",
+   "sha256": "1caecaae8cc81f1067780afc78f6d2ca55ec292fc7fc42b6a3322349d669437a"
+  },
+  "evaluation/export_v2/qft_overlay.py": {
+   "policy": "frozen",
+   "sha256": "e6dc763a52ce51efffb0e9ad11610f14b8d1242e0e7098b9efe877c91380f8f3"
+  },
+  "evaluation/export_v2/readout_overlay.py": {
+   "normalisedSha256": "0a8cc92d644d2afac492077a77d1ba6efc0c74130e686812d9442853b256fa4b",
+   "policy": "pin-literal",
+   "sha256": "85b9e94cc62b15e6c1e135d0556bff4844347ab5998529d6469c4d323abd734f"
+  },
+  "evaluation/export_v2/readout_qft_overlay.py": {
+   "policy": "frozen",
+   "sha256": "041b6e393e09a61164c2816898f23616cbb0f33cf4ace78e61165dcf77912186"
+  },
+  "evaluation/export_v2/sampled_fallback.py": {
+   "policy": "frozen",
+   "sha256": "b44cbda853ee401f8e267ad837dbe1dead5edd7fee5176a3e6b3d1e776a95921"
+  },
+  "evaluation/export_v2/sliced_add_overlay.py": {
+   "policy": "frozen",
+   "sha256": "b3871d78e5fbc86c486430d270a507c1c177c9b154834ef0ea100ebd211d06a5"
+  },
+  "evaluation/export_v2/step2_sampled_contract.json": {
+   "policy": "frozen",
+   "sha256": "38f6f5786983f257aeeabd4f63fe3baa820453041865a2a5e5252f266c6587d9"
+  },
+  "evaluation/tree_route/lean_modules.py": {
+   "policy": "frozen",
+   "sha256": "7faee8fae7221ef825b278cad01d32869f44859f2be5350c6006ba16e77c7ab3"
+  }
+ },
+ "schema": "freeing.freeze-manifest/v1",
+ "trees": {
+  "TableGeneration": {
+   "files": 181,
+   "sha256": "5ccd603c3aa5aaad35f9f9b8d8405c535695bca4eafc99e14d8214b3da3292e3"
+  },
+  "evaluation/engine": {
+   "files": 1530,
+   "sha256": "5ffc719fe9ae77fc1b7723df6843d15cc5c49d575628235b294e1621d56e9870"
+  }
+ },
+ "watched": {
+  "evaluation/archive_policy.py": "e2b360933e2b14b411386c105b4cad9c2a35f0365fb41221a08544add9c0bd95",
+  "evaluation/export_v2/b2_preparation.py": "2ef2c9a3204ae06a98cd4e952230cb63a7f5c94fa935e181c1a9cd92bb6b2d7c",
+  "evaluation/export_v2/epoch.py": "651ddd46cad38b2b7301b31b73f4498db1e543dbea398bd5ba02c2f4c8299de0",
+  "evaluation/export_v2/mapping.py": "bd110b2ba8af2c00b2a31c0f88c99e09fc27a470f5f9d5569093953630815a7a",
+  "evaluation/export_v2/phase_cache.py": "9c8a1550de8bcd87a14548c215b37b445b938b0597c97940c77478558b14e634",
+  "evaluation/export_v2/point_rule.py": "d580bec74572b0704ba6dabd5301035fcb2f073f56bfe794771c2e0008454ee7",
+  "evaluation/export_v2/pricing.py": "3daaa14f9743f7e5ceb2419a06176e3039af934fdfc6ad3d661b715e8520505b",
+  "evaluation/export_v2/readout_pins.py": "9e978f1081fbc3aa0c285a62889c703469777141d9b2d6eccfb18b299ba422f1",
+  "evaluation/export_v2/request.py": "bf885576eb7bbcc8807dd549618830d3a21e09bba84aa517ad969f7bbf6aea21",
+  "evaluation/export_v2/synthesis_table.py": "fb8eec34f1e84be80af1156c2e2ada73fdb644f90c651c5eb48a5b2b029de916",
+  "evaluation/intake_v2.py": "9250451e44f2518f1063fd8bf5114ab8b2a583d03e3b52a6ab998b0b94860d5e",
+  "evaluation/policy-trees.json": "4a0cc80cd12127b1f095af10d2c2c9d12e9f820df0a8e6745746714c427097fd",
+  "evaluation/publish_v2.py": "4fec0c521dba328e24333b8dd40890c631090f726023bae0cfe13af375f21a49",
+  "evaluation/starter/pack/harness/policy_options.py": "3336fb18b2c5c9574548f28981d475a1f3a2178f0dfb0f0d17b0e9047625bc69",
+  "scripts/ci/policy_source.py": "eba5315088d6372ba4f81dd162a6d713aabfa0c8831df5b737a1fd525f2503d4"
+ }
+}

@@ -130,7 +130,7 @@ The harness ranks each board by the score `Q times T`. Lower is better. Q is the
 - **RULE-029** Do not write a width ladder. The board derives the exact widths and ignores a declared ladder.
 - **RULE-030** In a band policy, do not write `widthRule := .scan`. The check prints the policy with exact widths.
 - **RULE-031** In a tree, keep the line `widthRule := .exact` in `def bands`, as the template has it. The default is `.scan`, and the board refuses `.scan`.
-- **RULE-032** Use the one-qubit negation. Do not write `negation := .scratch`.
+- **RULE-032** Use the one-qubit negation unless the human asks for the scratch negation. The harness prices `negation := .scratch` on the PhaseProduct board, the PhaseTripleProduct board, and the PhaseProduct board of a tree, in a file with no other option. The scratch negation lowers T and raises Q. A file that names it enters one board, not the full order-finding board. `starter.py` prices the one-qubit negation only, and it refuses a tables file that names `scratch`. A refusal has an id of Table 15.
 - **RULE-033** Use from 1 to 256 bands. The harness tests this limit after it builds the file.
 - **RULE-034** Give each band a `k` from 2 to 8. The harness tests this limit after it builds the file.
 - **RULE-035** In a tree, write each band node as `.node b m ![c0, ...]`. Use `m` equal to `2*k - 1` for band `b`, and give `m` children.
@@ -247,26 +247,26 @@ A design option changes the circuit that the harness prices. Declare an option i
 - **RULE-080** Do not declare a selector for the default design. Leaving it out has the same effect.
 - **RULE-081** Do not put a design key in a tables file. The refusal text is `table policy JSON cannot select circuit design options`.
 - **RULE-082** Write an explicit default selector only in the exact form of Table 6. The gate then treats it as if the file had no declaration.
-- **RULE-083** `starter.py template` writes `def slicedAdd : Bool := true` at the end of every PhaseProduct file. This line is the default of the template. A PhaseTripleProduct file and a tree file get no line.
-- **RULE-084** With the `slicedAdd` line, the board prices each shifted add as one adder of width `w2 - sh`. Without the line, the board prices the adder at the child width. The line does not change the circuit, the printed document, or a proof.
-- **RULE-085** `starter.py price` prints the price without the `slicedAdd` line. For a file with the line, the printed T is 0.02 to 0.06 percent above the board T. Q is the same. Tell the human.
-- **RULE-086** When you add one of the options of Table 11, delete the `def slicedAdd` line from the file. The gate refuses each pair with the id in the table.
+- **RULE-083** `starter.py template` writes `def slicedAdd : Bool := true` at the end of every PhaseProduct file. This line is the default of the template. The template writes no line in a PhaseTripleProduct file or a tree file.
+- **RULE-084** With the `slicedAdd` line, the board prices each shifted add as one adder of width `w2 - sh`. Without the line, the board prices the adder at the child width. The line does not change the circuit, the printed document, or a proof. The board prices the line beside the coherent run, the semiclassical readout, a QFT design, the HRS comparator, `submittedAqftDriver`, and `.catalyticB2`. A PhaseTripleProduct file takes the line with no design option. A tree takes the line with the readout or a QFT design.
+- **RULE-085** `starter.py price` prints the price without the `slicedAdd` line. For a file with the line, the board T is lower than the printed T by 0.005 to 0.243 percent. Q is the same. Measured on the benchmark policies: a PhaseProduct band policy 0.016 to 0.064 percent, a PhaseTripleProduct policy 0.005 percent, a tree 0.053 to 0.243 percent on the PhaseProduct board. Tell the human.
+- **RULE-086** When the file declares one of the options of Table 11, delete the `def slicedAdd` line or delete the option. The gate refuses each pair with the id in the table. The options of RULE-084 are priced with the line.
 - **RULE-087** Declare `slicedAdd` only as `def slicedAdd : Bool := true`, once, in `namespace PolicySubmission`. Another form gives `R:sliced-form`.
-- **RULE-088** Do not declare `slicedAdd` in a PhaseTripleProduct file or in a tree. The ids are `R:sliced-ptp` and `R:sliced-tree`.
+- **RULE-088** You can declare `slicedAdd` in `namespace PTPPolicySubmission` and in `namespace TreePolicySubmission`, in the form of RULE-087. A PhaseTripleProduct file takes no other option with it: not `.catalyticB2` (`R:sliced-ptp`) and not a leaf (`R:sliced-leaf`). A tree takes only the readout or a QFT design with it. The ids are `R:sliced-ptp`, `R:sliced-tree`, and the ids of Table 11.
 - **RULE-089** Do not declare `slicedAdd` twice. The id is `R:sliced-twice`.
 - **RULE-090** Declare the semiclassical readout only as `def submittedDesign : Shor.SubmissionDesign := { readout := .semiclassical }`, or in its `where` form.
 - **RULE-091** Do not declare the semiclassical readout in a PhaseTripleProduct file. The refusal text is `readout qualification only supports PhaseProduct`.
 - **RULE-092** Do not declare `submittedFullRunDesign` in a PhaseTripleProduct file. This includes the default `.reference`.
 - **RULE-093** Do not declare `submittedComparator` in a PhaseTripleProduct file. This includes the default `.scratch`.
-- **RULE-094** Do not declare `submittedAqftDriver`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, `submittedHybridStep3`, or `submittedPhaseLeaf` in a PhaseTripleProduct file. This includes their defaults.
-- **RULE-095** Do not declare `submittedPrimitive := .catalyticB2` in a PhaseTripleProduct file. The full-board primitive is for a PhaseProduct file or a tree.
-- **RULE-096** Declare the semiclassical readout in the same file as every `submittedFullRunDesign`. You can declare two forms with the coherent readout: RULE-097 and RULE-098.
-- **RULE-097** Allowed form 1: With the coherent readout, declare a design that sets only the `exponent` family.
-- **RULE-098** Allowed form 2 needs the coherent readout and the HRS comparator. Set only these fields: `synthesis`, `dataRotations`, `workRotations`, `comparatorRotations`, `step1`, `step2`, and `step5`.
+- **RULE-094** Do not declare `submittedAqftDriver`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, or `submittedHybridStep3` in a PhaseTripleProduct file. This includes their defaults. A PhaseTripleProduct file can declare `submittedPhaseLeaf := .rotations .m`, with `.m` a method of Table 7. A `.uniform` or `.cma` leaf there gives `R:leaf-ptp`. The explicit default `.rotations .rossSelinger` is the same as no declaration.
+- **RULE-095** A PhaseTripleProduct file can declare `submittedPrimitive := .catalyticB2`, and no other primitive. The full-board primitive is also for a PhaseProduct file or a tree.
+- **RULE-096** A `submittedFullRunDesign` is priced beside the semiclassical readout (declare it in the same file) and beside the coherent readout (omit `submittedDesign`, or declare `readout := .coherent`). RULE-097 and RULE-098 give the forms of the coherent readout.
+- **RULE-097** Beside the coherent readout, a design sets the `exponent` family, or sets a synthesis method (RULE-098). With the `exponent` family you can also set the `data`, `work` and `scratch` families (not `scratch` with the HRS comparator), and the `comparator` family with the HRS comparator. Beside the HRS comparator the `data`, `work` and `comparator` families need the `exponent` family in the same design. A design of QFT families alone, with no `exponent` family and no method, is refused.
+- **RULE-098** Beside the coherent readout, set a synthesis method with `synthesis`, `dataRotations`, `workRotations`, `exponentRotations`, `step1`, `step2`, `step4`, and `step5`, and with the HRS comparator also `comparatorRotations`. Beside the coherent readout and the HRS comparator, do not set the `scratch` family, `scratchRotations`, or a catalytic step.
 - **RULE-099** Set in `submittedFullRunDesign` only the fields of Table 8. Any other field gives a refusal.
 - **RULE-100** Write `submittedFullRunDesign` as one structure literal. Do not copy another record with `with`.
 - **RULE-101** Do not name the `exponent` family in the same file as the semiclassical readout.
-- **RULE-102** Do not set `exponentRotations`.
+- **RULE-102** Do not set `exponentRotations` beside the semiclassical readout. Beside the coherent readout it is a site of a synthesis method (RULE-098).
 - **RULE-103** Write a synthesis method as `<family>Rotations := some .m` for `data`, `work`, and `scratch`. Write `synthesis := some .m` for all sites. Write `stepN := some .m` for a step.
 - **RULE-104** With the HRS comparator, `comparator` is a family for `comparatorRotations`. Do not set `scratchRotations` there.
 - **RULE-105** A step takes `some (.catalytic ⟨...⟩)`, `some .m`, or `some .rossSelinger`. The gate refuses `selectiveKick` by name.
@@ -274,14 +274,14 @@ A design option changes the circuit that the harness prices. Declare an option i
 - **RULE-107** Add the allowances of the QFT families and of the catalytic steps. Keep the sum below 5e-3. At δ = 0.01 the synthesis pool is half of δ.
 - **RULE-108** Set the allowance of a catalytic step. The pricer selects the register width `W` from 32 to 64 qubits. It refuses an allowance with no width, or with the cheapest width at 32 or 64.
 - **RULE-109** Advice: run `suggest_phase_allowance.py` to find allowances for catalytic steps and approximate QFT families.
-- **RULE-110** Do not set a catalytic step in the same file as the HRS comparator. The refusal text contains `sets a catalytic phase-product step`.
-- **RULE-111** Do not set a catalytic step and a synthesis method in one design.
+- **RULE-110** Do not set a catalytic `step4` in the same file as the HRS comparator. The refusal text contains `sets a catalytic phase-product step`. A catalytic `step1`, `step2`, or `step5` is priced beside the HRS comparator and the semiclassical readout.
+- **RULE-111** Do not set a catalytic step and a synthesis method in one design beside the coherent readout, or beside a rotations leaf or a `.cma` leaf. Beside the semiclassical readout the two are priced together.
 - **RULE-112** Do not set a catalytic step in the same file as `submittedAqftDriver`. The id is `R:aqft-catalytic-step`.
-- **RULE-113** Do not set a catalytic step in the same file as `submittedPrimitive`. The id is `R:catalytic-step-primitive`.
-- **RULE-114** Do not set a synthesis method on `step4` in the same file as the HRS comparator.
+- **RULE-113** Do not declare a catalytic step in the same file as `submittedPrimitive := .catalyticB2` or the `.uniform` leaf. A catalytic step is a full-run design, and a design with `.catalyticB2` is not published, on either board: the verifier refuses the file before any build (`R:pp-input-full-primitive`, RULE-027). A catalytic step beside any other `submittedPrimitive` is refused by name (`R:catalytic-step-primitive`).
+- **RULE-114** A synthesis method on `step4` in a file with the HRS comparator names the hybrid's own Step 4 products. A catalytic `step4` there is refused (RULE-110).
 - **RULE-115** Do not set a synthesis method in the same file as `submittedAqftDriver`. If the file declares the HRS comparator, this rule does not apply. The id is `R:aqft-synthesis`.
-- **RULE-116** Do not set a QFT family choice on a family that the HRS comparator cuts with `submittedHybridApproxCT`. The id is `R:cmp-approx-stacked`.
-- **RULE-117** Do not set an approximate QFT choice on the `comparator` family. The id is `R:cmp-approx-inside`.
+- **RULE-116** Do not set an approximate QFT choice on a family that the HRS comparator cuts with `submittedHybridApproxCT`. The id is `R:cmp-approx-stacked`. An exact catalytic choice on such a family is priced: the cut governs the members that it cuts, and the choice governs the others.
+- **RULE-117** An approximate QFT choice on the `comparator` family is priced with the catalytic backend beside the route `.inPlaceMultiply`, the default. It is refused beside another route, and with another backend. The id is `R:cmp-approx-inside`.
 - **RULE-118** Do not set the `scratch` role of `submittedAqftDriver` in the same file as the HRS comparator. The id is `R:aqft-hybrid-scratch`.
 - **RULE-119** Do not set a driver role and a design family on the same transform. Do not set a driver role and a hybrid cut on the same slot. The id is `R:aqft-stacked`.
 - **RULE-120** Do not set the `scratch` QFT family in the same file as the HRS comparator. The id is `R:cmp-scratch-family`.
@@ -289,23 +289,23 @@ A design option changes the circuit that the harness prices. Declare an option i
 - **RULE-122** Add `import ForShor.ShorVerification.Framework.ComparatorChoice` when you declare a comparator selector. Do not add it in another file.
 - **RULE-123** Use three selector forms only in the same file as the HRS comparator. They are: `submittedHybridApproxCT` with a cut, `submittedScaledCatalyticRoute` with a route other than `.inPlaceMultiply`, and `submittedHybridStep3 := .flagCarry`.
 - **RULE-124** Write the cut literal of `submittedHybridApproxCT` with the slots of Table 9.
-- **RULE-125** A route `.leafY`, `.extendedHalf`, or `.partialProductKicks` needs a catalytic `comparator` family in `submittedFullRunDesign`. The id is `R:cmp-route-without-catalytic`.
+- **RULE-125** A route `.leafY`, `.extendedHalf`, or `.partialProductKicks` is priced with a catalytic `comparator` family in `submittedFullRunDesign`, and with no `comparator` family. With no family, or with the exact Ross-Selinger choice, the route builds the `a = -M` member alone and the other four members stay as they are. A synthesis method on that `comparator` family is refused.
 - **RULE-126** Declare `submittedAqftDriver` only as one literal that sets `work`, `dataCarry`, or `scratch` to `.exact`, `.classic m`, `.directCT t`, or `.arithmeticCT t`. Here `m` and `t` are whole numbers.
 - **RULE-127** Add `import ForShor.ShorVerification.Framework.AqftDriver` when you declare `submittedAqftDriver`. Do not add it in another file.
 - **RULE-128** Declare `submittedPrimitive` only as `.rossSelinger` (the default) or `.catalyticB2`, in the form `def submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2`.
 - **RULE-129** Do not declare `.adaptiveB3`. The harness prints `R:exclusive` for it.
-- **RULE-130** Do not declare `.catalyticB2` in the same file as `submittedAqftDriver`. The source gate says `aqftExclusive`. The stages that follow the source gate say `R:exclusive`.
+- **RULE-130** Do not declare `submittedPrimitive` beside `submittedAqftDriver`. With `.catalyticB2` the verifier refuses the file before any build (`R:pp-input-full-primitive`: a design with `.catalyticB2` is not published). With any other primitive the source gate says `aqftExclusive`, and the stages that follow the source gate say `R:exclusive`.
 - **RULE-131** Declare `submittedPhaseLeaf` only in a form of Table 10. The refusal text starts with `submittedPhaseLeaf is not accepted as written`.
 - **RULE-132** Add `import ForShor.ShorVerification.Framework.PhaseLeaf` when you declare `submittedPhaseLeaf`.
 - **RULE-133** Name a method for the wide leaves of `.cma` only with `(some k)`. The id is `R:leaf-rest`.
 - **RULE-134** Do not write `(some 0)` in a `.cma` leaf. The id is `R:leaf-max-leaf-bits`.
 - **RULE-135** Declare no leaf other than the default in the same file as `submittedPrimitive := .catalyticB2`. The id is `R:leaf-twice`.
 - **RULE-136** Do not use a multiplier topology, a profile, or a `selectiveKick` step in `submittedFullRunDesign`. This applies when the file declares a rotations leaf or a `.cma` leaf. The id is `R:leaf-design`.
-- **RULE-137** Do not set a `step4` field in `submittedFullRunDesign`. This applies when the file declares the HRS comparator and a rotations leaf or a `.cma` leaf. The id is `R:leaf-design`.
+- **RULE-137** Beside the HRS comparator and a rotations leaf or a `.cma` leaf, set `step4` only to a synthesis method. It names the Step 4 products of the hybrid. A catalytic `step4` is refused (RULE-110).
 - **RULE-138** Do not declare a `.uniform` leaf or a `.cma` leaf in the same file as an approximating `submittedAqftDriver`. The id is `R:leaf-aqft`.
 - **RULE-139** Do not declare a rotations leaf other than the default in the same file as an approximating `submittedAqftDriver`. If the file declares the HRS comparator, this rule does not apply. The id is `R:leaf-aqft`.
-- **RULE-140** Do not set an explicit `stepN := some .rossSelinger` in the same file as `.catalyticB2` or the `.uniform` leaf. The id is `R:primitive-default-step`.
-- **RULE-141** Do not declare a full-run design with a leaf on the coherent readout. This rule does not apply to the forms of RULE-097 and RULE-098. The id is `R:semiclassical`.
+- **RULE-140** Do not set an explicit `stepN := some .rossSelinger` in the same file as `.catalyticB2` or the `.uniform` leaf. The id is `R:primitive-default-step`. A synthesis method (`synthesis`, a family's rotations, or a step's method) is a design, and a design beside `.catalyticB2` or the `.uniform` leaf is refused before any build (`R:pp-input-full-primitive`).
+- **RULE-141** A full-run design and a leaf are priced together on the coherent readout and on the semiclassical readout, in the forms that the readout offers. On the coherent readout these are the forms of RULE-097 and RULE-098. The id `R:semiclassical` is for a readout that the check does not read. Omit `submittedDesign` for the coherent readout, or declare `readout := .semiclassical` as the template does.
 - **RULE-142** Keep the ceiling of a `.cma` leaf below 5e-3. The id is `R:cma-budget`.
 - **RULE-143** The pricer selects the register width `W` of a `.cma` leaf from 4 to 64. It refuses a cheapest width at the upper end of the range with `R:cma-grid-edge`. Change the ceiling.
 - **RULE-144** The harness can refuse a leaf for other reasons. Look up the id in Table 15.
@@ -323,7 +323,7 @@ A design option changes the circuit that the harness prices. Declare an option i
 | `submittedFullRunDesign` | `Shor.FullRunDesign` | `.reference` | One structure literal (Table 8) | `PolicySubmission`, `TreePolicySubmission` | `PolicySubmission`, `TreePolicySubmission` |
 | `submittedComparator` | `Shor.ComparatorChoice` | `.scratch` | `.hrsPPHybrid` | `PolicySubmission`, `TreePolicySubmission` | `PolicySubmission`, `TreePolicySubmission` |
 | `submittedHybridApproxCT` | `Shor.HybridApproxCT` | `{}` | A cut literal of Table 9, with the HRS comparator | `PolicySubmission`, `TreePolicySubmission` | `PolicySubmission`, `TreePolicySubmission` |
-| `submittedScaledCatalyticRoute` | `Shor.ScaledCatalyticRoute` | `.inPlaceMultiply` | `.leafY`, `.extendedHalf`, or `.partialProductKicks`. Needs the HRS comparator and a catalytic `comparator` family. | `PolicySubmission`, `TreePolicySubmission` | `PolicySubmission`, `TreePolicySubmission` |
+| `submittedScaledCatalyticRoute` | `Shor.ScaledCatalyticRoute` | `.inPlaceMultiply` | `.leafY`, `.extendedHalf`, or `.partialProductKicks`. Needs the HRS comparator. RULE-125 says what the route builds with and without a catalytic `comparator` family. | `PolicySubmission`, `TreePolicySubmission` | `PolicySubmission`, `TreePolicySubmission` |
 | `submittedHybridStep3` | `Shor.HybridStep3` | `.borrowedHelper` | `.flagCarry`, with the HRS comparator | `PolicySubmission`, `TreePolicySubmission` | `PolicySubmission`, `TreePolicySubmission` |
 | `submittedAqftDriver` | `Shor.AqftDriver` | `{ }` | One literal of the roles `work`, `dataCarry`, `scratch` | `PolicySubmission`, `TreePolicySubmission` | `PolicySubmission`, `TreePolicySubmission` |
 | `submittedPhaseLeaf` | `Shor.PhaseLeaf` | `.rotations .rossSelinger` | A form of Table 10 | `PolicySubmission`, `TreePolicySubmission` | `PolicySubmission`, `TreePolicySubmission` |
@@ -343,11 +343,12 @@ A design option changes the circuit that the harness prices. Declare an option i
 | Field | Value | Condition |
 |---|---|---|
 | `data`, `work`, `scratch` | A QFT family choice, as in `SUBMISSION_FORMAT.md` | The semiclassical readout. Not `scratch` with the HRS comparator. |
-| `exponent` | A QFT family choice | The coherent readout only, and no other field. |
+| `exponent` | A QFT family choice | The coherent readout only (RULE-097). |
 | `comparator` | An exact catalytic choice for a QFT family | The HRS comparator only. |
-| `dataRotations`, `workRotations`, `scratchRotations` | `some .m` | The semiclassical readout. Not `scratchRotations` with the HRS comparator. |
+| `dataRotations`, `workRotations`, `scratchRotations` | `some .m` | The semiclassical readout, or the coherent readout (RULE-098). Not `scratchRotations` with the HRS comparator. |
+| `exponentRotations` | `some .m` | The coherent readout only (RULE-098). |
 | `comparatorRotations` | `some .m` | The HRS comparator only. |
-| `synthesis` | `some .m`, for all sites | The semiclassical readout. |
+| `synthesis` | `some .m`, for all sites | The semiclassical readout, or the coherent readout. |
 | `step1`, `step2`, `step4`, `step5` | `some (.catalytic ⟨...⟩)`, `some .m`, or `some .rossSelinger` | No catalytic step with the HRS comparator. No `step4` method with the HRS comparator. |
 
 **Table 9. Cut slots of `submittedHybridApproxCT`**
@@ -370,10 +371,10 @@ A design option changes the circuit that the harness prices. Declare an option i
 
 | Option in the same file | Id |
 |---|---|
-| The HRS comparator | `R:sliced-hybrid` |
-| `submittedAqftDriver` | `R:sliced-aqft` |
-| `submittedPrimitive`, in any form | `R:sliced-primitive` |
-| `.catalyticB2` | `R:sliced-full-primitive` |
+| The HRS comparator, in a tree | `R:sliced-hybrid` |
+| `submittedAqftDriver`, in a tree | `R:sliced-aqft` |
+| `submittedPrimitive` other than `.catalyticB2` | `R:sliced-primitive` |
+| `.catalyticB2`, in a tree | `R:sliced-full-primitive` |
 | A synthesis method | `R:sliced-synthesis` |
 | A catalytic step | `R:sliced-phase-step` |
 | A leaf other than the default | `R:sliced-leaf` |
@@ -435,15 +436,17 @@ The boards price at fixed conventions. Do not state a number that contradicts th
 | Any Q, with fallback or mixed fallback | Do not count the measured ancilla of the method in a Q that you call proved. |
 | A PhaseProduct policy that passed the policy check | `Policy Lean-verified at exact widths` |
 | A PhaseTripleProduct policy that passed the harness | `Policy Lean-verified at exact widths (PhaseTripleProduct harness, ForShor's Shor.PTP)` |
+| A PhaseTripleProduct policy that passed the harness and has a leaf, `.catalyticB2`, or a sliced adder | `Policy Lean-verified at exact widths (PhaseTripleProduct harness, ForShor's Shor.PTP)` Then say that the row's Q is the PhaseTripleProduct board's Q plus any extra qubits the option adds (none for the sliced adder), a priced count, and that the option's T is counted in Python (Qualtran), not proved in Lean. |
 | A full run that passed the ForShor check | `ForShor policy-verified` |
 | A QFT design | `ForShor attests the declared design; its approximate or catalysed QFTs are priced, not proved in Lean.` |
 | A catalytic step | `ForShor attests the declared design; the catalytic steps' T, widths and error bounds are priced, not proved in Lean.` |
 | A synthesis method | `An expected T, priced, not proved in Lean.` |
 | Mixed fallback, in addition | `It assumes a fresh, independent random draw at every rotation on every shot.` |
-| A tree that passed `./forshor check` and has none of the parts of the next two rows | `Tree Lean-verified: the lowered circuit is the signed phase product at every width. Its PhaseProduct-board live-qubit peak at n = 2048 is proved, and so is the live-qubit peak of the plain balanced order-finding circuit through the tree.` |
-| A tree that passed `./forshor check` and has a readout, a QFT design, catalytic steps, the HRS comparator, `submittedAqftDriver`, or a synthesis method | `Tree Lean-verified: the lowered circuit is the signed phase product at every width. Its PhaseProduct-board live-qubit peak at n = 2048 is proved.` Then say that the harness evaluates the full-board Q and does not prove it. |
+| A tree that passed `./forshor check`, has no sliced adder, and has none of the parts of the next two rows | `Tree Lean-verified: the lowered circuit is the signed phase product at every width. Its PhaseProduct-board live-qubit peak at n = 2048 is proved, and so is the live-qubit peak of the plain balanced order-finding circuit through the tree.` |
+| A tree that passed `./forshor check`, has no sliced adder, and has a readout, a QFT design, catalytic steps, the HRS comparator, `submittedAqftDriver`, or a synthesis method | `Tree Lean-verified: the lowered circuit is the signed phase product at every width. Its PhaseProduct-board live-qubit peak at n = 2048 is proved.` Then say that the harness evaluates the full-board Q and does not prove it. |
 | A tree that passed `./forshor check` and has a leaf other than the default of Table 10 | Say that the harness evaluates the full-board Q and does not prove it. For the PhaseProduct-board peak, follow RULE-165. |
 | A tree with `.catalyticB2` or a `.uniform` leaf | Do not say that Lean proves any Q of the tree. Use the words of the row Any Q. |
+| A tree policy with a sliced adder | Say that the tree's Q is a priced count (the PhaseProduct board's priced Q), not proved in Lean, and not a kernel-checked number; the tree's T is counted in Python (Qualtran). |
 
 ## H. Messages and what to do
 
@@ -529,7 +532,7 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:b2-preparation-unpriced` | The tool that prepares the catalyst of `.catalyticB2` is not on the checker. | Change nothing. Report the message to the maintainers. |
 | `R:budget` | An allowance is outside the rotation pool of δ = 0.01. | Lower the allowances. Keep their sum below 5e-3. |
 | `R:catalyst` | The catalyst register of a catalytic family has a size that the pricer does not accept. | Change the allowance of that family. |
-| `R:catalytic-step-primitive` | A catalytic step and `submittedPrimitive` are in one file. | Remove one of them. |
+| `R:catalytic-step-primitive` | A catalytic step and `submittedPrimitive` are in one file (RULE-113). | Remove one of them. |
 | `R:cma-allowance` | The ceiling of a `.cma` leaf admits no register width. | Change the ceiling. |
 | `R:cma-budget` | The ceiling of a `.cma` leaf is outside the range from 0 to the pool. | Use a ceiling below 5e-3. |
 | `R:cma-catalyst` | The catalyst of the chosen width of a `.cma` leaf is not valid. | Change the ceiling. |
@@ -540,19 +543,19 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:cma-ledger` | The error ledger of a `.cma` leaf does not close. | Change the ceiling. If the message comes again, report it to the maintainers. |
 | `R:cma-no-catalytic-shape` | `maxLeafBits` leaves no catalytic leaf shape. | Use a larger `maxLeafBits`. |
 | `R:cma-rest` | The method for the wide leaves is not a method of Table 7, or it has no `maxLeafBits`. | Use a method of Table 7 with `(some k)`. |
-| `R:cmp-approx-inside` | An approximate QFT choice is on the `comparator` family. | Use an exact catalytic choice. |
+| `R:cmp-approx-inside` | An approximate QFT choice is on the `comparator` family, beside a route other than `.inPlaceMultiply` or with a backend other than catalytic. | Use an exact catalytic choice, or an approximate catalytic choice beside `.inPlaceMultiply`. |
 | `R:cmp-approx-stacked` | A QFT choice and a hybrid cut are on the same family. | Remove the QFT choice or the cut. |
 | `R:cmp-catalytic-step` | A catalytic step is in a file with the HRS comparator. | Remove the step. |
 | `R:cmp-multiplier` | The HRS comparator is in a file with a multiplier profile. | Remove the profile. |
-| `R:cmp-route-without-catalytic` | A route other than `.inPlaceMultiply` has no catalytic `comparator` family. | Set a catalytic `comparator` family, or use `.inPlaceMultiply`. |
+| `R:cmp-route-without-catalytic` | A route other than `.inPlaceMultiply` is declared with a `comparator` design that the harness cannot price beside it. | Set an exact catalytic `comparator` family or no `comparator` family, or use `.inPlaceMultiply`. |
 | `R:cmp-scaled-route` | The harness does not accept the route of the `a = -M` member. | Use `.inPlaceMultiply`, `.leafY`, `.extendedHalf`, or `.partialProductKicks`. |
 | `R:cmp-scratch-family` | The `scratch` QFT family is in a file with the HRS comparator. | Remove the `scratch` family. |
 | `R:cmp-selective-kick` | The harness does not price `selectiveKick`. | Remove `selectiveKick`. |
-| `R:cmp-step4-method` | A synthesis method is on `step4` in a file with the HRS comparator. | Remove the method. Use `step1`, `step2`, or `step5`. |
+| `R:cmp-step4-method` | A catalytic step is on `step4` in a file with the HRS comparator. | Remove the step. Use a method on `step4`, or a step on `step1`, `step2`, or `step5`. |
 | `R:delta` | The δ of the request is not a δ of the boards. | A file cannot set δ. Report the message to the maintainers. |
 | `R:design-delta` | The harness prices a design at δ = 0.01 only. | A file cannot set δ. Report the message to the maintainers. |
 | `R:epoch` | The comparator rule is for another engine model. | Change nothing. Report the message to the maintainers. |
-| `R:exclusive` | Two options exclude each other. These are `.adaptiveB3`, or a driver with `submittedPrimitive`. | Remove one option. Do not declare `.adaptiveB3`. |
+| `R:exclusive` | Two options exclude each other. These are `.adaptiveB3`, or a driver with a `submittedPrimitive` (RULE-130). | Remove one option. Do not declare `.adaptiveB3`. |
 | `R:exponent-measured` | A design names an `exponent` choice that the semiclassical readout does not accept. | Remove the `exponent` family. |
 | `R:fallback-catalytic` | A synthesis method is on a catalytic family. | Remove the method from that family. |
 | `R:fallback-catalytic-step` | A synthesis method and a catalytic step are in one design. | Remove one of them. |
@@ -589,17 +592,34 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:leaf-default` | A Ross-Selinger rotations leaf is the default. The harness does not price it as a leaf. | Leave out the declaration. |
 | `R:leaf-delta` | The harness prices a leaf at δ = 0.01 only. | A file cannot set δ. Report the message to the maintainers. |
 | `R:leaf-design` | A rotations leaf or a `.cma` leaf is in a file with a design part that the leaf refuses. See RULE-136 and RULE-137. | Remove that part of the design. |
-| `R:leaf-full-pending` | The full board does not price this leaf form yet. | Remove the leaf. Report the message to the maintainers. |
+| `R:leaf-exponent-method` | A leaf and a synthesis method on the `exponent` family are in one file. | Remove the method from `exponent`, or remove the leaf. |
+| `R:leaf-full-pending` | The full board prices no leaf of this form. | Remove the leaf. |
 | `R:leaf-malformed` | A leaf record has a wrong format. | Change nothing. Report the message to the maintainers. |
 | `R:leaf-max-leaf-bits` | `maxLeafBits` of a `.cma` leaf is 0. | Write `(some k)` with `k` of 1 or more. |
 | `R:leaf-no-site` | Other options set every site that the leaf prices. | Remove an option that sets those sites, or remove the leaf. |
-| `R:leaf-ptp` | A PhaseProduct leaf is in a PhaseTripleProduct file. | Remove the leaf. |
+| `R:leaf-ptp` | A `.uniform` or `.cma` leaf is in a PhaseTripleProduct file. Only a `rotations` leaf is offered there. | Declare a rotations leaf, or remove the leaf. |
 | `R:leaf-rest` | A file sets a method for the wide leaves and has no `(some k)`. | Write `(some k)` before the method. |
 | `R:leaf-route` | The harness cross-check of its own record failed. The leaf price has no measured run to start from. | Change nothing. Report the message to the maintainers. |
 | `R:leaf-scope` | The harness cross-check of its own record failed. The harness does not know a synthesis scope. | Change nothing. Report the message to the maintainers. |
 | `R:leaf-twice` | `.catalyticB2` and another leaf are in one file. `.catalyticB2` is the uniform leaf. | Declare one of them. |
 | `R:leaf-uniform` | The leaf pricer got a `.uniform` leaf. The primitive pricer prices that leaf. | Change nothing. Report the message to the maintainers. |
 | `R:ledger` | The error ledger of a design is above the pool. | Lower the allowances. If the detail says S1, report it. |
+| `R:negation-aqft` | `negation := .scratch` and `submittedAqftDriver` are in one file. | Write `negation := .oneQubit`, or delete the driver. |
+| `R:negation-design` | `negation := .scratch` and a QFT design are in one file. | Write `negation := .oneQubit`, or delete the design. |
+| `R:negation-epoch` | The scratch negation is not priced by this engine model. | Change nothing. Report the message to the maintainers. |
+| `R:negation-form` | The scratch negation declaration is not in the form the harness prices. | Change nothing. Report the message to the maintainers. |
+| `R:negation-full` | `negation := .scratch` is priced on the PhaseProduct and PhaseTripleProduct boards. The full order-finding board is not priced under it. | Write `negation := .oneQubit`. |
+| `R:negation-full-primitive` | `negation := .scratch` and `.catalyticB2` are in one file. | Write `negation := .oneQubit`, or delete `.catalyticB2`. |
+| `R:negation-hybrid` | `negation := .scratch` and the HRS comparator are in one file. | Write `negation := .oneQubit`. |
+| `R:negation-leaf` | `negation := .scratch` and a leaf other than the default are in one file. | Write `negation := .oneQubit`, or remove the leaf. |
+| `R:negation-lean-peak` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
+| `R:negation-panels` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
+| `R:negation-primitive` | `negation := .scratch` and a `submittedPrimitive` declaration are in one file. | Write `negation := .oneQubit`, or delete the declaration. |
+| `R:negation-readout` | `negation := .scratch` and the semiclassical readout are in one file. | Write `negation := .oneQubit`, or use the coherent readout. |
+| `R:negation-sliced` | `negation := .scratch` and `slicedAdd` are in one file. | Write `negation := .oneQubit`, or delete the `slicedAdd` line. |
+| `R:negation-source` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
+| `R:negation-synthesis` | `negation := .scratch` and a synthesis method are in one file. | Write `negation := .oneQubit`, or remove the synthesis method. |
+| `R:negation-unpriced` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:pp-input-board` | `phaseProductEntry` names an entry with no PhaseProduct row: a PhaseTripleProduct entry, or an order-finding entry. | Name the PhaseProduct entry itself. |
 | `R:pp-input-form` | `phaseProductEntry` is not in the form `def phaseProductEntry : String := "<id>"` with a 40-hex lower-case id. | Write that form. |
 | `R:pp-input-full-primitive` | `.catalyticB2` or the `.uniform` leaf is in a file with an order-finding design. A design with `.catalyticB2` is not published, on either board. | Remove one of them. The full-board primitive is published with its PhaseProduct row. |
@@ -613,33 +633,36 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:pp-input-unknown` | No published submission has the named id. | Submit the PhaseProduct policy first, or correct the id. |
 | `R:pp-input-unused` | A file declares `phaseProductEntry` and no order-finding design. | Delete the line, or add the design. |
 | `R:primitive-default-step` | An explicit `stepN := some .rossSelinger` is in a file with `.catalyticB2` or the `.uniform` leaf. | Remove the line. |
-| `R:primitive-expected` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
-| `R:primitive-global-synthesis` | `synthesis := some .m` is in a file with `.catalyticB2`. | Remove it. Name the families and steps instead. |
+| `R:primitive-expected` | Beside `.catalyticB2` or the `.uniform` leaf on the HRS comparator, a synthesis method is on a scope the comparator's price does not take (`exponentRotations`), or the harness cross-check of its own record failed. | Remove `.catalyticB2` or the `.uniform` leaf (a design beside them is refused, `R:pp-input-full-primitive`). If the file has neither, change nothing and report the message to the maintainers. |
+| `R:primitive-global-synthesis` | The harness cross-check of `synthesis := some .m` beside `.catalyticB2` failed. | Change nothing. Report the message to the maintainers. |
 | `R:primitive-selector` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:primitive-sites` | `.catalyticB2` is on a run with no phase-product site. | Change nothing. Report the message to the maintainers. |
+| `R:primitive-synthesis` | A synthesis method is in a file with `.catalyticB2` or the `.uniform` leaf (RULE-140). | Remove the synthesis method, or remove `.catalyticB2`. |
+| `R:ptp-primitive-route` | The harness cross-check of its own record failed. A PhaseTripleProduct `.catalyticB2` record is not the one the pricer takes. | Change nothing. Report the message to the maintainers. |
+| `R:ptp-q-convention` | The harness cross-check of its own record failed. The extra qubits of a PhaseTripleProduct `.catalyticB2` are not the resident slots. | Change nothing. Report the message to the maintainers. |
 | `R:qft-design` | A QFT design is not valid. | Read the detail. Write each family as in `SUBMISSION_FORMAT.md`. |
 | `R:qubits` | The harness cross-check of its own record failed. The qubit count of a design does not close. | Change nothing. Report the message to the maintainers. |
 | `R:reference` | The harness cross-check of its own record failed. The coherent parts are not the parts of the reference run. | Change nothing. Report the message to the maintainers. |
-| `R:semiclassical` | A full-run design is in a file with the coherent readout and a leaf, or with a design that this readout does not accept. | Declare the semiclassical readout, or remove the design. |
-| `R:sliced-aqft` | `slicedAdd` and `submittedAqftDriver` are in one file. | Delete the `slicedAdd` line. |
+| `R:semiclassical` | A full-run design is in a file with a readout that the check does not read, or with a design that this readout does not accept. | Declare the readout as the template does, or remove the design. |
+| `R:sliced-aqft` | `slicedAdd` and `submittedAqftDriver` are in one tree file. | Delete the `slicedAdd` line, or the driver. |
 | `R:sliced-form` | `slicedAdd` is not in the form `def slicedAdd : Bool := true`. | Write that form. |
-| `R:sliced-full-primitive` | `slicedAdd` and `.catalyticB2` are in one file. | Delete the `slicedAdd` line. |
-| `R:sliced-hybrid` | `slicedAdd` and the HRS comparator are in one file. | Delete the `slicedAdd` line. |
+| `R:sliced-full-primitive` | `slicedAdd` and `.catalyticB2` are in one tree file, or `slicedAdd` and another full-board primitive are in one file. | Delete the `slicedAdd` line. |
+| `R:sliced-hybrid` | `slicedAdd` and the HRS comparator are in one tree file. | Delete the `slicedAdd` line, or the comparator. |
 | `R:sliced-leaf` | `slicedAdd` and a leaf other than the default are in one file. | Delete the `slicedAdd` line. |
 | `R:sliced-lean-peak` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:sliced-panels` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:sliced-phase-step` | `slicedAdd` and a catalytic step are in one file. | Delete the `slicedAdd` line. |
-| `R:sliced-primitive` | `slicedAdd` and a `submittedPrimitive` declaration are in one file. | Delete the `slicedAdd` line. |
-| `R:sliced-ptp` | `slicedAdd` is in a PhaseTripleProduct file. | Delete the `slicedAdd` line. |
+| `R:sliced-primitive` | `slicedAdd` and a `submittedPrimitive` declaration other than `.catalyticB2` are in one file. | Delete the `slicedAdd` line, or use `.catalyticB2`. |
+| `R:sliced-ptp` | `slicedAdd` and `.catalyticB2` are in one PhaseTripleProduct file. | Delete the `slicedAdd` line, or delete `.catalyticB2`. |
 | `R:sliced-reference` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:sliced-source` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:sliced-synthesis` | `slicedAdd` and a synthesis method are in one file. | Delete the `slicedAdd` line. |
-| `R:sliced-tree` | `slicedAdd` is in a tree. | Delete the `slicedAdd` line. |
+| `R:sliced-tree` | `slicedAdd` is in a tree file in a form that the harness does not price. | Delete the `slicedAdd` line. |
 | `R:sliced-twice` | A file declares `slicedAdd` twice. | Declare it once. |
 | `R:sliced-unpriced` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:synthesis-malformed` | `synthesis` or a step backend is not in an accepted form. | Write `synthesis := some .m`, or a step as in Table 8. |
 | `R:synthesis-table` | The pinned table of a synthesis method has no entry for the precision. | Use another method. Or report the message to the maintainers. |
-| `R:tree-lowerer-proofs` | A selector of a tree waits for proofs that the harness does not have yet. | Remove that selector from the tree. |
+| `R:tree-lowerer-proofs` | A tree does not take this selector. | Remove that selector from the tree. |
 
 ## I. Quota and base freshness
 
@@ -673,7 +696,7 @@ These rules protect the live challenge and the human. Each rule applies for the 
 - **RULE-215** Do not submit bare tables. A submission is a full policy with thresholds.
 - **RULE-216** Say that Lean proves a result only after a Lean check of that exact file passes.
 - **RULE-217** Do not present the local number of a local-only option as a board number.
-- **RULE-218** Do not report the T of a synthesis method as a worst case. It is an expected T. The T of `.catalyticB2` and of the `.uniform` leaf is a fixed worst-case T.
+- **RULE-218** Do not report the T of a synthesis method as a worst case. It is an expected T. The T of `.catalyticB2` or of the `.uniform` leaf is a fixed worst-case T.
 - **RULE-219** Do not claim a rank. The boards give the rank after publication.
 
 ## K. Local commands
@@ -741,7 +764,7 @@ Do the steps in order.
 11. If the file declares an option of Table 11, check that it has no `def slicedAdd` line (RULE-086).
 12. Check that each band has `k` from 2 to 8 (RULE-034). Check that the thresholds strictly decrease (RULE-037).
 13. Check that the ladder shrinks at every arrow (RULE-038).
-14. Check that a band policy has no `widthRule := .scan` (RULE-030) and no `negation := .scratch` (RULE-032). In a tree, check that the line `widthRule := .exact` is in the file (RULE-031).
+14. Check that a band policy has no `widthRule := .scan` (RULE-030). If a file names `negation := .scratch`, check that the file declares no other option (RULE-032). In a tree, check that the line `widthRule := .exact` is in the file (RULE-031).
 15. Check that the policy is not a repeat of a submission that the account made before (RULE-018).
 16. Check the order-finding rule (RULE-027).
 17. Check that every price uses δ = 0.01 and no flat 11 T per rotation (RULE-161).

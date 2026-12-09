@@ -619,8 +619,10 @@ class AdmittedDesign(unittest.TestCase):
                 text = source(MEASURED, f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {value}', imports=FULL_IMPORT)
                 validate(text)
                 self.assertIs(policy_source.declared_full_run(text), True)
-                self.assertIn(self.FULL_REFUSAL, self.reason(
-                    source(f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {value}', imports=FULL_IMPORT)))
+                # freeing G1/G2: without the readout declaration the same design is the coherent run's own, admitted
+                alone = source(f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {value}', imports=FULL_IMPORT)
+                validate(alone)
+                self.assertIs(policy_source.declared_coherent_design(alone), True)
 
     def test_a_catalytic_phase_product_step_is_admitted_and_every_other_step_route_refused(self):
         # Production change that would fail this: keeping the gate closed to the catalytic step the verifier serializes,
@@ -642,16 +644,23 @@ class AdmittedDesign(unittest.TestCase):
                 self.assertIn(self.FULL_REFUSAL, reason)
                 self.assertIn('names a phase-product step backend', reason)
 
-    def test_without_the_readout_declaration_it_is_refused_and_named_as_the_design_it_is(self):
-        # Production change that would fail this: admitting a design alone, or reading only the
-        # declaration's first line and telling a multi-line design that it "selects the default full run".
+    def test_without_the_readout_declaration_it_is_the_coherent_runs_design(self):
+        # Freeing G1: a design without a semiclassical readout declaration (nothing, an explicit design, or the coherent readout)
+        # is the coherent run's design on the PhaseProduct board. Production change that would fail this: refusing it again, or
+        # admitting it on the PhaseTripleProduct board, which has no full order-finding run.
+        import policy_source
+        # freeing:integration -- the designs Lean offers beside the coherent readout (`coherentOffered`) name the exponent family (or a
+        # synthesis method); QFT families alone (`DESIGN_BODY`) are not offered on the reference run either, and keep the old refusal.
+        offered = ('def submittedFullRunDesign : Shor.FullRunDesign :=\n  { data := some ⟨.rossSelinger, .approximate ⟨25, 5, by decide, '
+                   'by decide, by decide⟩⟩, exponent := some ⟨.rossSelinger, .approximate ⟨25, 5, by decide, by decide, by decide⟩⟩ }')
         for readout in ('', DESIGN, MEASURED.replace('.semiclassical', '.coherent ')):
             with self.subTest(readout=readout):
-                reason = self.reason(source(*([readout] if readout else []), DESIGN_BODY, imports=FULL_IMPORT))
-                self.assertIn(self.FULL_REFUSAL, reason)
-                self.assertIn('selects the non-default full-run design `{ data := some', reason)
-                self.assertNotIn('selects the default full run', reason)
-                self.assertIn('semiclassical readout', reason)
+                text = source(*([readout] if readout else []), offered, imports=FULL_IMPORT)
+                validate(text)
+                self.assertIs(policy_source.declared_coherent_design(text), True)
+                self.assertIn(self.FULL_REFUSAL, self.reason(source(*([readout] if readout else []), DESIGN_BODY, imports=FULL_IMPORT)))
+        reason = self.reason(source(offered, namespace='PTPPolicySubmission', imports=FULL_IMPORT))
+        self.assertIn(self.FULL_REFUSAL, reason)
 
     def test_a_value_outside_the_reference_qft_axis_is_refused_by_name(self):
         # Production change that would fail this: admitting a topology, a profile, a rotation or phase-step backend,
@@ -1001,12 +1010,25 @@ class ComparatorSelector(unittest.TestCase):
         plain = 'import ForShor.ShorVerification.Framework.Policy\nimport ForShor.ShorVerification.Framework.FullRunDesign\n'
         step = 'step2 := some (.catalytic ⟨1, 3, by decide, by decide, by decide⟩)'
         design = 'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {{ {} }}'
-        reason = self.refusal(self.src(measured + self.HYBRID + '\n' + design.format(step), head=head))
+        # freeing:A1 begin
+        # A catalytic Step 1, 2 or 5 beside the shipped hybrid is admitted beside the measured readout (the reference macro,
+        # `export_v2.steps_compose.project_hybrid`); a Step 4 names the scratch comparator's product and stays refused, and so
+        # does any step beside the hybrid on the coherent reference run.
+        self.ps.validate(self.src(measured + self.HYBRID + '\n' + design.format(step), head=head))
+        reason = self.refusal(self.src(measured + self.HYBRID + '\n' + design.format(step.replace('step2', 'step4')), head=head))
+        self.assertIn('sets a catalytic phase-product step (`step4`) beside `' + self.HYBRID + '`', reason)
+        reason = self.refusal(self.src(self.HYBRID + '\n' + design.format(step), head=head))
         self.assertIn('sets a catalytic phase-product step (`step2`) beside `' + self.HYBRID + '`', reason)
+        # freeing:A1 end
+        # freeing:E1 begin
+        # beside a rotation-fallback backend the step is one expected price on the step's deterministic base (measured
+        # readout); the coherent reference run keeps the refusal of the pair.
         for rotation in ('dataRotations := some .fallback', 'scratchRotations := some Shor.RotationBackend.fallback'):
             with self.subTest(rotation=rotation):
-                reason = self.refusal(self.src(measured + design.format(f'{step}, {rotation}'), head=plain))
+                self.ps.validate(self.src(measured + design.format(f'{step}, {rotation}'), head=plain))
+                reason = self.refusal(self.src(design.format(f'{step}, {rotation}'), head=plain))
                 self.assertIn('together with a synthesis method', reason)
+        # freeing:E1 end
         self.assertTrue(self.ps.declared_full_run(self.src(
             measured + design.format(step), head=plain)))
         self.assertTrue(self.ps.declared_full_run(self.src(

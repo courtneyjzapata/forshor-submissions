@@ -85,9 +85,11 @@ def test_catalytic_b2_beside_a_catalytic_step_is_refused_by_name_on_the_compiled
     intake_v2.check_full_board_primitive_beside({**_measured(), **_step("step2")})
 
 
-def test_the_verifier_route_refuses_the_pair_before_anything_is_bound(tmp_path, monkeypatch):
-    """The compiled document ForShor would print for a file that declares both, refused at verification by name; the
-    same file and document without the primitive pass the same route (the pair, nothing else, is the refusal)."""
+def test_the_verifier_route_admits_the_pair_on_the_reference_run_and_refuses_the_rest(tmp_path, monkeypatch):
+    """freeing:C3. The compiled document ForShor prints for a file that declares catalyticB2 beside a catalytic step passes the
+    verifier route now (the step wins its sites, B2 owns the rest: `steps_compose.project_primitive`); the same file without the
+    primitive passes as before. Still refused by name through the same route: the pair beside the HRS-PP-hybrid and beside any
+    primitive but catalyticB2. Fails if `policy_from_lean` goes back to the unmodified `check_full_board_primitive_beside`."""
     head = ("import ForShor.ShorVerification.Framework.Policy\nimport ForShor.ShorVerification.Framework.PrimitiveSynthesis\n"
             "import ForShor.ShorVerification.Framework.FullRunDesign\nnamespace PolicySubmission\n")
     design = f"def submittedFullRunDesign : Shor.FullRunDesign := {{ step2 := some (.catalytic {CEILING}) }}\n"
@@ -98,12 +100,13 @@ def test_the_verifier_route_refuses_the_pair_before_anything_is_bound(tmp_path, 
         doc = {**compiled, "submitted_primitive": dict(B2)} if primitive else compiled
         monkeypatch.setattr(intake_v2, "forshor_build", lambda *a, **k: json_copy(doc))
         text = source if primitive else source.replace(B2_LINE, "")
-        if primitive:
-            with pytest.raises(intake_v2.Refused) as caught:
-                intake_v2.policy_from_lean(engine.load(), text, tmp_path, tmp_path / "w", qualify_readout=True)
-            assert caught.value.reason == intake_v2.PRIMITIVE_CATALYTIC_STEP_REFUSAL
-        else:
-            intake_v2.policy_from_lean(engine.load(), text, tmp_path, tmp_path / "w", qualify_readout=True)
+        intake_v2.policy_from_lean(engine.load(), text, tmp_path, tmp_path / "w", qualify_readout=True)
+    # negative controls: the old refusal, by name, beside the hybrid and beside another primitive
+    for extra in ({"submitted_comparator": intake_v2.COMPARATOR_LABEL},
+                  {"submitted_primitive": {"schema": "forshor.primitive-selection/v1", "scope": "pp", "backend": "adaptive-b3"}}):
+        with pytest.raises(intake_v2.Refused) as caught:
+            intake_v2.check_full_board_primitive_beside_composed({**_measured(), "submitted_primitive": dict(B2), **extra, **_step("step2")})
+        assert caught.value.reason.startswith("R:")
 
 
 def json_copy(value):

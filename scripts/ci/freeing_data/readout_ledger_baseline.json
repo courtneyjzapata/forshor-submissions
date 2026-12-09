@@ -1,0 +1,70 @@
+{
+ "facts": {
+  "currentPin": "b5f9485a850a89c046c5c73a21929c4d4a000a2b",
+  "currentRule": "ac8417a2e9bdb22fe477d83ef05714c27252cfee575735afef4e101168998af2",
+  "ledgerSha256": "ddbfe2e75a003a9065ae2e8ca8904366a51a7fde6537c3e6cf2de323763318fa",
+  "ledgerSize": 51,
+  "recordedPairs": [
+   [
+    "3a2b878c7e6194e182e10ad9bc06dec90e027a06",
+    "892db5df3fba435e93509499862f804dc95d65faaa21aace116775f735f70903"
+   ],
+   [
+    "3ed5646037137fe27be2c25c07d350c784424fb1",
+    "f3092cf75699273d750a4f930787a158a1d097ccf38db754f7e6f048c399b604"
+   ],
+   [
+    "624ea86ce73cf508fa0906be05190beb9d5f8570",
+    "85b9e94cc62b15e6c1e135d0556bff4844347ab5998529d6469c4d323abd734f"
+   ],
+   [
+    "99f671f8f1d08b25c78e2b51b736c3524e3f9998",
+    "bce6ca07cc9388898f047ec62a42df3ab3abcb5862a74548274a97908d119994"
+   ],
+   [
+    "ca934108f733b51cd5c5098cb131074c346cf6ca",
+    "ea5949aadea3fde89a0904f412396a14f1192ebc3d3da1e145588a590564ec38"
+   ]
+  ],
+  "recordedSnapshot": "8744e775d96572acd615bb4810595a9fa4e10446"
+ },
+ "probe": {
+  "inLedger": 51,
+  "measuredEvidenceObjects": 58,
+  "missing": [
+   "29662f5325a21a90d3a7cb468fb6d5b903f4dbde",
+   "4e47de24e90bdf4d14b9e101e35f7a10c3ed5236",
+   "76657005369e55bec0ff534e93b4963c6060d221",
+   "8dd15ffee5db7e3ff2bf27ea13caf65d0a14e154",
+   "b003e2b007375320c435c1b1f9b7d726b8f66baf",
+   "bcea0edb57ae79a78dbdb5715641fe84a6bf6c07",
+   "e9e5a0e0a203baefbebfae6568ff2f78104b82ae"
+  ],
+  "pairs": {
+   "154e4cb/cfd6b788": [
+    0,
+    6
+   ],
+   "3a2b878/892db5df": [
+    21,
+    0
+   ],
+   "3ed5646/f3092cf7": [
+    1,
+    0
+   ],
+   "5252151/d33c56d2": [
+    0,
+    1
+   ],
+   "99f671f/bce6ca07": [
+    4,
+    0
+   ],
+   "ca93410/ea5949aa": [
+    25,
+    0
+   ]
+  }
+ }
+}

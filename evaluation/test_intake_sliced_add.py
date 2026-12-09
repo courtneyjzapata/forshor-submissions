@@ -78,18 +78,20 @@ def test_a_wrong_form_is_refused_by_name_with_the_gates_own_message(body, id_):
         policy_source.declared_sliced_add(source(body))
 
 
-def test_the_ptp_namespace_and_a_tree_are_refused_by_name():
-    with pytest.raises(intake_v2.Refused, match="R:sliced-ptp"):
-        intake_v2.sliced_declared(source(SLICED, namespace="PTPPolicySubmission"))
-    tree = source(SLICED, namespace="TreePolicySubmission")
-    with pytest.raises(intake_v2.Refused, match="R:sliced-tree"):
-        intake_v2.sliced_declared(tree)
+def test_the_ptp_and_tree_namespaces_are_priced():
+    # freeing:D4 -- a PhaseTripleProduct policy takes the option, declared inside its own namespace
+    assert intake_v2.sliced_declared(source(SLICED, namespace="PTPPolicySubmission")) is True
+    # freeing:D3 -- a tree takes the option, declared inside its own namespace
+    assert intake_v2.sliced_declared(source(SLICED, namespace="TreePolicySubmission")) is True
+    with pytest.raises(intake_v2.Refused, match="R:sliced-hybrid"):                 # a tree is priced beside the coherent run, the readout and the design only
+        intake_v2.sliced_declared(source(SLICED + "def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid\n" + MEASURED,
+                                         head=HEAD + "import ForShor.ShorVerification.Framework.ComparatorChoice\n",
+                                         namespace="TreePolicySubmission"))
 
 
 @pytest.mark.parametrize("body, head, id_", [
-    ("def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid\n" + MEASURED, "ComparatorChoice", "R:sliced-hybrid"),
-    (MEASURED + "def submittedAqftDriver : Shor.AqftDriver := { work := .directCT 85 }\n", "AqftDriver", "R:sliced-aqft"),
-    (MEASURED + "def submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2\n", "PrimitiveSynthesis", "R:sliced-full-primitive"),
+    (MEASURED + "def submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2\ndef x := 1\ndef submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2\n",
+     "PrimitiveSynthesis", "R:sliced-full-primitive"),                     # a catalyticB2 line declared twice is not the published form
     ("def submittedPrimitive : Shor.PrimitiveSynthesis := .adaptiveB3\n", "PrimitiveSynthesis", "R:sliced-primitive"),
     (MEASURED + "def submittedFullRunDesign : Shor.FullRunDesign :=\n  { dataRotations := some .fallback }\n", "FullRunDesign",
      "R:sliced-synthesis"),
@@ -100,6 +102,17 @@ def test_it_is_refused_beside_every_option_the_price_does_not_compose_with(body,
     text = source(SLICED + body, head=HEAD + f"import ForShor.ShorVerification.Framework.{head}\n")
     with pytest.raises(intake_v2.Refused, match=rf"{id_}"):
         intake_v2.sliced_declared(text)
+
+
+@pytest.mark.parametrize("body, head", [
+    ("def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid\n" + MEASURED, "ComparatorChoice"),        # freeing:D1
+    (MEASURED + "def submittedAqftDriver : Shor.AqftDriver := { work := .directCT 85 }\n", "AqftDriver"),     # freeing:D2
+    (MEASURED + "def submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2\n", "PrimitiveSynthesis"),  # freeing:D5
+])
+def test_the_freed_pairs_are_read_as_declared_with_the_option(body, head):
+    text = source(SLICED + body, head=HEAD + f"import ForShor.ShorVerification.Framework.{head}\n")
+    assert intake_v2.sliced_declared(text) is True
+    assert policy_source.declared_sliced_add(text) is True
 
 
 @pytest.mark.parametrize("value", [".rotations .fallback", ".uniform", ".cma ⟨25, 5, by decide, by decide, by decide⟩"])
@@ -125,8 +138,8 @@ def test_verification_refuses_before_any_build_on_every_route_it_does_not_take(t
         intake_v2.policy_from_lean(None, text, None, tmp_path, qualify_primitive=True)
     with pytest.raises(intake_v2.Refused, match="R:sliced-primitive"):
         intake_v2.policy_from_lean(None, source(SLICED), None, tmp_path, qualify_primitive=True)
-    ptp = source(SLICED, namespace="PTPPolicySubmission")
-    with pytest.raises(intake_v2.Refused, match="R:sliced-ptp"):
+    ptp = source(SLICED, namespace="PTPPolicySubmission")          # freeing:D4: accepted by the source reading, so the build is the next step
+    with pytest.raises(RuntimeError, match="needs ForShor's build"):
         intake_v2.policy_from_lean(None, ptp, None, tmp_path)
 
 
@@ -134,11 +147,12 @@ def test_a_compiled_export_that_names_a_refused_option_is_refused_by_name():
     """Defence in depth after the lexical gate: the export must not carry what the file cannot declare beside the option."""
     intake_v2.check_sliced_beside({"schema": "forshor.policy-submission/v1", "submitted_readout": "coherent"})
     intake_v2.check_sliced_beside(None)
-    for key, id_ in ((intake_v2.COMPARATOR_KEY, "hybrid"), (intake_v2.AQFT_KEY, "aqft"), ("hybrid", "hybrid")):
-        with pytest.raises(intake_v2.Refused, match=f"R:sliced-{id_}"):
-            intake_v2.check_sliced_beside({key: {}})
+    # freeing:D1, D2, D5 -- the hybrid's keys, a driver and catalyticB2 are priced under the option
+    for key in (intake_v2.COMPARATOR_KEY, intake_v2.AQFT_KEY, "hybrid"):
+        intake_v2.check_sliced_beside({key: {}})
+    intake_v2.check_sliced_beside({intake_v2.PRIMITIVE_KEY: {"scope": "pp", "backend": "catalytic-b2"}})
     with pytest.raises(intake_v2.Refused, match="R:sliced-full-primitive"):
-        intake_v2.check_sliced_beside({intake_v2.PRIMITIVE_KEY: {"scope": "pp"}})
+        intake_v2.check_sliced_beside({intake_v2.PRIMITIVE_KEY: {"scope": "pp", "backend": "adaptive-b3"}})
     with pytest.raises(intake_v2.Refused, match="R:sliced-primitive"):
         intake_v2.check_sliced_beside({intake_v2.PRIMITIVE_KEY: {"scope": "ptp"}})
     with pytest.raises(intake_v2.Refused, match="R:sliced-leaf"):
@@ -309,11 +323,9 @@ def test_the_archive_key_cannot_be_forged_or_dropped(policy_json, fake_pricer):
 
 
 @pytest.mark.parametrize("kw, id_", [
-    (dict(hybrid=object()), "R:sliced-hybrid"), (dict(aqft={"schema": "forshor.aqft-driver/v1"}), "R:sliced-aqft"),
-    (dict(aqft_hybrid={"schema": "forshor.aqft-driver/v1"}, hybrid=object()), "R:sliced-hybrid"),
-    (dict(full_primitive={"backend": "catalytic-b2"}, pp_preparation=None), "R:sliced-full-primitive"),
+    (dict(full_primitive={"backend": "adaptive-b3"}, pp_preparation=None), "R:sliced-full-primitive"),
     (dict(primitive="adaptiveB3"), "R:sliced-primitive"), (dict(fallback={"data": "fallback"}), "R:sliced-synthesis"),
-    (dict(provider=SimpleNamespace()), "R:sliced-tree"),
+    (dict(provider=SimpleNamespace(), hybrid=object()), "R:sliced-hybrid"),                       # freeing:D3: a tree is not itself refused
 ])
 def test_the_request_refuses_the_pairs_by_name_before_pricing(policy_json, fake_pricer, kw, id_):
     with pytest.raises(ValueError, match=id_):
@@ -321,9 +333,14 @@ def test_the_request_refuses_the_pairs_by_name_before_pricing(policy_json, fake_
     assert fake_pricer == [], "nothing is priced for a refused request"
 
 
-def test_the_request_refuses_a_ptp_policy_and_a_malformed_declaration(fake_pricer):
+def test_the_request_prices_a_ptp_policy_alone_and_refuses_a_malformed_declaration(fake_pricer):
+    # freeing:D4 -- a PhaseTripleProduct policy takes the option on its own board
+    req = request._build_request(json.loads(PTP_POLICY.read_text()), sliced=SLICED_ARG, **request_args())
+    assert all(c["boards"] == ["ptp"] and c["kw"] == {"sliced": SLICED_ARG} for c in fake_pricer[:4])
+    assert req["archive"]["adder"] == "sliced"
+    fake_pricer.clear()
     with pytest.raises(ValueError, match="R:sliced-ptp"):
-        request._build_request(json.loads(PTP_POLICY.read_text()), sliced=SLICED_ARG, **request_args())
+        request._build_request(json.loads(PTP_POLICY.read_text()), sliced=SLICED_ARG, **request_args(), aqft={"schema": "forshor.aqft-driver/v1"})
     pp = json.loads(PP_POLICY.read_text())
     for bad in ({"declaration": "slicedAdd"}, {**SLICED_ARG, "extra": 1}, {**SLICED_ARG, "declaration": "x"},
                 {**SLICED_ARG, "sourceSha256": "abc"}, "slicedAdd"):

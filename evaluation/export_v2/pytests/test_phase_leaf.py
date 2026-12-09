@@ -149,16 +149,17 @@ def test_an_ordinary_route_refuses_a_compiled_leaf_on_presence(tmp_path, monkeyp
 
 
 def test_what_a_leaf_is_not_priced_beside():
-    # Fails if a leaf is admitted beside a driver on the reference multiplication, or a cma leaf beside one anywhere.
+    # Fails if a leaf is admitted beside a driver on the reference multiplication (a cma leaf beside the hybrid's driver is admitted).
     driver = {"schema": "forshor.aqft-driver/v1", "work": {"choice": "directCT", "t": 85}}
-    for leaf in (FALLBACK, CMA):
-        with pytest.raises(intake_v2.Refused, match="R:leaf-aqft"):
-            intake_v2.check_leaf_beside(doc(submitted_phase_leaf=leaf, submitted_aqft_driver=driver))
+    # freeing C4: a rotations leaf beside the reference driver is priced (`aqft_leaf`); cma is not
+    with pytest.raises(intake_v2.Refused, match="R:leaf-aqft"):
+        intake_v2.check_leaf_beside(doc(submitted_phase_leaf=CMA, submitted_aqft_driver=driver))
+    intake_v2.check_leaf_beside(doc(submitted_phase_leaf=FALLBACK, submitted_aqft_driver=driver))
     intake_v2.check_leaf_beside(doc(submitted_phase_leaf=FALLBACK, submitted_aqft_driver=driver,
                                     submitted_comparator=intake_v2.COMPARATOR_LABEL))
-    with pytest.raises(intake_v2.Refused, match="R:leaf-aqft"):
-        intake_v2.check_leaf_beside(doc(submitted_phase_leaf=CMA, submitted_aqft_driver=driver,
-                                        submitted_comparator=intake_v2.COMPARATOR_LABEL))
+    # freeing:C1 -- a cma leaf beside the hybrid's driver is priced too (the driver is the hybrid's cuts)
+    intake_v2.check_leaf_beside(doc(submitted_phase_leaf=CMA, submitted_aqft_driver=driver,
+                                    submitted_comparator=intake_v2.COMPARATOR_LABEL))
     intake_v2.check_leaf_beside(doc(submitted_phase_leaf=FALLBACK))
 
 
@@ -282,9 +283,13 @@ def test_a_result_refused_after_planning_writes_nothing(tmp_path):
 def test_a_malformed_or_ptp_leaf_axis_is_refused(tmp_path):
     with pytest.raises(ap.ArchiveRefused, match="unknown PhaseProduct leaf"):
         _write(tmp_path, "1" * 40, leaf={"schema": L.SCHEMA, "form": "uniform"})
+    # freeing:I6 -- a PhaseTripleProduct policy may carry a leaf (its entry names the `ptp` board alone); the leaf stays refused for every
+    # other board
+    ap.plan_readout_variant({"policies": []}, digest="d", login="x", head_sha="1" * 40, readout="coherent",
+                            board="ptp", mode="PhaseTripleProduct", leaf=FALLBACK)
     with pytest.raises(ap.ArchiveRefused, match="R:leaf-ptp"):
         ap.plan_readout_variant({"policies": []}, digest="d", login="x", head_sha="1" * 40, readout="coherent",
-                                board="ptp", mode="PhaseTripleProduct", leaf=FALLBACK)
+                                board="full", leaf=FALLBACK)
 
 
 # ---------------------------------------------------------------- the ranked price and the row

@@ -92,17 +92,21 @@ def test_every_gate_admits_it_on_the_measured_route_and_only_there():
             gate(document)
 
 
-def test_a_design_without_the_readout_declaration_is_refused_by_name():
-    """The declaration is admitted ONLY beside the semiclassical readout declaration. Positive control
-    above (the same source with it). Production change that would fail this: admitting a design on its own."""
+def test_a_design_without_the_readout_declaration_is_the_coherent_runs_design():
+    """Freeing G1: without the semiclassical readout declaration a declaration that Lean's `coherentOffered` offers (the exponent
+    family beside the data family) is a design beside the coherent readout (admitted, and recognised as such); the data family alone is
+    not offered and keeps the refusal (S3-fix item 7); the PhaseTripleProduct board, which has no full run, keeps the refusal.
+    Production change that would fail this: refusing it again, or not recognising it as the coherent design (the verifier would not
+    build the readout route)."""
     assert READOUT_DECLARATION in RECORD["source"]
-    alone = RECORD["source"].replace(READOUT_DECLARATION, "")
-    for gate in (policy_source.validate, intake_v2.check_legacy_full_run_source):
-        with pytest.raises(ValueError, match=policy_source.FULL_RUN_REFUSAL) as refused:
-            gate(alone)
-        assert "selects the non-default full-run design `{ data := some" in str(refused.value), \
-            "the multi-line declaration is named as the design it is, not as a mis-written default"
-        assert "semiclassical readout" in str(refused.value)
+    only = RECORD["source"].replace(READOUT_DECLARATION, "")
+    with pytest.raises(ValueError, match="accepted only beside the semiclassical readout"):
+        policy_source.validate(only)
+    assert "{ data :=" in only
+    alone = only.replace("{ data :=", "{ exponent := some \u27e8.catalytic, .exact\u27e9, data :=", 1)
+    policy_source.validate(alone)
+    assert policy_source.declared_coherent_design(alone) is True
+    assert intake_v2.coherent_design_declared(alone) is True
 
 
 @pytest.mark.parametrize("value,named", [

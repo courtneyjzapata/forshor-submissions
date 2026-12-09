@@ -89,17 +89,31 @@ def test_the_source_gate_admits_the_exponent_family_beside_the_coherent_readout(
 
 @pytest.mark.parametrize("name,expected", [
     ("H_meas_exp", "names the `exponent` QFT family (the semiclassical readout replaces that QFT by measured phases)"),
-    ("R_coh_data", "a full-run design is accepted only beside the semiclassical readout declaration"),
-    ("R_coh_exp_data", "beside the coherent readout a full-run design chooses only the `exponent` QFT family"),
 ])
 def test_the_source_gate_still_refuses_the_rest(name, expected):
-    """Beside the measured readout the exponent family keeps its refusal (message unchanged), beside the coherent readout
-    the data/work/scratch families keep theirs (message unchanged), and the exponent family with another one is refused.
-    Production change that would fail this: lifting the exponent axis on the measured route, or admitting any literal
-    beside the coherent readout."""
+    """Beside the measured readout the exponent family keeps its refusal (message unchanged). Production change that would
+    fail this: lifting the exponent axis on the measured route."""
     with pytest.raises(ValueError, match="submittedFullRunDesign is not accepted as written") as caught:
         policy_source.validate(src(name))
     assert expected in str(caught.value)
+
+
+@pytest.mark.parametrize("name", ["R_coh_exp_data"])
+def test_the_source_gate_admits_the_freed_coherent_designs(name):
+    """Freeing G1: the exponent family beside another one is a coherent design like the exponent family alone. Production change
+    that would fail this: the old refusal returning for a family beside the coherent readout."""
+    s = src(name)
+    policy_source.validate(s)
+    assert policy_source.declared_coherent_design(s) is True
+    assert intake_v2.coherent_design_declared(s) is True
+
+
+def test_a_family_alone_beside_the_coherent_readout_keeps_the_old_refusal():
+    """Lean's `coherentOffered` does not offer QFT families alone (no exponent family, no method) beside the coherent readout, so the
+    source gate keeps the old refusal for the data family alone (S3-fix item 7). Production change that would fail this: the gate
+    admitting a design Lean refuses later, at the build."""
+    with pytest.raises(ValueError, match="accepted only beside the semiclassical readout"):
+        policy_source.validate(src("R_coh_data"))
 
 
 def test_the_shipped_template_is_not_a_coherent_design():
@@ -127,16 +141,31 @@ def test_the_printed_shape_is_admitted(base):
 
 
 @pytest.mark.parametrize("selection", [
-    design(exponent=CAT_E, data=RS_E), design(data=CAT_A), design(),
-    {"schema": "forshor.full-run-selection/v1", "profile": "quotient-exact"},
+    design(), {"schema": "forshor.full-run-selection/v1", "profile": "quotient-exact"},
     {"schema": "forshor.full-run-selection/v1", "design": {"qft": {"exponent": CAT_E}}},
-    design(exponent={"backend": "catalytic"}),
+    design(exponent={"backend": "catalytic"}), design(bogus=CAT_E),
 ])
 def test_any_other_coherent_selection_is_refused(base, selection):
-    """Beside the coherent readout the exponent family alone, as printed. Production change that would fail this: a gate
-    that admits another family, a profile, a body without its schema or a malformed choice on the coherent route."""
+    """What is no design body ForShor prints beside the coherent readout (an empty body, a profile, a body without its schema,
+    a malformed choice, a family the run does not have) stays refused. Production change that would fail this: a gate that
+    admits any of them."""
     why = reason(lambda: intake_v2.readout_route_gate(coherent(base, selection)))
     assert why.startswith(intake_v2.COHERENT_DESIGN_REFUSAL) or why.startswith(intake_v2.COMPARATOR_BINDING_REFUSAL)
+
+
+@pytest.mark.parametrize("selection", [
+    design(exponent=CAT_E, data=RS_E), design(data=CAT_A), design(data=CAT_A, work=CAT_A, scratch=CAT_A),
+    {"schema": "forshor.full-run-selection/v1", "design": {"schema": "forshor.design-local/v1",
+                                                            "phase_product": {"step1": {"backend": "catalytic", "max_error": "1e-3"}}}},
+    {"schema": "forshor.full-run-selection/v1", "design": {"schema": "forshor.design-local/v1", "synthesis": {"global": "fallback"}}},
+    {"schema": "forshor.full-run-selection/v1",
+     "design": {"schema": "forshor.design-local/v1", "qft": {"exponent": {"rotation_backend": "fallback"}}}},
+])
+def test_the_freed_coherent_selections_are_admitted(base, selection):
+    """Freeing G1/G2: families, the exponent family beside them, catalytic steps, the global method and the exponent site's
+    method are design bodies ForShor prints beside the coherent readout. Production change that would fail this: the gate
+    refusing them again (the exponent-alone rule)."""
+    assert intake_v2.readout_route_gate(coherent(base, selection)) is True
 
 
 def test_the_measured_route_is_unchanged(base):
@@ -159,7 +188,7 @@ def test_the_coherent_converter_gives_the_design(base, choice, expected):
     assert selection == design(exponent=choice) and converted == expected
 
 
-@pytest.mark.parametrize("name,declared", [("R_coh_exp_cat_exact", True), ("R_coh_data", None)])
+@pytest.mark.parametrize("name,declared", [("R_coh_exp_cat_exact", True), ("R_coh_exp_data", True)])
 def test_the_binding_compares_the_export_with_the_source(base, name, declared):
     """`check_full_run_binding`: the coherent export names a design exactly when its source declares one. Production change
     that would fail this: a coherent design priced without its source declaring it."""
@@ -184,12 +213,26 @@ def test_the_hybrid_binds_the_exponent_family_beside_the_coherent_readout(base):
 
 
 @pytest.mark.parametrize("readout,selection", [("semiclassical", design(exponent=RS_E)),
-                                               ("coherent", design(exponent=CAT_E, comparator=CAT_E)),
-                                               ("coherent", design(comparator=CAT_E))])
+                                               ("semiclassical", design(exponent=CAT_E, comparator=CAT_E)),
+                                               ("coherent", design(comparator=CAT_E)),     # freeing:G1h (follows Lean's coherentWideOnly: the exponent family)
+                                               ("coherent", design(scratch=CAT_A)),
+                                               ("coherent", design(exponent=CAT_E, scratch=CAT_E))])
 def test_the_hybrid_refuses_the_rest(base, readout, selection):
-    """Beside the measured readout the hybrid takes no exponent family; beside the coherent one no other family. Production
-    change that would fail this: the coherent exception reaching the measured route or another family."""
+    """Beside the measured readout the hybrid takes no exponent family; beside the coherent one no scratch family (the hybrid
+    has no scratch register). Production change that would fail this: the coherent exception reaching the measured route or
+    the scratch family."""
     assert reason(lambda: intake_v2.compiled_comparator(hybrid(base, readout, selection)))
+
+
+def test_the_hybrid_binds_the_freed_families_beside_the_coherent_readout(base):
+    """Freeing G1 (co) and G1h (h): the comparator family and the exponent family with another are bound for the overlay; other
+    families need the exponent family set (Lean's coherentWideOnly). Production change that would fail this: the binding dropping
+    a family of the design."""
+    got = intake_v2.compiled_comparator(hybrid(base, "coherent", design(exponent=CAT_E, comparator=CAT_E)))
+    assert got["design"] == {"exponent": CAT_E, "comparator": CAT_E}
+    step = {"schema": "forshor.full-run-selection/v1", "design": {"schema": "forshor.design-local/v1",
+                                                                  "phase_product": {"step1": {"backend": "catalytic", "max_error": "1e-3"}}}}
+    assert "Step 4" in reason(lambda: intake_v2.compiled_comparator(hybrid(base, "coherent", step)))
 
 
 # ---- seam: the coherent request threads the selection to the design pricer

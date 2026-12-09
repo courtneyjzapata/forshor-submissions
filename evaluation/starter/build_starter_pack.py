@@ -312,7 +312,7 @@ def write_starting_inputs(pack: Path, python: str) -> dict:
 
 
 EDIT_ME = ("""/-- **Edit me.** The policy: bands widest first, each a threshold and a table. The default negation is one
-qubit; add `negation := .scratch` to ask for the other construction (not priced on the boards). -/
+qubit; add `negation := .scratch` to ask for the other construction (priced on this board, in a file with no other option). -/
 """)
 
 

@@ -87,10 +87,28 @@ class Refusals(unittest.TestCase):
         self.refused(source(leaf(".uniform"), leaf(".uniform")), "line 7")
         self.refused(source(leaf(".rotations .rossSelinger"), leaf(".uniform")), "declared twice")
 
-    def test_a_leaf_on_the_ptp_board_is_refused_by_name(self):
-        # Fails if a PhaseTripleProduct file may declare the leaf (Lean refuses it, `R:leaf-ptp`).
-        for value in (".uniform", ".rotations .fallback", ".rotations .rossSelinger"):
+    def test_only_a_rotations_leaf_is_admitted_on_the_ptp_board(self):
+        # Fails if a PhaseTripleProduct file may declare a leaf form that is a PhaseProduct construction (Lean's
+        # `ptpLeafForm`, `R:leaf-ptp`), or if a rotations method is refused there (rule-freeing row F2).
+        for value in (".uniform", f".cma {CEILING}", f".cma {CEILING} (some 24) .fallback"):
             self.refused(source(leaf(value), board="PTPPolicySubmission"), "R:leaf-ptp")
+        for method, label in ((".fallback", "fallback"), (".mixedFallback", "mixed_fallback"), (".direct", "direct"),
+                              ("Shor.RotationBackend.fallback", "fallback")):
+            text = source(leaf(f".rotations {method}"), board="PTPPolicySubmission")
+            self.assertEqual(ps.declared_leaf(text), {"form": "rotations", "method": label}, method)
+            ps.validate(text)
+        # the explicit default is omission on this board too
+        text = source(leaf(".rotations .rossSelinger"), board="PTPPolicySubmission")
+        self.assertIsNone(ps.declared_leaf(text))
+        ps.validate(text)
+
+    def test_a_ptp_leaf_beside_a_primitive_is_refused_by_name(self):
+        # Fails if a PhaseTripleProduct file may choose the leaf of the run twice (Lean's `ptpLeafTwice`, `R:leaf-twice`).
+        for value in (".rotations .fallback", ".rotations .direct"):
+            self.refused(source(leaf(value), B2, board="PTPPolicySubmission"), "R:leaf-twice")
+            self.refused(source(B2, leaf(value), board="PTPPolicySubmission"), "R:leaf-twice")
+        # the explicit default beside the primitive is the primitive alone
+        self.assertIsNone(ps.declared_leaf(source(leaf(".rotations .rossSelinger"), B2, board="PTPPolicySubmission")))
 
     def test_rest_without_max_leaf_bits_is_refused_by_name(self):
         # Fails if `rest` is admitted without the cutoff it is the method of (Lean's `leafRest`).
@@ -131,20 +149,24 @@ class Refusals(unittest.TestCase):
                 self.assertEqual(ps.full_board_b2_declared(ps.strip_lean_comments(text)), True)
         # the pair reads as the B2 file alone, and the default leaf alone, as before
         self.assertEqual(ps.declared_leaf(source(B2)), ps.declared_leaf(source(leaf(".rotations .rossSelinger"), B2)))
-        # a default leaf is still refused on the PhaseTripleProduct board, and twice
-        self.refused(source(leaf(".rotations .rossSelinger"), board="PTPPolicySubmission"), "R:leaf-ptp")
+        # a default leaf is omission on the PhaseTripleProduct board, and twice is still a second declaration
         self.refused(source(leaf(".rotations .rossSelinger"), leaf(".uniform"), B2), "declared twice")
 
     def test_the_driver_pairs_are_refused_by_name(self):
         # Fails if a uniform or cma leaf is admitted beside a driver, or a rotations leaf beside the reference
         # multiplication's driver; a rotations leaf beside the hybrid's driver stays admitted.
         head = HEAD + AQFT_IMPORT
-        for value in (".uniform", f".cma {CEILING}", ".rotations .fallback"):
+        # freeing C4/C5: a rotations leaf and the uniform leaf (catalyticB2) beside the reference driver are priced; cma is not
+        for value in (f".cma {CEILING}",):
             self.refused(source(leaf(value), DRIVER, head=head), "R:leaf-aqft")
+        self.assertEqual(ps.declared_leaf(source(leaf(".rotations .fallback"), DRIVER, head=head)),
+                         {"form": "rotations", "method": "fallback"})
         hybrid_head = head + CMP_IMPORT
         self.assertEqual(ps.declared_leaf(source(leaf(".rotations .fallback"), DRIVER, HYBRID, head=hybrid_head)),
                          {"form": "rotations", "method": "fallback"})
-        self.refused(source(leaf(f".cma {CEILING}"), DRIVER, HYBRID, head=hybrid_head), "R:leaf-aqft")
+        # freeing:C1 -- a cma leaf beside the hybrid's driver is admitted (the driver is the hybrid's cuts)
+        self.assertEqual(ps.declared_leaf(source(leaf(f".cma {CEILING}"), DRIVER, HYBRID, head=hybrid_head))["form"], "cma")
+        ps.validate(source(leaf(f".cma {CEILING}"), DRIVER, HYBRID, head=hybrid_head))
 
     def test_the_uniform_leaf_is_catalytic_b2_for_the_global_method_rule(self):
         # Fails if the two spellings of catalyticB2 are ruled on differently beside a global method (lifted: both are
@@ -231,38 +253,46 @@ class LeafBesideDesigns(unittest.TestCase):
             ps.validate(source(leaf(value)))
             ps.validate(source(HYBRID, leaf(value), head=head))
 
-    def test_an_explicit_ross_selinger_step_beside_catalytic_b2_is_refused_by_its_class(self):
-        # Fails if `stepN := some .rossSelinger` passes beside catalyticB2 in either spelling (Lean's
-        # primitiveDefaultStep), including beside a method override, or if a method step override beside it is refused.
+    def test_an_explicit_ross_selinger_step_beside_catalytic_b2_keeps_its_rotations(self):
+        # freeing:H6 begin
+        # `stepN := some .rossSelinger` beside catalyticB2 (either spelling) is admitted: the line keeps the step's rotations
+        # as rotations (Lean's bodyBesideLeaf?), priced by `export_v2.steps_compose.project_primitive`. Fails if the old
+        # `primitiveDefaultStep` refusal is restored, or if a method step override beside it is refused.
         prim = HEAD.replace("import ForShor.ShorVerification.Framework.PhaseLeaf\n", "") + \
             "import ForShor.ShorVerification.Framework.PrimitiveSynthesis\n" + \
             "import ForShor.ShorVerification.Framework.FullRunDesign\n"
         for selector, head in ((B2, prim), (leaf(".uniform"), self.FULL)):
             for step in ("step1", "step2", "step4", "step5"):
-                with self.assertRaisesRegex(ValueError, "R:primitive-default-step"):
-                    ps.validate(source(self.MEASURED, self.design(f"{{ {step} := some .rossSelinger }}"), selector, head=head))
-            with self.assertRaisesRegex(ValueError, "R:primitive-default-step"):
-                ps.validate(source(self.MEASURED, self.design("{ dataRotations := some .fallback, step5 := some .rossSelinger }"),
-                                   selector, head=head))
-            for body in ("{ step2 := some .fallback }", "{ step5 := some .direct }", "{ synthesis := some .fallback }"):
+                ps.validate(source(self.MEASURED, self.design(f"{{ {step} := some .rossSelinger }}"), selector, head=head))
+            for body in ("{ dataRotations := some .fallback, step5 := some .rossSelinger }",
+                         "{ step2 := some .fallback }", "{ step5 := some .direct }", "{ synthesis := some .fallback }"):
                 ps.validate(source(self.MEASURED, self.design(body), selector, head=head))
+            # the coherent reference run keeps the refusal, with its class
+            with self.assertRaisesRegex(ValueError, "R:primitive-default-step"):
+                ps.validate(source(self.design("{ step2 := some .rossSelinger }"), selector, head=head))
+        # freeing:H6 end
 
-    def test_a_step4_field_beside_the_hybrid_and_a_leaf_is_refused_as_leaf_design(self):
-        # Fails if any `step4` field passes beside the hybrid with a rotations or cma leaf (Lean's
-        # leafHybridStep4Field), or if an explicit Ross-Selinger step4 beside the hybrid without a leaf is refused.
+    def test_a_step4_method_beside_the_hybrid_and_a_leaf_is_admitted_and_a_catalytic_step4_is_not(self):
+        # freeing:H5 -- fails if a `step4` method is refused beside the hybrid with a rotations or cma leaf (Lean's
+        # leafHybridStep4Field lifted for methods), or if a catalytic step4 passes there.
         head = self.FULL + CMP_IMPORT
         for value in (".rotations .fallback", f".cma {CEILING}"):
-            with self.assertRaisesRegex(ValueError, "R:leaf-design.*leafHybridStep4Field|leafHybridStep4Field.*R:leaf-design"):
-                ps.validate(source(self.MEASURED, HYBRID, self.design("{ step4 := some .rossSelinger }"), leaf(value),
-                                   head=head))
+            for step4 in ("{ step4 := some .rossSelinger }", "{ step4 := some .fallback }"):
+                ps.validate(source(self.MEASURED, HYBRID, self.design(step4), leaf(value), head=head))
+            with self.assertRaises(ValueError):
+                ps.validate(source(self.MEASURED, HYBRID, self.design(
+                    "{ step4 := some (.catalytic ⟨1, 3, by decide, by decide, by decide⟩) }"), leaf(value), head=head))
         ps.validate(source(self.MEASURED, HYBRID, self.design("{ step4 := some .rossSelinger }"),
                            head=head.replace("import ForShor.ShorVerification.Framework.PhaseLeaf\n", "")))
 
-    def test_a_design_beside_a_leaf_on_the_coherent_readout_is_refused_with_the_leafs_message(self):
-        # Fails if a non-exponent design beside a leaf on the coherent readout is refused without Lean's class and
-        # leaf message (leafDeclaredSemiclassical).
-        with self.assertRaisesRegex(ValueError, "R:semiclassical.*the leaf alone is accepted on the coherent readout"):
-            ps.validate(source(self.design("{ step2 := some .fallback }"), leaf(f".cma {CEILING}"), head=self.FULL))
+    def test_a_design_beside_a_leaf_on_the_coherent_readout_is_admitted(self):
+        # Freeing G3 (RULE-141): beside the coherent readout the leaf takes the designs the coherent run offers (families, the
+        # exponent family, catalytic steps and synthesis methods); the leaf-specific refusals are priced by name at verification
+        # (an exponent method beside a leaf, a catalytic step together with a method). Fails if the gate keeps refusing them.
+        for design in ("{ step2 := some .fallback }", "{ exponent := some ⟨.catalytic, .exact⟩ }",
+                       "{ data := some ⟨.catalytic, .exact⟩, workRotations := some .fallback }"):
+            with self.subTest(design=design):
+                ps.validate(source(self.design(design), leaf(f".cma {CEILING}"), head=self.FULL))
 
 PLAIN = HEAD.replace("import ForShor.ShorVerification.Framework.PhaseLeaf\n", "")    # B2 takes no leaf import
 

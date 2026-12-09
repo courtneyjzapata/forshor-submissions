@@ -85,8 +85,19 @@ def test_a_driver_on_the_hybrid_is_admitted_beside_a_synthesis_method(body):
 @pytest.mark.parametrize("body", [{"synthesis": {"global": "fallback"}},
                                   {"qft": {"scratch": {"rotation_backend": "direct"}}},
                                   {"phase_product": {"step5": {"backend": "mixed_fallback"}}}])
-def test_the_reference_route_driver_keeps_the_synthesis_refusal(body):
+def test_the_reference_route_driver_accepts_a_method_on_a_site_it_does_not_build(body):
+    # freeing C4: a global, step or other-family method beside the reference driver is priced on the driver-patched census.
     reference = SS.recorded("aqft_reference_driver_A2")[0]
+    assert intake_v2.compiled_aqft({**reference, "submitted_full_run": design(**body)}) == reference["submitted_aqft_driver"]
+
+
+@pytest.mark.parametrize("family", ["work", "data"])
+def test_the_reference_route_driver_keeps_the_refusal_for_a_family_it_builds(family):
+    reference = SS.recorded("aqft_reference_driver_A2")[0]
+    body = {"qft": {family: {"rotation_backend": "direct"}}}
+    built = {"work", "data"} & {"work" if "work" in reference["submitted_aqft_driver"] else "", "data" if "dataCarry" in reference["submitted_aqft_driver"] else ""}
+    if family not in built:
+        pytest.skip("this recorded driver does not build the family")
     with pytest.raises(intake_v2.Refused, match="R:aqft-synthesis"):
         intake_v2.compiled_aqft({**reference, "submitted_full_run": design(**body)})
 

@@ -120,7 +120,11 @@ def policy_of(raw: dict):
 
 
 def _require_board_options(raw: dict) -> None:
-    if not raw["exact_widths"] or raw["scratch_negation"]:
+    # freeing:I1 begin
+    # The scratch negation is priced on the PhaseProduct board (`price_pp`, `negation_overlay`); the full board refuses it by name
+    # (`price_full`, and `TreeRun`'s impl guard in `pp_provider`).
+    if not raw["exact_widths"]:
+    # freeing:I1 end
         raise ValueError("the boards price the exact width rule with the one-qubit negation only")
 
 
@@ -129,11 +133,23 @@ def _scratch(table) -> int:
     return 1 if ("negate" in kinds or "addScaled" in kinds) else 0
 
 
-def price_pp(raw: dict, n: int, deltas, narrow: bool = True) -> dict:
+# freeing:D3 begin
+def _slice_level(total, table, child, nodes):
+    """`total` less the sliced-adder saving of `nodes` nodes of `table` at child width `child` (`sliced_v2`)."""
+    from . import sliced_add_overlay as sao
+    saving = sao.Level(0, int(child), int(nodes), 2, sao._shifted_ops(table)).saving("full")["T"]
+    return type(total)(total.base - saving, total.rot)
+# freeing:D3 end
+
+
+def price_pp(raw: dict, n: int, deltas, narrow: bool = True, sliced: bool = False) -> dict:
     """PhaseProduct-board price of one signed phase product on two n-bit operands under the tree in `raw`.
 
     `narrow=True` is ForShor's lowering: an explicit node calls child l at its checkpoint width. `narrow=False` gives
-    every child the common width (the engine's recursion; used to calibrate)."""
+    every child the common width (the engine's recursion; used to calibrate).
+
+    `sliced` (freeing:D3; False changes nothing) prices every shifted `addScaled` as one adder of width `w2 - sh`
+    (`sliced_v2`): each level's T is less the saving of the table's shifted ops at the child width."""
     _require_board_options(raw)
     e = _eng()
     cc = e.cc
@@ -150,6 +166,10 @@ def price_pp(raw: dict, n: int, deltas, narrow: bool = True) -> dict:
                 return total, e.peak.chain_peak_extra(peak_levels, 2, "gidney_circuit"), nodes
             table, child = step
             total = total + cc.level_cost(cc.census_key(table), child, cc.SITE, 2).scale(nodes)
+            # freeing:D3 begin
+            if sliced:
+                total = _slice_level(total, table, child, nodes)
+            # freeing:D3 end
             kinds = {op[0] for op in table.ops}
             peak_levels.append((w, table.k, child, "negate" in kinds, "addScaled" in kinds))
             nodes *= 2 * table.k - 1
@@ -176,6 +196,10 @@ def price_pp(raw: dict, n: int, deltas, narrow: bool = True) -> dict:
                 result = (cc.leaf_cost(w, w, "product"), 0, 1, 0)
             else:
                 total = cc.level_cost(cc.census_key(table), child, cc.SITE, 2)
+                # freeing:D3 begin
+                if sliced:
+                    total = _slice_level(total, table, child, 1)
+                # freeing:D3 end
                 peak, leaves, steps = 0, 0, 1
                 widths = narrowing.checkpoint_widths(table, w, w, child) if narrow else [child] * len(children)
                 for sub, width in zip(children, widths):
@@ -193,8 +217,14 @@ def price_pp(raw: dict, n: int, deltas, narrow: bool = True) -> dict:
         t = total.base + total.rot * per_rotation
         rows.append({"delta": delta, "T": t, "t_without_rotations": total.base, "rotations": total.rot,
                      "ts_per_rotation": per_rotation, "qubits": qubits, "score": qubits * t})
-    return {"model": MODEL_PP["id"], "rule": RULE, "n": n, "t_without_rotations": total.base, "rotations": total.rot,
-            "leaf_calls": leaves, "explicit_steps": steps, "qubits": qubits, "qubits_extra": extra, "priced": rows}
+    result = {"model": MODEL_PP["id"], "rule": RULE, "n": n, "t_without_rotations": total.base, "rotations": total.rot,
+              "leaf_calls": leaves, "explicit_steps": steps, "qubits": qubits, "qubits_extra": extra, "priced": rows}
+    # freeing:I1 begin
+    if raw["scratch_negation"]:                        # the one-qubit price above, repriced under the scratch negation
+        from . import negation_overlay
+        result = negation_overlay.adjust_price_pp(raw, n, result, narrow)
+    # freeing:I1 end
+    return result
 
 
 def explicit_tree(policy, n: int, depth: int):
@@ -226,14 +256,21 @@ def flatten(node) -> list:
     return out
 
 
-def calibrate_pp(raw: dict, n: int = N, delta: float = 0.01) -> dict:
+def calibrate_pp(raw: dict, n: int = N, delta: float = 0.01, sliced: bool = False, reference=None) -> dict:
     """This module against the engine's own answers for the bands of `raw` as a policy: `agree` is exact equality of
-    T, qubits and leaf calls on the tree `bands` and on the policy written out as explicit nodes to every depth."""
+    T, qubits and leaf calls on the tree `bands` and on the policy written out as explicit nodes to every depth.
+
+    `sliced` (freeing:D3): the same comparison with every shifted `addScaled` priced as one adder, against an engine that does
+    so: `reference` is then that engine's `(score_policy result, live_peak_qubits)` (`sliced_v2.engine_reference_pp`, computed by the
+    caller under `pytests/_sliced_oracle.engine_with_sliced_adders_v2`), and `agree` says the overlay on the UNMODIFIED engine
+    equals that engine."""
     e = _eng()
     policy = policy_of(raw)
-    reference = e.score.score_policy(policy, n, delta)
-    reference_qubits = e.frontier.live_peak_qubits(policy, n)
-    as_bands = price_pp(dict(raw, tree=[1]), n, [delta])
+    # freeing:D3 begin
+    reference, reference_qubits = reference if reference is not None else (e.score.score_policy(policy, n, delta),
+                                                                           e.frontier.live_peak_qubits(policy, n))
+    # freeing:D3 end
+    as_bands = price_pp(dict(raw, tree=[1]), n, [delta], sliced=sliced)       # freeing:D3
     depth = reference["recursion_depth"]
     results = {"engine": {"T": reference["t_count"], "qubits": reference_qubits,
                           "leaf_calls": reference["leaf_calls"], "depth": depth},
@@ -241,7 +278,7 @@ def calibrate_pp(raw: dict, n: int = N, delta: float = 0.01) -> dict:
                          "leaf_calls": as_bands["leaf_calls"]},
                "explicit": []}
     for levels in range(1, depth + 1):
-        explicit = price_pp(dict(raw, tree=flatten(explicit_tree(policy, n, levels))), n, [delta], narrow=False)
+        explicit = price_pp(dict(raw, tree=flatten(explicit_tree(policy, n, levels))), n, [delta], narrow=False, sliced=sliced)  # freeing:D3
         results["explicit"].append({"levels": levels, "T": explicit["priced"][0]["T"], "qubits": explicit["qubits"],
                                     "leaf_calls": explicit["leaf_calls"]})
     rows = [results["bands"], *results["explicit"]]
@@ -558,7 +595,7 @@ def _bloq_counts(bloq) -> dict:
             "measurement": int(g.measurement), "cnot": int(get_cost_value(bloq, CNOTCount()))}
 
 
-def _price_full(policy, tree_at, key, deltas, narrow: bool = True, run=None) -> dict:
+def _price_full(policy, tree_at, key, deltas, narrow: bool = True, run=None, sliced: bool = False) -> dict:
     """The full board with `tree_at(wx, wz)` the tree the phase-product call on (wx, wz) starts from. `policy` is the
     tcost policy of the bands; `key` identifies `tree_at` (same key, same function)."""
     run = run or TreeRun(policy, tree_at, key, narrow)
@@ -589,6 +626,11 @@ def _price_full(policy, tree_at, key, deltas, narrow: bool = True, run=None) -> 
     total, leaf_calls, by_call = own + qft_gates, 0, []
     for (wx, wz, controlled), count in sorted(calls.items(), key=lambda kv: (-max(kv[0][:2]), kv[0])):
         c, n = run.call_cost(wx, wz, controlled)
+        # freeing:D3 begin
+        if sliced:
+            from . import sliced_v2
+            c = type(c)(c.base - sliced_v2.tree_census(run).call_saving(wx, wz), c.rot)
+        # freeing:D3 end
         total, leaf_calls = total + c.scale(count), leaf_calls + n * count
         by_call.append({"wx": wx, "wz": wz, "controlled": controlled, "count": count,
                         "t_without_rotations": c.base * count, "rotations": c.rot * count})
@@ -627,12 +669,27 @@ def run_of(raw: dict) -> TreeRun:
     """The full board's run of the tree in `raw`, one tree from the root of every phase-product call."""
     _require_board_options(raw)
     tree = parse_tree(raw["tree"])
+    # freeing:I1 begin
+    # Under the scratch negation the run carries the method's impl, so its peaks (`pp`, `phase_peaks`, `full_peak_extras`: Lean's
+    # `Tree.peakNeed` with `negationScratch`) are the method's, and every provider call that names the one-qubit impl is refused
+    # (`TreeProvider._impl`). Its costs are never read: the full board is refused (`price_full`).
+    scratch = raw["scratch_negation"]
+    spec = _full().fa.HEADLINE.with_(negate="legacy") if scratch else None
+    key = ("tree", tuple(raw["tree"]), "scratch") if scratch else ("tree", tuple(raw["tree"]))
+    if scratch:
+        return TreeRun(policy_of(raw), lambda wx, wz: tree, key, spec=spec)
+    # freeing:I1 end
     return TreeRun(policy_of(raw), lambda wx, wz: tree, ("tree", tuple(raw["tree"])))
 
 
 def price_full(raw: dict, deltas) -> dict:
     """Full-board price of the order-finding run for a 2048-bit modulus, every phase product lowered through the tree in
     `raw`."""
+    # freeing:I1 begin
+    if raw["scratch_negation"]:
+        from . import negation_overlay
+        negation_overlay._refuse("R:negation-full")
+    # freeing:I1 end
     run = run_of(raw)
     return _price_full(run.policy, None, run.key, list(deltas), run=run)
 
@@ -695,13 +752,15 @@ def explicit_tree_at(policy, depth: int):
     return lambda wx, wz: build(wx, wz, depth)
 
 
-def calibrate_full(raw: dict, delta: float = 0.01, depths=None) -> dict:
+def calibrate_full(raw: dict, delta: float = 0.01, depths=None, sliced: bool = False, reference=None) -> dict:
     """This module against the engine's own `price_full` for the bands of `raw` as a policy: the tree `bands`, and the
-    same policy as explicit nodes to each depth. `agree` is exact equality of T, rotations and both qubit counts."""
+    same policy as explicit nodes to each depth. `agree` is exact equality of T, rotations and both qubit counts.
+    `sliced` (freeing:D3): against an engine that prices every shifted `addScaled` as one adder: `reference` is then that engine's
+    `price_full(policy, N, delta, detail=False)` (see `calibrate_pp`)."""
     f = _full()
     policy = policy_of(raw)
     LP = f.fa.to_l2q_full(policy)
-    reference = f.fa.price_full(policy, N, delta, detail=False)
+    reference = reference if reference is not None else f.fa.price_full(policy, N, delta, detail=False)       # freeing:D3
     want = {"T": reference["T"], "t_without_rotations": reference["T_base"], "rotations": reference["rotations"],
             "qubits": reference["qubits"], "qubits_peak": reference["qubits_peak"]}
 
@@ -709,13 +768,13 @@ def calibrate_full(raw: dict, delta: float = 0.01, depths=None) -> dict:
         return {"T": result["priced"][0]["T"], "t_without_rotations": result["t_without_rotations"],
                 "rotations": result["rotations"], "qubits": result["qubits"], "qubits_peak": result["qubits_peak"]}
 
-    as_bands = _price_full(policy, lambda wx, wz: "bands", ("tree", (1,)), [delta])
+    as_bands = _price_full(policy, lambda wx, wz: "bands", ("tree", (1,)), [delta], sliced=sliced)       # freeing:D3
     if depths is None:
         longest = max(len(LP.ladder(c["wx"], c["wz"])) - 1 for c in as_bands["census"]["phase_products"])
         depths = range(1, longest + 3)
     results = {"engine": want, "bands": row(as_bands), "explicit": [], "sites": as_bands["census"]["sites"]}
     for depth in depths:
-        explicit = _price_full(policy, explicit_tree_at(LP, depth), ("explicit", depth), [delta], narrow=False)
+        explicit = _price_full(policy, explicit_tree_at(LP, depth), ("explicit", depth), [delta], narrow=False, sliced=sliced)  # freeing:D3
         results["explicit"].append({"levels": depth, **row(explicit)})
     results["agree"] = all({k: r[k] for k in want} == want for r in [results["bands"], *results["explicit"]])
     return results

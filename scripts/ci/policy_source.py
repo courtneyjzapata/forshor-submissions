@@ -92,8 +92,8 @@ _DEFAULT_FORMS = {   # name: (declaration after the name, boards where Lean read
     # The hybrid's Step 3 as built, `.borrowedHelper`, identical to omission.
     'submittedHybridStep3': (rf':[ \t]*{_SHOR}HybridStep3[ \t]*:=[ \t]*(?:\.|{_SHOR}HybridStep3\.)borrowedHelper',
                              _PP_BOARDS),
-    # The PhaseProduct leaf's default, rotations by Ross-Selinger, which prints nothing. PhaseProduct board only (Lean
-    # refuses any leaf on PhaseTripleProduct, `R:leaf-ptp`).
+    # The PhaseProduct leaf's default, rotations by Ross-Selinger, which prints nothing. PhaseProduct board only (a
+    # PhaseTripleProduct file takes a `rotations` leaf only, and other forms are `R:leaf-ptp`).
     'submittedPhaseLeaf': (rf':[ \t]*{_SHOR}PhaseLeaf[ \t]*:=[ \t]*(?:\.|{_SHOR}PhaseLeaf\.)rotations[ \t]+'
                            rf'(?:\.|{_SHOR}RotationBackend\.)rossSelinger', _PP_BOARDS),
 }
@@ -161,6 +161,12 @@ AQFT_SHIPPED_ONLY = ('the approximate-QFT driver is accepted only as one public 
 SLICED_ADD_NAME = 'slicedAdd'
 SLICED_SELECTOR = re.compile(r"(?<![\w'])slicedAdd(?![\w'])")
 _SLICED_FORMS = {SLICED_ADD_NAME: (r':[ \t]*Bool[ \t]*:=[ \t]*true', ('PolicySubmission',))}
+# freeing:D4 begin
+_SLICED_FORMS = {SLICED_ADD_NAME: (_SLICED_FORMS[SLICED_ADD_NAME][0], ('PolicySubmission', 'PTPPolicySubmission'))}
+# freeing:D4 end
+# freeing:D3 begin
+_SLICED_FORMS = {SLICED_ADD_NAME: (_SLICED_FORMS[SLICED_ADD_NAME][0], _SLICED_FORMS[SLICED_ADD_NAME][1] + ('TreePolicySubmission',))}
+# freeing:D3 end
 _SLICED_DECL = {name: re.compile(rf'def[ \t]+{name}[ \t]*{form}[ \t]*(?:\n|\Z)') for name, (form, _) in _SLICED_FORMS.items()}
 #: The leading sentence of every sliced-adder source refusal; the cause follows it after a colon.
 SLICED_REFUSAL = 'slicedAdd is not accepted as written'
@@ -175,6 +181,12 @@ SLICED_BOARD_ONLY = {
     'tree': ('the bit-sliced adder is a PhaseProduct band-policy option: it is declared inside `namespace PolicySubmission`, and a '
              'tree (`namespace TreePolicySubmission`) does not take it (R:sliced-tree)'),
 }
+# freeing:D4 begin
+del SLICED_BOARD_ONLY['ptp']                  # a PhaseTripleProduct policy takes the option (declared inside its own namespace)
+# freeing:D4 end
+# freeing:D3 begin
+del SLICED_BOARD_ONLY['tree']                 # a tree takes the option (declared inside its own namespace)
+# freeing:D3 end
 #: What a sliced adder is not priced beside, by name (the `R:` id is the stable part, as `R:aqft-*` is).
 SLICED_BESIDE = {
     'hybrid': 'the HRS-PP-hybrid comparator (`submittedComparator := .hrsPPHybrid`)',
@@ -549,7 +561,7 @@ FULL_BOARD_PRIMITIVE_LINES = {
 def declared_full_board_primitive(source):
     """The primitive (`'catalyticB2'` or `'adaptiveB3'`) that `source` declares in the shipped form
     (`FULL_BOARD_PRIMITIVE_LINES`) as its only mention of `submittedPrimitive`, directly inside
-    `namespace PolicySubmission` (a tree's `TreePolicySubmission`), with nothing continuing it; None for omission, the
+    `namespace PolicySubmission` (a tree's `TreePolicySubmission`; on `PTPPolicySubmission` only `catalyticB2`), with nothing continuing it; None for omission, the
     explicit default and any other mention (left to the intake's standing primitive refusal).
 
     The one recogniser of the form: `evaluation/intake_v2.py` (`full_board_primitive_declared`) reads the source with it,
@@ -571,6 +583,12 @@ def declared_full_board_primitive(source):
             namespace.pop()
     namespace = [name for name in namespace if name]   # a section does not change the namespace
     continued = found[0] + 1 < len(lines) and lines[found[0] + 1][:1].isspace() and lines[found[0] + 1].strip()
+    # freeing:F3 begin
+    if namespace == ['PTPPolicySubmission'] and not continued:
+        # A PhaseTripleProduct policy's `.catalyticB2` (priced as the triple board's own option, `ptp_primitive_overlay`);
+        # `.adaptiveB3` is no PhaseTripleProduct option here and keeps the standing refusal.
+        return 'catalyticB2' if lines[found[0]].rstrip() == FULL_BOARD_PRIMITIVE_LINES['catalyticB2'] else None
+    # freeing:F3 end
     if namespace not in (['PolicySubmission'], ['TreePolicySubmission']) or continued:
         return None
     line = lines[found[0]].rstrip()
@@ -665,7 +683,7 @@ def check_leaf_selector(text):
     (omitted, or the explicit default `.rotations .rossSelinger`, which prints nothing), else the declaration:
     `{"form": "rotations", "method": <label>}`, `{"form": "uniform"}` or `{"form": "cma", "units", "scale",
     "maxLeafBits", "rest"}`. Raises `ValueError` with `LEAF_REFUSAL` and the cause otherwise: any other spelling or
-    mention (`selector_cause`'s three classes), a second declaration, a leaf on the PhaseTripleProduct board
+    mention (`selector_cause`'s three classes), a second declaration, a `uniform` or `cma` leaf on the PhaseTripleProduct board
     (`R:leaf-ptp`), `rest` without `maxLeafBits` (`R:leaf-rest`), a leaf beside `submittedPrimitive := .catalyticB2`
     (`R:leaf-twice`), and a uniform or cma leaf beside an approximating driver, or any leaf beside a driver on the
     reference multiplication (`R:leaf-aqft`). Recognition is lexical; Lean decides validity."""
@@ -681,9 +699,26 @@ def check_leaf_selector(text):
     if LEAF_SELECTOR_NAME not in consumed and LEAF_SELECTOR_NAME not in defaults:
         return None
     number, line = _leaf_line(text)
+    # freeing:F2 begin
+    if consumed.get(LEAF_SELECTOR_NAME) == 'PTPPolicySubmission' and (m_ptp := _LEAF_PARSE.match(line.rstrip())) is not None \
+            and m_ptp['form'] == 'rotations':
+        # A PhaseTripleProduct policy takes a `rotations` leaf only (Lean's `Shor.OptIn.ptpLeafForm`); the explicit default
+        # `.rotations .rossSelinger` is omission. A declared primitive beside a printing leaf is `R:leaf-twice`
+        # (`Shor.OptIn.ptpLeafTwice`).
+        if m_ptp['method'] == 'rossSelinger':
+            return None
+        if _SELECTOR_TOKEN['submittedPrimitive'].search(without_default_selectors(text)):
+            raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-twice: `submittedPrimitive` and `submittedPhaseLeaf` '
+                             'both choose the leaf of a PhaseTripleProduct run; declare one of them')
+        return {'form': 'rotations', 'method': LEAF_METHOD_LABELS[m_ptp['method']]}
+    # freeing:F2 end
     if consumed.get(LEAF_SELECTOR_NAME) == 'PTPPolicySubmission':
-        raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-ptp: a PhaseProduct leaf is not offered on the '
-                         'PhaseTripleProduct board; remove it')
+        # freeing:F2 begin
+        raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-ptp: a PhaseTripleProduct policy takes a `rotations` leaf only '
+                         '(`.rotations .fallback`, `.rotations .mixedFallback` or `.rotations .direct`); a `uniform` or `cma` leaf is '
+                         'a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare a rotations '
+                         'leaf, or remove it')
+        # freeing:F2 end
     if LEAF_SELECTOR_NAME in defaults:      # Lean's `leafTwice p l = (p == .rossSelinger || l.isDefault)`: the explicit default
         return None                         # leaf is omission, so it passes beside B2 as it does beside anything
     if full_board_b2_declared(text):
@@ -710,10 +745,17 @@ def check_leaf_selector(text):
         raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-design: {why} (Lean\'s leafAttestable); every other '
                          'step backend and every QFT family\'s rotation backend overrides the leaf on its own sites')
     if declared is not None and check_aqft_selector(text):
-        if declared['form'] in ('uniform', 'cma') or not hybrid_declared(text):
+        # freeing:C1 begin -- beside the hybrid the driver is its cuts: every leaf form is priced there
+        # freeing:C4 begin -- on the reference multiplication a rotations leaf and the uniform form are priced (`export_v2.aqft_leaf`);
+        # the cma form is not built there (`export_v2.aqft_primitive` / C5: no driver-patched cma reference)
+        if not hybrid_declared(text) and declared['form'] == 'cma':
+        # freeing:C4 end
+        # freeing:C1 end
             raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-aqft: a {declared["form"]} leaf is declared beside an '
                              'approximate-QFT driver (`submittedAqftDriver`), and that pair is not priced together; '
                              'remove one of them')
+        # freeing:C5 end
+        # freeing:C4 end
     return declared
 
 
@@ -761,22 +803,31 @@ LEAF_HYBRID_STEP4 = ('submittedComparator := .hrsPPHybrid is refused together wi
                      'from submittedFullRunDesign.')
 #: Lean's `Shor.OptIn.leafDeclaredSemiclassical`.
 LEAF_DECLARED_SEMICLASSICAL = (
+    # freeing:G3 begin
     'submittedFullRunDesign is refused beside submittedPhaseLeaf on this readout (Shor.OptIn.leafDeclaredSemiclassical, '
-    'R:semiclassical): the leaf alone is accepted on the coherent readout, but the declared submittedFullRunDesign (its '
-    'step overrides, QFT families or rotation backends) is a full-run design, which is priced on the semiclassical '
-    'readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign and keep the leaf. On '
-    'the coherent readout the exponent QFT family alone, and with submittedComparator := .hrsPPHybrid a methods-only '
-    'design, are offered.')
+    'R:semiclassical): the readout is not declared in a form this check reads, so the design is not priced beside the '
+    'leaf. Omit submittedDesign for the coherent readout, or declare `readout := .semiclassical` exactly as the '
+    'template does; the leaf and the design are offered beside either.')
+    # freeing:G3 end
 
 
 def _design_beside_leaf_guard(text, number, value):
     """Lean's `primitiveDefaultStep` and `leafHybridStep4Field` on a declared full-run design's value: an explicit
     Ross-Selinger step beside catalyticB2 (either spelling), and any `step4` field beside the hybrid with a rotations or
     cma leaf. Each is refused by Lean's class."""
-    if (full_board_b2_declared(text) or uniform_leaf_declared(text)) and (step := _RS_STEP.search(value)):
+    # freeing:H6 begin
+    # An explicit Ross-Selinger step beside catalyticB2 (or the uniform leaf) keeps its rotations as rotations: priced by
+    # `export_v2.steps_compose` / the primitive's `keep_rs`, no longer refused beside the semiclassical readout (Lean's
+    # `bodyBesideLeaf?` keeps the line). The coherent reference run keeps the refusal.
+    if (full_board_b2_declared(text) or uniform_leaf_declared(text)) and (step := _RS_STEP.search(value)) \
+            and (not _measured_readout_declared(text)
+                 or (hybrid_declared(text) and any(m[0].startswith('step4') for m in _RS_STEP.finditer(value)))):
         raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, `{step[0]}`: {PRIMITIVE_DEFAULT_STEP}')
-    if _printing_leaf_declared(text) and hybrid_declared(text) and (step := _STEP4_FIELD.search(value)):
-        raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, `{step[0]}`: {LEAF_HYBRID_STEP4}')
+    # freeing:H6 end
+    # freeing:H5 begin -- a `step4` field beside the hybrid and a printing leaf names the hybrid's own Step 4 products when it is a
+    # synthesis method (Ross-Selinger included); a catalytic or kick step4 is refused beside the hybrid by the catalytic-step rule
+    # of `check_full_run_selector`, so the guard that stood here is lifted
+    # freeing:H5 end
 
 
 #: The fields of `Shor.FullRunDesign` a full-run design may set: the three QFT families the reference topology has, the
@@ -796,6 +847,34 @@ _COHERENT_DESIGN_FIELDS = ('exponent',)
 #: Step 1, 2 and 5 products. No QFT choice, catalytic step, Step 4 method or exponent family; the coherent run's exponent
 #: IQFT is reached by the global method.
 _COHERENT_METHOD_FIELDS = ('synthesis', 'step1', 'step2', 'step5', 'dataRotations', 'workRotations', 'comparatorRotations')
+# freeing:G1 begin
+#: A `scratch` field of a design (the family or its rotation backend). The HRS-PP-hybrid has no scratch register, so beside it
+#: the coherent readout does not take one (the old rule's refusal stands).
+_COMPARATOR_NAMED = re.compile(r"(?<![\w'.])submittedComparator(?![\w'])")
+_HYBRID_NO_SCRATCH = re.compile(r"(?<![\w'.])scratch(?:Rotations)?(?![\w'])")
+
+
+#: Lean's `coherentOffered` (`FullRunDesign.coherentSynthesisOnly || coherentWideOnly`), read off the literal: the exponent family or
+#: its rotation backend is set, or some synthesis field is set and no phase-product step is catalytic. A design that sets QFT
+#: families (or catalytic steps) alone beside the coherent readout has no Lean form, so the gate keeps the old refusal for it.
+_COHERENT_EXPONENT_SET = re.compile(r"(?<![\w'.])(?:exponent|exponentRotations)(?![\w'])")
+_COHERENT_SYNTHESIS_SET = re.compile(
+    r"(?<![\w'.])(?:synthesis|(?:data|work|scratch|comparator)Rotations|step[1245])[ \t]*:=[ \t]*some")
+
+
+def _coherent_offered(value):
+    if _COHERENT_EXPONENT_SET.search(value):
+        return True
+    return bool(_COHERENT_SYNTHESIS_SET.search(value)) and not _CATALYTIC_STEP.search(value)
+
+
+def _freed_coherent_fields(hybrid, rotation_families):
+    """The fields a design may set beside the coherent readout: the fields the semiclassical readout offers (with the
+    hybrid's `comparator` family and the rotation backends of `rotation_families`), and the exponent family with its
+    rotation backend."""
+    return (_HYBRID_DESIGN_FIELDS if hybrid else _DESIGN_FIELDS) + tuple(f'{f}Rotations' for f in rotation_families) \
+        + ('exponent', 'exponentRotations')
+# freeing:G1 end
 #: The `exponent` axis of `_REFUSED_AXES`, which the coherent readout lifts.
 _EXPONENT_AXIS = _REFUSED_AXES[-1]
 #: A phase-product step set to the catalytic route. It is priced on the reference multiplier's Step 1/2/4/5 products, so
@@ -859,6 +938,60 @@ def _coherent_readout_declared(text):
     return not _SELECTOR_TOKEN['submittedDesign'].search(without_default_selectors(text))
 
 
+# freeing:audit-fix F-6 begin -- Lean's `Shor.OptIn.fallbackNotCatalytic` and `Shor.OptIn.aqftNotStacked`, read off the design literal
+_FIELD_START = re.compile(r"(?<![\w'.])([A-Za-z_][\w'.]*)[ \t]*:=")
+_CATALYTIC_CHOICE = re.compile(r"(?<![\w'])\.catalytic(?![\w'])|(?<![\w'])QftBackend\.catalytic(?![\w'])")
+_NON_EXACT_CHOICE = re.compile(r"(?<![\w'])(?:\.|QftTarget\.)approximate(?![\w'])|(?<![\w'])(?:\.|QftBackend\.)catalytic(?![\w'])")
+_METHOD_VALUE = re.compile(r"some[ \t]*(?:\.|(?:Shor\.)?RotationBackend\.)(fallback|mixedFallback|direct)(?![\w'])")
+_ROLE_FAMILY = {'work': 'work', 'dataCarry': 'data', 'scratch': 'scratch'}
+
+
+def _design_fields(value):
+    """`{field: value text}` of a design literal's own level (`value` is the declaration's value, whitespace-collapsed, and a
+    literal `_design_literal_problem` has already accepted): a brace literal, or the fields after `where`."""
+    text = value.strip()
+    if text.startswith('{'):
+        text = text[1:text.rfind('}')]
+    depth, level = 0, []
+    for char in text:
+        level.append(depth)
+        depth += 1 if char in _OPEN else -1 if char in _CLOSE else 0
+    marks = [m for m in _FIELD_START.finditer(text) if level[m.start()] == 0]
+    return {m[1]: text[m.end():(marks[i + 1].start() if i + 1 < len(marks) else len(text))].strip().rstrip(',').strip()
+            for i, m in enumerate(marks)}
+
+
+def _driver_roles(text):
+    """The roles the declared approximate-QFT driver approximates (a role set to anything but `.exact`), `[]` for none."""
+    line = next((l for l in text.split('\n') if re.match(r'def[ \t]+submittedAqftDriver\b', l)), None)
+    if line is None:
+        return []
+    return [m[1] for m in re.finditer(r"(work|dataCarry|scratch)[ \t]*:=[ \t]*([^\s,}]+)", line)
+            if not (m[2] == '.exact' or m[2].endswith('AqftChoice.exact'))]
+
+
+def check_design_pairs(text, value, number):
+    """Two refusals Lean makes by name that the gate left to the build: a catalytic QFT choice on a family whose own rotation
+    backend names a synthesis method (`R:fallback-catalytic`), and a driver role beside the family it builds with a
+    non-default choice (`R:aqft-stacked`). Read off a design literal the gate has accepted; a value it cannot classify is
+    left to Lean. Raises `ValueError`."""
+    fields = _design_fields(value)
+    for family in ('exponent', 'data', 'work', 'scratch', 'comparator'):
+        method = _METHOD_VALUE.search(fields.get(f'{family}Rotations', ''))
+        if method and _CATALYTIC_CHOICE.search(fields.get(family, '')):
+            raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, R:fallback-catalytic: the `{family}` QFT family is catalytic and its '
+                             f'rotation backend names the method `{method[1]}`; a catalytic family applies its kept phases as exact '
+                             'additions into the shared phase gradient, so it has no synthesised rotation for a method to synthesise. '
+                             "Drop that family's rotation backend, or use the Ross-Selinger backend for the family")
+    for role in _driver_roles(text):
+        family = _ROLE_FAMILY[role]
+        if _NON_EXACT_CHOICE.search(fields.get(family, '')):
+            raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, R:aqft-stacked: the approximate-QFT driver approximates its `{role}` role, '
+                             f'which builds the same transforms as the `{family}` QFT family, and this declaration also sets that family to a '
+                             "catalytic or approximate choice. Remove the family's choice or the driver's role")
+# freeing:audit-fix F-6 end
+
+
 def check_full_run_selector(text):
     """The full-run selector gate, for comment-stripped source. Returns True when the source declares a full-run
     design that is accepted, False when it declares none (omitted, or the explicit default `.reference`).
@@ -895,6 +1028,10 @@ def check_full_run_selector(text):
     # The synthesis-method assignments the gate admits are set aside before the axis rule.
     rotation_families = _HYBRID_FALLBACK_FAMILIES if hybrid else _FALLBACK_FAMILIES
     axes = _synthesis_assignment(rotation_families, hybrid).sub(' ', value)
+    # freeing:G2 begin
+    if _coherent_readout_declared(text):
+        axes = _synthesis_assignment(('exponent',), hybrid).sub(' ', axes)    # `exponentRotations := some <method>` names a site there
+    # freeing:G2 end
     # `comparatorRotations` is named before the rotation-value rule so that, without the hybrid, it is refused as the
     # comparator family it is, not as an anonymous `fallback`.
     for pattern, what in (() if hybrid else (('comparatorRotations', _COMPARATOR_AXIS[1]),)) + refused + \
@@ -906,40 +1043,74 @@ def check_full_run_selector(text):
                              'catalytic phase-product steps and synthesis methods (fallback, mixedFallback, direct) on the '
                              'reference topology')
     if (step := _CATALYTIC_STEP.search(value)):
-        if hybrid:
+        # freeing:A1 begin
+        # Beside the hybrid a catalytic Step 1, 2 or 5 is the reference macro (`export_v2.steps_compose.project_hybrid`); a
+        # catalytic Step 4 names the scratch comparator's product, which the hybrid removes, and stays refused.
+        if hybrid and (not _measured_readout_declared(text) or full_board_b2_declared(text) or uniform_leaf_declared(text)
+                       or _printing_leaf_declared(text) or any(m[0] == 'step4' for m in _CATALYTIC_STEP.finditer(value))):
             raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, this declaration sets a catalytic phase-product step '
                              f'(`{step[0]}`) beside `{SHIPPED_HYBRID_FORM}`; a catalytic step is priced on the reference '
                              "multiplier's Step 1, 2, 4 and 5 products, and the HRS streamed comparator builds its own, so "
                              'remove the step or keep the scratch comparator')
-        if (rotation := _synthesis_assignment(rotation_families, hybrid).search(value)):
+        # freeing:A1 end
+        # freeing:E1 begin
+        # A catalytic step beside a synthesis method is priced as one expected price on the step's deterministic base
+        # (`fallback_overlay.priced_of` over the composed block); the refusal of the pair is lifted beside the measured
+        # readout, where the composed price is built (the coherent reference run keeps its refusal text).
+        # freeing:G2 begin -- on the coherent readout the exponent's rotation backend is a method site too
+        if (not _measured_readout_declared(text) or _printing_leaf_declared(text)) \
+                and (rotation := _synthesis_assignment(
+                    rotation_families + (('exponent',) if _coherent_readout_declared(text) else ()), hybrid).search(value)):
+        # freeing:G2 end
             raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, this declaration sets a catalytic phase-product step '
                              f'(`{step[0]}`) together with a synthesis method (`{rotation[0]}`), and the two are '
                              'not priced together; remove one of them')
-    if hybrid and (step4 := _STEP4_METHOD.search(value)):
-        raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, this declaration sets a synthesis method on Step 4 '
-                         f'(`{step4[0]}`) beside `{SHIPPED_HYBRID_FORM}`; a Step 4 method names the scratch '
-                         "comparator's work x scratch product, which the hybrid removes, so beside the hybrid step "
-                         'methods take Steps 1, 2 and 5')
+        # freeing:E1 end
+    # freeing:A2 begin -- a method on step4 beside the hybrid names the hybrid's own P4 sites (`export_v2/hybrid_compose.py`
+    # split_rotations); the refusal that stood here (`_STEP4_METHOD` beside `hybrid`) is lifted, a catalytic step4 stays
+    # refused by the catalytic-step rule above
+    # freeing:A2 end
     if check_aqft_selector(text):
-        if (step := _CATALYTIC_STEP.search(value)):
-            raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, this declaration sets a catalytic phase-product step '
-                             f'(`{step[0]}`) beside an approximate-QFT driver (`submittedAqftDriver`); each divides the '
-                             "run's synthesis pool by its own rule, and the two are not priced together "
-                             '(R:aqft-catalytic-step, `Shor.OptIn.aqftCatalyticStep`)')
-        if not hybrid and (method := _synthesis_method(rotation_families, value)):
-            raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, this declaration sets a synthesis method '
-                             f'(`{method[0]}`) beside an approximate-QFT driver (`submittedAqftDriver`); the driver\'s '
-                             'transforms have their own rotation inventory and division of the pool, and the two are '
-                             'not priced together (R:aqft-synthesis, `Shor.OptIn.aqftSynthesis`)')
+        # freeing:C2 begin
+        # A catalytic step beside the driver is priced in ONE division of the pool (`export_v2.steps_compose.project_driver`:
+        # the driver's allowance, the families' and the steps' carved together, the gradient prepared once); on the hybrid the
+        # driver is its cuts, carved once, and the steps beside them are `project_hybrid`'s: no longer refused.
+        # freeing:C2 end
+        # freeing:C4 begin
+        # A synthesis method beside the reference driver is priced on the driver-patched census; a method on a family a
+        # driver role builds is refused by Lean (`Shor.OptIn.aqftSynthesis`) and by the intake (`R:aqft-synthesis`).
+        # freeing:C4 end
+        pass
     first, end = _declaration_span(lines, index)
     where = re.search(r":=|(?<![\w'])where(?![\w'])", '\n'.join(lines[first:end]))[0] == 'where'
+    # freeing:G1 begin
+    freed_coherent = _coherent_readout_declared(text) and not (
+        (hybrid or _COMPARATOR_NAMED.search(text)) and _HYBRID_NO_SCRATCH.search(value)) and (
+        where or value.lstrip().startswith('{'))                # a value that is no structure literal keeps the old refusal
+    # freeing:integration begin -- beside the coherent readout (the reference run as the HRS-PP-hybrid) a design the Lean superset does
+    # not offer (`coherentOffered`: QFT families or catalytic steps alone, no exponent family and no method) keeps the old refusal
+    if freed_coherent and not _coherent_offered(value):
+        freed_coherent = False
+    # freeing:integration end
+    # freeing:G1 end
     coherent_methods = False
-    if hybrid and not coherent and _coherent_readout_declared(text) and _synthesis_method(rotation_families, value):
+    if hybrid and not coherent and not freed_coherent and _coherent_readout_declared(text) and _synthesis_method(rotation_families, value):
         if (problem := _design_literal_problem(value, where, _COHERENT_METHOD_FIELDS)) is not None:
             raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, beside the coherent readout and `{SHIPPED_HYBRID_FORM}` a '
                              f'full-run design holds synthesis methods alone (`synthesis`, `dataRotations`, `workRotations`, '
                              f'`comparatorRotations`, and `step1`, `step2`, `step5`), and this declaration does not: {problem}')
         coherent_methods = True
+    # freeing:G1 begin
+    if freed_coherent:
+        # Beside the coherent readout a design is ruled on as beside the semiclassical one (`fields` below), with the
+        # `exponent` family and its rotation backend added: the exponent register's inverse QFT is a site of that run.
+        # The one exception stays refused above by the old rule: `scratch` beside the hybrid, which has no scratch register.
+        if (problem := _design_literal_problem(value, where, _freed_coherent_fields(hybrid, rotation_families))) is not None:
+            raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, this declaration cannot be read as a design: {problem}; a '
+                             'full-run design is written as one structure literal that sets only the QFT families, '
+                             '`{ data := some ⟨..⟩, work := some ⟨..⟩, scratch := some ⟨..⟩ }` (or the same fields after `where`)')
+        coherent, coherent_methods = False, True
+    # freeing:G1 end
     if not _measured_readout_declared(text) and not coherent and not coherent_methods:
         if _printing_leaf_declared(text):
             raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, {LEAF_DECLARED_SEMICLASSICAL}')
@@ -956,6 +1127,7 @@ def check_full_run_selector(text):
         raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, this declaration cannot be read as a design: {problem}; a full-run '
                          'design is written as one structure literal that sets only the QFT families, '
                          '`{ data := some ⟨..⟩, work := some ⟨..⟩, scratch := some ⟨..⟩ }` (or the same fields after `where`)')
+    check_design_pairs(text, value, number)      # freeing:audit-fix F-6
     namespace = []
     for line in lines[:index]:
         stripped = line.strip()
@@ -979,6 +1151,11 @@ def check_full_run_selector(text):
     if 'submittedFullRunDesign' in default_selectors(text)[1]:
         raise ValueError(f'{FULL_RUN_REFUSAL}: {_twice(text, "submittedFullRunDesign")}')
     return True
+
+
+#: A field of a full-run design literal set to a value the plan treats as omission (Ross-Selinger, exact, or `none`).
+_EXPLICIT_DEFAULT_FIELD = re.compile(
+    r"(?<![\w'.])[A-Za-z_][\w'.]*[ \t]*:=[ \t]*(?:none|some[ \t]*(?:\.rossSelinger|⟨[ \t]*\.rossSelinger[ \t]*,[ \t]*\.exact[ \t]*⟩))(?![\w'])")
 
 
 def declared_coherent_design(source):
@@ -1097,14 +1274,28 @@ def _sliced_beside(text, number):
                          f'(R:sliced-{key}); remove one of them')
     if check_leaf_selector(text) is not None:
         refuse('leaf')
-    if hybrid_declared(text):
-        refuse('hybrid')
-    if check_aqft_selector(text):
-        refuse('aqft')
+    # freeing:D3 begin
+    if _TREE_NAMESPACE_LINE.search(text):      # a tree is priced beside the coherent run, the readout and the QFT design only
+        for declared_here, key in ((hybrid_declared(text), 'hybrid'), (check_aqft_selector(text), 'aqft'),
+                                   (full_board_b2_declared(text), 'full-primitive')):
+            if declared_here:
+                refuse(key)
+    # freeing:D3 end
+    # freeing:D1 begin
+    hybrid_declared(text)              # the comparator is priced under the option; a malformed form keeps its own refusal
+    # freeing:D1 end
+    # freeing:D2 begin
+    check_aqft_selector(text)          # an aqft driver is priced under the option; a malformed form keeps its own refusal
+    # freeing:D2 end
     residual = without_default_selectors(text)
-    if full_board_b2_declared(text):
+    # freeing:D5 begin
+    # `catalyticB2` in its one published form is priced under the option (its PhaseProduct board and the full board); any other
+    # mention of the primitive selector is the standalone primitive's and is refused as before.
+    b2 = declared_full_board_primitive(text) == 'catalyticB2'
+    if full_board_b2_declared(text) and not b2:
         refuse('full-primitive')
-    if _SELECTOR_TOKEN['submittedPrimitive'].search(residual):
+    # freeing:D5 end
+    if _SELECTOR_TOKEN['submittedPrimitive'].search(residual) and not b2:      # freeing:D5
         refuse('primitive')
     if check_full_run_selector(text):
         value = _declared_value(residual.split('\n'), residual.count('\n', 0, FULL_RUN_SELECTOR.search(residual).start()))
@@ -1132,7 +1323,7 @@ def check_sliced_selector(text):
             raise ValueError(f'{SLICED_REFUSAL}: line {declared[1]}, `{SLICED_ADD_NAME}` is declared twice, at lines {declared[0]} '
                              f'and {declared[1]}; declare it exactly once (R:sliced-twice)')
         for board, namespace in (('tree', 'TreePolicySubmission'), ('ptp', 'PTPPolicySubmission')):
-            if re.search(rf'^[ \t]*namespace[ \t]+{namespace}[ \t]*$', text, re.M):
+            if board in SLICED_BOARD_ONLY and re.search(rf'^[ \t]*namespace[ \t]+{namespace}[ \t]*$', text, re.M):      # freeing:D4
                 raise ValueError(f'{SLICED_REFUSAL}: line {number}, {SLICED_BOARD_ONLY[board]}')
         raise ValueError(f'{SLICED_REFUSAL}: line {number}, {SLICED_SHIPPED_ONLY}')
     number = next(n for n, line in enumerate(text.split('\n'), 1) if re.match(rf"def[ \t]+{SLICED_ADD_NAME}(?![\w'])", line))
@@ -1172,6 +1363,20 @@ def declared_pp_entry(source):
     return check_pp_entry_selector(strip_lean_comments(source))
 
 
+# freeing:pp-parity begin -- the archive counts a design only when it changes a price: a literal whose every field is the explicit
+# default (`some .rossSelinger`, `some ⟨.rossSelinger, .exact⟩`, `none`) is the plain row, so it names no entry. Routing (which build the
+# verifier runs) still reads `declared_coherent_design`; only the entry rule reads this.
+def _coherent_design_changes_a_price(source):
+    text = strip_lean_comments(source)
+    if not declared_coherent_design(source):
+        return False
+    residual = without_default_selectors(text)
+    number, _ = selector_cause(residual, 'submittedFullRunDesign')
+    value = _declared_value(residual.split('\n'), number - 1)
+    return _EXPLICIT_DEFAULT_FIELD.sub(' ', value).count(':=') > 0
+# freeing:pp-parity end
+
+
 def declared_order_finding_design(source):
     """Whether `source` declares a design that re-prices the full order-finding board only, read lexically before any
     build: the semiclassical readout, the HRS-PP-hybrid comparator, a full-run design beside the coherent readout (which
@@ -1179,7 +1384,7 @@ def declared_order_finding_design(source):
     PhaseProduct-board entry as its input (`phaseProductEntry`). The publish job decides the same question again from the
     compiled document (`archive_policy.order_finding_axes`); this is the early refusal. `ValueError` for a declaration one
     of the recognisers refuses."""
-    return (declared_readout(source) == 'semiclassical' or declared_comparator(source) or declared_coherent_design(source)
+    return (declared_readout(source) == 'semiclassical' or declared_comparator(source) or _coherent_design_changes_a_price(source)
             or declared_aqft(source))
 
 
@@ -1328,14 +1533,21 @@ def validate(source, *, qualify_full_run=False):
     default_full_run = design_full_run or 'submittedFullRunDesign' in default_selectors(text)[1]
     hybrid = check_comparator_selector(text)
     default_comparator = hybrid or any(name in default_selectors(text)[1] for name in COMPARATOR_SELECTORS)
-    if check_aqft_selector(text) and full_board_b2_declared(text):
-        number = text[:_FULL_BOARD_B2.search(text).start()].count('\n') + 1
-        raise ValueError(f'{AQFT_REFUSAL}: line {number}, `submittedPrimitive := .catalyticB2` is declared beside an '
-                         'approximate-QFT driver (`submittedAqftDriver`), and that pair is not qualified (Lean\'s '
-                         'aqftExclusive); remove one of them')
+    # freeing:C1 begin -- beside the hybrid the driver is its cuts, and catalyticB2 is priced on them
+    # freeing:C5 begin -- and on the reference multiplication catalyticB2 is priced on the driver-patched census
+    # (`export_v2.aqft_primitive`): the pair `.catalyticB2` + `submittedAqftDriver` is refused on neither topology; the call stays,
+    # it is the gate's check of the driver's own form
+    check_aqft_selector(text)
+    # freeing:C1 end
+    # freeing:C5 end
     aqft = aqft_mentioned(text)
     check_leaf_selector(text)
     leaf = leaf_mentioned(text)
+    # freeing:F2 begin
+    # A PhaseTripleProduct leaf is a `rotations` method and has no use for the full-run framework (which a PhaseProduct leaf
+    # may import for its steps): beside it that import stays the one an ordinary submission may not make.
+    leaf_imports = {LEAF_IMPORT} if _BOARD_NAMESPACE.findall(text) == ['PTPPolicySubmission'] else {LEAF_IMPORT, FULL_RUN_IMPORT}
+    # freeing:F2 end
     header = True
     for number, line in enumerate(text.splitlines(), 1):
         line = line.strip()
@@ -1354,7 +1566,7 @@ def validate(source, *, qualify_full_run=False):
             allowed = (ALLOWED_IMPORTS | ({FULL_RUN_IMPORT} if qualify_full_run or default_full_run else set())
                        | ({COMPARATOR_IMPORT} if default_comparator else set())
                        | ({AQFT_IMPORT} if aqft else set())
-                       | ({LEAF_IMPORT, FULL_RUN_IMPORT} if leaf else set()))
+                       | (leaf_imports if leaf else set()))   # freeing:F2
             if (unapproved := [m for m in modules if m not in allowed]):
                 if COMPARATOR_IMPORT in unapproved:
                     raise ValueError(f'{IMPORT_REFUSAL}: line {number} imports {COMPARATOR_IMPORT}, which an ordinary '

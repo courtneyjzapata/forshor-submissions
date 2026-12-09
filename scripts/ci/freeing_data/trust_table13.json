@@ -1,0 +1,127 @@
+{
+ "schema": "freeing.trust-table13/v1",
+ "source": "evaluation/starter/pack/AGENT_RULES.md",
+ "baseCommit": "0e9df76fad68531f00ecee0c92c63e269c45a84d",
+ "rows": [
+  {
+   "key": "any_t",
+   "case": "Any T count",
+   "say": "`T counted in Python (Qualtran), not proved in Lean.`",
+   "exact": [
+    "T counted in Python (Qualtran), not proved in Lean."
+   ]
+  },
+  {
+   "key": "any_q",
+   "case": "Any Q",
+   "say": "`Q is the live-qubit peak, a formula over the policy's widths, not proved in Lean for this policy.`",
+   "exact": [
+    "Q is the live-qubit peak, a formula over the policy's widths, not proved in Lean for this policy."
+   ]
+  },
+  {
+   "key": "any_q_fallback",
+   "case": "Any Q, with fallback or mixed fallback",
+   "say": "Do not count the measured ancilla of the method in a Q that you call proved.",
+   "exact": []
+  },
+  {
+   "key": "pp_checked",
+   "case": "A PhaseProduct policy that passed the policy check",
+   "say": "`Policy Lean-verified at exact widths`",
+   "exact": [
+    "Policy Lean-verified at exact widths"
+   ]
+  },
+  {
+   "key": "ptp_checked",
+   "case": "A PhaseTripleProduct policy that passed the harness",
+   "say": "`Policy Lean-verified at exact widths (PhaseTripleProduct harness, ForShor's Shor.PTP)`",
+   "exact": [
+    "Policy Lean-verified at exact widths (PhaseTripleProduct harness, ForShor's Shor.PTP)"
+   ]
+  },
+  {
+   "key": "ptp_option_q",
+   "case": "A PhaseTripleProduct policy that passed the harness and has a leaf, `.catalyticB2`, or a sliced adder",
+   "say": "`Policy Lean-verified at exact widths (PhaseTripleProduct harness, ForShor's Shor.PTP)` Then say that the row's Q is the PhaseTripleProduct board's Q plus any extra qubits the option adds (none for the sliced adder), a priced count, and that the option's T is counted in Python (Qualtran), not proved in Lean.",
+   "exact": [
+    "Policy Lean-verified at exact widths (PhaseTripleProduct harness, ForShor's Shor.PTP)"
+   ]
+  },
+  {
+   "key": "full_run",
+   "case": "A full run that passed the ForShor check",
+   "say": "`ForShor policy-verified`",
+   "exact": [
+    "ForShor policy-verified"
+   ]
+  },
+  {
+   "key": "qft_design",
+   "case": "A QFT design",
+   "say": "`ForShor attests the declared design; its approximate or catalysed QFTs are priced, not proved in Lean.`",
+   "exact": [
+    "ForShor attests the declared design; its approximate or catalysed QFTs are priced, not proved in Lean."
+   ]
+  },
+  {
+   "key": "catalytic_step",
+   "case": "A catalytic step",
+   "say": "`ForShor attests the declared design; the catalytic steps' T, widths and error bounds are priced, not proved in Lean.`",
+   "exact": [
+    "ForShor attests the declared design; the catalytic steps' T, widths and error bounds are priced, not proved in Lean."
+   ]
+  },
+  {
+   "key": "synthesis",
+   "case": "A synthesis method",
+   "say": "`An expected T, priced, not proved in Lean.`",
+   "exact": [
+    "An expected T, priced, not proved in Lean."
+   ]
+  },
+  {
+   "key": "mixed_fallback",
+   "case": "Mixed fallback, in addition",
+   "say": "`It assumes a fresh, independent random draw at every rotation on every shot.`",
+   "exact": [
+    "It assumes a fresh, independent random draw at every rotation on every shot."
+   ]
+  },
+  {
+   "key": "tree_plain",
+   "case": "A tree that passed `./forshor check`, has no sliced adder, and has none of the parts of the next two rows",
+   "say": "`Tree Lean-verified: the lowered circuit is the signed phase product at every width. Its PhaseProduct-board live-qubit peak at n = 2048 is proved, and so is the live-qubit peak of the plain balanced order-finding circuit through the tree.`",
+   "exact": [
+    "Tree Lean-verified: the lowered circuit is the signed phase product at every width. Its PhaseProduct-board live-qubit peak at n = 2048 is proved, and so is the live-qubit peak of the plain balanced order-finding circuit through the tree."
+   ]
+  },
+  {
+   "key": "tree_parts",
+   "case": "A tree that passed `./forshor check`, has no sliced adder, and has a readout, a QFT design, catalytic steps, the HRS comparator, `submittedAqftDriver`, or a synthesis method",
+   "say": "`Tree Lean-verified: the lowered circuit is the signed phase product at every width. Its PhaseProduct-board live-qubit peak at n = 2048 is proved.` Then say that the harness evaluates the full-board Q and does not prove it.",
+   "exact": [
+    "Tree Lean-verified: the lowered circuit is the signed phase product at every width. Its PhaseProduct-board live-qubit peak at n = 2048 is proved."
+   ]
+  },
+  {
+   "key": "tree_leaf",
+   "case": "A tree that passed `./forshor check` and has a leaf other than the default of Table 10",
+   "say": "Say that the harness evaluates the full-board Q and does not prove it. For the PhaseProduct-board peak, follow RULE-165.",
+   "exact": []
+  },
+  {
+   "key": "tree_b2",
+   "case": "A tree with `.catalyticB2` or a `.uniform` leaf",
+   "say": "Do not say that Lean proves any Q of the tree. Use the words of the row Any Q.",
+   "exact": []
+  },
+  {
+   "key": "tree_sliced_q",
+   "case": "A tree policy with a sliced adder",
+   "say": "Say that the tree's Q is a priced count (the PhaseProduct board's priced Q), not proved in Lean, and not a kernel-checked number; the tree's T is counted in Python (Qualtran).",
+   "exact": []
+  }
+ ]
+}

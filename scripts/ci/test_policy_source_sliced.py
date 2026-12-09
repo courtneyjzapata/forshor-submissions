@@ -74,13 +74,16 @@ class SlicedAddGate(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, ps.SLICED_REFUSAL):
             ps.validate(src('@[reducible]\n' + SLICED))
 
-    def test_other_namespaces_and_a_tree_are_refused_by_name(self):
-        with self.assertRaisesRegex(ValueError, rf'{ps.SLICED_REFUSAL}.*R:sliced-ptp'):
-            ps.validate(src(SLICED, namespace='PTPPolicySubmission'))
+    def test_a_ptp_policy_and_a_tree_take_it_and_other_namespaces_are_refused_by_name(self):
+        # freeing:D4 -- the PhaseTripleProduct namespace is a board the option is priced on
+        self.assertTrue(ps.declared_sliced_add(src(SLICED, namespace='PTPPolicySubmission')))
         tree = (HEAD + 'namespace TreePolicySubmission\n\nopen Shor Operations\n\n' + SLICED + '\ndef policy : ShorTreeSubmission := Shor.ShorTreeSubmission.leaf\n'
                 'end TreePolicySubmission\n')
-        with self.assertRaisesRegex(ValueError, rf'{ps.SLICED_REFUSAL}.*R:sliced-tree'):
-            ps.validate(tree)
+        ps.validate(tree)                                                            # freeing:D3: a tree takes the option
+        self.assertTrue(ps.declared_sliced_add(tree))
+        beside = tree.replace(SLICED, SLICED + 'def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid\n')
+        with self.assertRaisesRegex(ValueError, r'R:sliced-hybrid'):                  # beside the coherent run, the readout and the design only
+            ps.declared_sliced_add(beside)
         with self.assertRaisesRegex(ValueError, ps.SLICED_REFUSAL):
             ps.validate(src(SLICED, namespace='Elsewhere'))
         with self.assertRaisesRegex(ValueError, ps.SLICED_REFUSAL):                 # outside the namespace
@@ -103,14 +106,21 @@ class SlicedAddGate(unittest.TestCase):
         ps.validate(s)
         self.assertTrue(ps.declared_sliced_add(s))
 
+    def test_the_freed_pairs_are_priced_not_refused(self):
+        # freeing:D1, D2, D5 -- the hybrid comparator, an approximate-QFT driver and catalyticB2 compose with the option
+        cases = {
+            'D1': src('def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid\n' + MEASURED + SLICED, head=HEAD + CMP),
+            'D2': src(MEASURED + 'def submittedAqftDriver : Shor.AqftDriver := { work := .directCT 85 }\n' + SLICED,
+                      head=HEAD + AQFT),
+            'D5': src(MEASURED + 'def submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2\n' + SLICED,
+                      head=HEAD + 'import ForShor.ShorVerification.Framework.PrimitiveSynthesis\n'),
+        }
+        for name, s in cases.items():
+            with self.subTest(name=name):
+                self.assertTrue(ps.declared_sliced_add(s))
+
     def test_it_is_refused_beside_each_option_it_does_not_compose_with(self):
         cases = {
-            'R:sliced-hybrid': src('def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid\n' + MEASURED + SLICED,
-                                   head=HEAD + CMP),
-            'R:sliced-aqft': src(MEASURED + 'def submittedAqftDriver : Shor.AqftDriver := { work := .directCT 85 }\n' + SLICED,
-                                 head=HEAD + AQFT),
-            'R:sliced-full-primitive': src(MEASURED + 'def submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2\n' + SLICED,
-                                           head=HEAD + 'import ForShor.ShorVerification.Framework.PrimitiveSynthesis\n'),
             'R:sliced-primitive': src('def submittedPrimitive : Shor.PrimitiveSynthesis := .adaptiveB3\n' + SLICED,
                                       head=HEAD + 'import ForShor.ShorVerification.Framework.PrimitiveSynthesis\n'),
             'R:sliced-synthesis': src(MEASURED + design('dataRotations := some .fallback') + SLICED, head=HEAD + FULL),

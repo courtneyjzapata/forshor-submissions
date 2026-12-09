@@ -177,7 +177,7 @@ def test_a_comment_line_that_begins_with_a_namespace_does_not_declare_it():
 
 # --- C11: `readout qualification only supports PhaseProduct` came from two sites ----------------
 
-def test_the_readout_qualification_board_refusal_says_which_entry_refused(tmp_path):
+def test_the_readout_qualification_board_refusal_says_which_entry_refused(tmp_path, monkeypatch):
     # Production change that would fail this: reverting either parenthetical on the two
     # "readout qualification only supports PhaseProduct" refusals (intake_v2.py's ForShor-build
     # entry and its intake entry). They were byte-identical, so an operator reading a refused run
@@ -186,8 +186,10 @@ def test_the_readout_qualification_board_refusal_says_which_entry_refused(tmp_pa
     ANCHOR = "readout qualification only supports PhaseProduct"
     at_intake = refusal(lambda: intake_v2.policy_from_lean(None, "namespace PTPPolicySubmission\n", tmp_path,
                                                            tmp_path, qualify_readout=True)).reason
+    # A kind the readout route does not take (the PhaseTripleProduct kind is taken since row F2): a registered third kind.
+    monkeypatch.setitem(intake_v2.FORSHOR_KINDS, "other", intake_v2.FORSHOR_KINDS["pp"])
     at_build = refusal(lambda: intake_v2.forshor_build(tmp_path, "namespace PTPPolicySubmission\n", tmp_path / "b",
-                                                       kind="ptp", qualify_readout=True)).reason
+                                                       kind="other", qualify_readout=True)).reason
     for reason in (at_intake, at_build):
         assert reason.startswith(ANCHOR), reason
     assert at_intake != at_build, (at_intake, at_build)

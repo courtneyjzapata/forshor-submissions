@@ -152,6 +152,10 @@ class TreeProvider(PhaseProduct):
         self.policy = self.run.policy
         from .canon import policy_digest
         self._key = ("tree", tuple(raw["tree"]), policy_digest(self.policy.to_json()))
+        # freeing:I1 begin
+        if raw["scratch_negation"]:                  # a scratch-negation tree is never the one-qubit tree's cache key
+            self._key += ("scratch",)
+        # freeing:I1 end
         self._coherent: Dict[float, dict] = {}
 
     def __eq__(self, other):

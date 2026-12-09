@@ -24,7 +24,7 @@ One JSON object (UTF-8, at most 2,000,000 bytes):
 | `point_order` | The order in which the program consumes the points: `"z"` (an integer), `"1/m"` or `"-1/m"`, `"inf"`. Distinct and unisolvent. The site's panel files (`policyJson`) spell this key `pointOrder`; `starter.py` accepts either spelling (a band that carries both with different values is refused). |
 | `operations` | `["addScaled", dst, src, sign, shift]` (sign +1 or −1, dst ≠ src), `["negate", i]`, `["shiftL", i, n]`, `["shiftR", i, n]` (exact division only), `["phaseProduct", i]`, on registers 0 to k − 1. The program consumes the points in order, restores the registers, and satisfies the exact Toom-Cook identity. |
 | widths | **Do not declare widths.** The board derives the exact widths and prices at them. Any `declared_ladder`, `ladder`, `widths`, `child_width` (and similar) is ignored, with a notice. It is never passed to Lean (`starter.py lean-input` drops it). The derived width of a table is the least width at which every value the program ever holds fits, **intermediate values included**, so a `shiftL` / `shiftR` pair that makes a register briefly larger raises it (see "Widths and shift pairs" below). |
-| `negation` | Optional: `"oneQubit"` (ForShor's default, `Shor.NegationMethod`) or `"scratch"`. The boards, and this pack, price every policy under `oneQubit`. A policy that asks for `scratch` is **refused by `starter.py`** (a number for it would be wrong), and its meaning is in section 3. |
+| `negation` | Optional: `"oneQubit"` (ForShor's default, `Shor.NegationMethod`) or `"scratch"`. A tables file takes `oneQubit` only: a file that asks for `scratch` is **refused by `starter.py` and by the hosted check**. Ask for the scratch negation with `negation := .scratch` in `Policy.lean`; its meaning is in section 3. |
 | `name` | Optional, at most 200 characters. Table JSON is not a circuit-design selection format: a policy or band field requesting readout, QFT, multiplier, primitive-synthesis or full-run-design options is refused whatever its value. The Lean file declares the design (section 2). |
 
 The site also reads `{"policy": {...}}` and `{"policies": [...]}` (at most 8 policies per file).
@@ -342,8 +342,8 @@ def submittedFullRunDesign : Shor.FullRunDesign :=
 * beside the HRS streamed comparator every method is offered at the comparator run's own sites: through `synthesis`,
   the families' fields (`dataRotations`, `workRotations` and `comparatorRotations`; the comparator has no scratch family)
   and the steps' fields `step1`, `step2` and `step5`, which there name the comparator's own Step 1 (load), Step 2
-  (subtract) and Step 5 (unload) phase products. A method on `step4` is refused beside it: Step 4 names the scratch
-  comparator's product, which the streamed comparator removes. Their rotations are read
+  (subtract) and Step 5 (unload) phase products. A method on `step4` names the streamed comparator's own Step 4
+  products there. Their rotations are read
   off the comparator's census, priced at that run's own ε by the same laws and table, and its rotation total R counts
   every rotation of the comparator run.
 * refused: `exponentRotations` (the semiclassical run has no exponent QFT), a method on a catalytic family, a selective
@@ -355,11 +355,13 @@ accepted in these two forms. Both are priced, published and ranked on the full b
 row's pool.
 
 * *On the coherent readout.* The file leaves `submittedDesign` out, or writes `{ readout := .coherent }`, declares
-  `submittedComparator := .hrsPPHybrid` and a `submittedFullRunDesign` that carries synthesis methods only:
-  `synthesis`, `dataRotations`, `workRotations`, `comparatorRotations`, `step1`, `step2`, `step5`, each `.fallback`,
-  `.mixedFallback`, `.direct` or `.rossSelinger`. A global `synthesis` also sets the comparator's Step 3 and Step 4
-  products, its phase-gradient rotations and the exponent register's inverse QFT, which the coherent run keeps. A QFT
-  family design, a catalytic step or kick, a method on `step4` and `exponentRotations` are refused by name. The measured
+  `submittedComparator := .hrsPPHybrid` and a `submittedFullRunDesign` that carries synthesis methods:
+  `synthesis`, `dataRotations`, `workRotations`, `comparatorRotations`, `exponentRotations`, `step1`, `step2`, `step4`,
+  `step5`, each `.fallback`, `.mixedFallback`, `.direct` or `.rossSelinger`; with the `exponent` family set it can also hold
+  the `data`, `work` and `comparator` families. A global `synthesis` also sets the comparator's Step 3 and Step 4
+  products, its phase-gradient rotations and the exponent register's inverse QFT, which the coherent run keeps. A design of
+  QFT families alone with no `exponent` family, a catalytic step or kick, and the `scratch` family and `scratchRotations`
+  are refused by name. The measured
   ancilla of fallback and mixed fallback is counted in the ranked Q, not in a proved count. The rotation count R of the
   pool division is the coherent run's (it includes the exponent QFT's rotations), where on the semiclassical readout it is the
   run's feed-forward phases.
@@ -384,8 +386,8 @@ refused submission is not published and nothing is written to the archive.
   the refusal names the field;
 * a declaration that is not the one form above: a second copy, a nested or other namespace, an attribute or modifier
   line, the name mentioned anywhere else;
-* a design together with `.adaptiveB3` (ForShor's build refuses the pair:
-  `full-run and standalone synthesis opt-ins are not jointly qualified`).
+* a design together with `.adaptiveB3` (ForShor's build refuses the pair: `submittedFullRunDesign and submittedPrimitive := .adaptiveB3
+  are both set, and that pair is not qualified`).
 
 The source refusals start with `submittedFullRunDesign is not accepted as written:`, then the line and the rule that failed.
 
@@ -485,9 +487,9 @@ totals), and leaves drawn from those roots, opened. The publisher re-derives eve
 rounds of Steps 1 and 5; the browser checks the openings.
 
 **What hosted intake refuses** beyond the QFT design's list: any step route other than `.catalytic` (or the default); a step
-in a file whose multiplier is not the reference one; a step without the semiclassical readout; a step beside
-`.hrsPPHybrid` (the HRS streamed comparator builds its own phase products), beside a rotation-fallback backend, or beside a
-non-default `submittedPrimitive`; an allowance too small for any width, or whose cheapest width is on the edge of the range.
+in a file whose multiplier is not the reference one; a step without the semiclassical readout; a catalytic `step4` beside
+`.hrsPPHybrid` (the HRS streamed comparator builds its own Step 4 products; `step1`, `step2` and `step5` are priced there), a step beside a rotation-fallback backend, or beside a
+`submittedPrimitive` (`.catalyticB2` by `R:pp-input-full-primitive`); an allowance too small for any width, or whose cheapest width is on the edge of the range.
 
 #### Choose a PhaseProduct leaf
 
@@ -535,9 +537,9 @@ def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .fallback
   the plain one.
 
 **What is refused, by name:** a leaf other than the default together with `submittedPrimitive := .catalyticB2` (`R:leaf-twice`; `.uniform` is that
-primitive; the explicit default `.rotations .rossSelinger` is omission and is accepted beside it); a leaf in a PhaseTripleProduct file (`R:leaf-ptp`); a method other than Ross-Selinger for the wider leaves without `(some k)`
+primitive; the explicit default `.rotations .rossSelinger` is omission and is accepted beside it); a `.uniform` or `.cma` leaf in a PhaseTripleProduct file (`R:leaf-ptp`; that board takes `.rotations m`, and the explicit default `.rotations .rossSelinger` is omission); a method other than Ross-Selinger for the wider leaves without `(some k)`
 (`R:leaf-rest`); `(some 0)` (`R:leaf-max-leaf-bits`); a rotations or cma leaf beside a multiplier topology, a qualified
-profile or a `selectiveKick` step, or beside the HRS-PP-hybrid with any `step4` field (`R:leaf-design`); a rotations or
+profile or a `selectiveKick` step, or beside the HRS-PP-hybrid with a `step4` field that is not a synthesis method (`R:leaf-design`); a rotations or
 cma leaf on the coherent readout beside a full-run design other than the ones offered there (`R:semiclassical`); the
 uniform leaf, or `submittedPrimitive := .catalyticB2`, beside an explicit `stepN := some .rossSelinger`
 (`R:primitive-default-step`: a method step override is accepted beside it); a uniform or cma leaf beside an approximate-QFT driver, or any leaf
@@ -550,7 +552,7 @@ boards.
 
 #### The bit-sliced adder
 
-A PhaseProduct policy may declare, as the last declaration of `namespace PolicySubmission`, one line:
+A policy may declare, as the last declaration of its namespace (`namespace PolicySubmission`, `namespace PTPPolicySubmission` or `namespace TreePolicySubmission`), one line:
 
 ```lean
 def slicedAdd : Bool := true
@@ -562,22 +564,21 @@ instead of the unsliced price (the adder at the child width, with the shift as a
 circuit, no printed document and no proof, and `lake exe forshor_policy_submission` prints no key for it. The submission checks
 and hosted intake read it from your `Policy.lean`, in this one form, and bind the file's sha256 to the price; the published panels
 say so, and the archive records the adder style as its own axis. **`starter.py template` writes this line into a new PhaseProduct file;
-delete it to price shifted adds the unsliced way.** A file without the line is priced with the shifted adds at the child width.
+delete it to price shifted adds the unsliced way.** The template writes no line in a PhaseTripleProduct file or a tree file; both take the same line when you add it. A file without the line is priced with the shifted adds at the child width.
 
-The form is exact: one public `def` at column 0 directly inside `namespace PolicySubmission`, typed `Bool`, valued `true`, on its own
+The form is exact: one public `def` at column 0 directly inside the namespace of the file, typed `Bool`, valued `true`, on its own
 line, nothing continuing it, no attribute or modifier line before it, declared once and mentioned nowhere else. Any other mention of
 the name (another value or type, a second declaration, a use in a term, `private`) is refused with `slicedAdd is not accepted as
-written` and the line. It composes with the coherent run, the semiclassical readout, a QFT design and the composed readout-and-design
-price. It is a PhaseProduct, band-policy option, and is refused by name beside every option it is not priced with:
+written` and the line. It composes with the coherent run, the semiclassical readout, a QFT design, the composed readout-and-design
+price, the HRS-PP-hybrid comparator, an approximate-QFT driver and `submittedPrimitive := .catalyticB2`. A PhaseTripleProduct policy takes it
+with no design option, and a tree takes it with the readout or a QFT design. It is refused by name beside every option it is not priced with:
 
 | Declared with | Refused as |
 |---|---|
-| `namespace PTPPolicySubmission` (PhaseTripleProduct) | `R:sliced-ptp` |
-| `namespace TreePolicySubmission` (a tree) | `R:sliced-tree` |
-| the HRS-PP-hybrid comparator | `R:sliced-hybrid` |
-| an approximate-QFT driver (`submittedAqftDriver`) | `R:sliced-aqft` |
-| a standalone synthesis primitive (`submittedPrimitive`) | `R:sliced-primitive` |
-| the full-board primitive (`submittedPrimitive := .catalyticB2`) | `R:sliced-full-primitive` |
+| the HRS-PP-hybrid comparator, in a tree | `R:sliced-hybrid` |
+| an approximate-QFT driver (`submittedAqftDriver`), in a tree | `R:sliced-aqft` |
+| a `submittedPrimitive` other than `.catalyticB2` | `R:sliced-primitive` |
+| the full-board primitive (`submittedPrimitive := .catalyticB2`), in a tree | `R:sliced-full-primitive` |
 | a synthesis method (`fallback`, `mixedFallback`, `direct`) anywhere | `R:sliced-synthesis` |
 | a catalytic phase-product step | `R:sliced-phase-step` |
 | a PhaseProduct leaf (`submittedPhaseLeaf`) in any form but the explicit default | `R:sliced-leaf` |
@@ -586,7 +587,8 @@ price. It is a PhaseProduct, band-policy option, and is refused by name beside e
 
 You may hold both an unsliced row and a sliced row of one policy and readout: the second price is not a repeat of the first. A table policy
 JSON cannot carry the option (`slicedAdd` and `sliced_add` are refused as design keys, like every other).
-This pack's `starter.py price` prices the unsliced adders; the sliced price is the one hosted intake publishes.
+This pack's `starter.py price` prices the unsliced adders; the sliced price is the one hosted intake publishes. Measured on the benchmark
+policies, the line lowers T by 0.005 to 0.243 percent of the unsliced T and leaves Q as it was (`AGENT_RULES.md`, RULE-085).
 
 #### Local only; does not publish
 
@@ -600,11 +602,9 @@ treat its local number as a board number.
 | Standalone primitive, adaptive B3 | `def submittedPrimitive : Shor.PrimitiveSynthesis := .adaptiveB3` (PP and PTP) | the same |
 
 The one exception is `.catalyticB2` on the readout route (built with `--balanced --readout submitted`): in that exact
-form it is verified and priced by hosted intake on the full order-finding board, alone (on the coherent or the
-semiclassical readout), beside a full-run design or beside the HRS streamed comparator, with a fixed worst-case T, and its
+form it is verified and priced by hosted intake on the full order-finding board, alone, with a fixed worst-case T, and its
 PhaseProduct row is repriced with it. The hosted verifier builds a PhaseProduct file that declares it in that form on the
-readout route whatever its readout, as it does for a tree. It is refused beside a catalytic phase-product step, and
-`.adaptiveB3` on that route is refused by name (`R:exclusive`). This pack's local pricing does not price it.
+readout route whatever its readout, as it does for a tree. A design beside it (the semiclassical readout, the streamed comparator, a full-run design with a synthesis method or a catalytic phase-product step, an approximate-QFT driver) is refused before any build (`R:pp-input-full-primitive`). `.adaptiveB3` on that route is refused by name (`R:exclusive`). This pack's local pricing does not price it.
 
 #### Anything else (so you do not waste a submission)
 
@@ -665,7 +665,9 @@ the score, the policy's static-layout Q as a cross-check, and where the score wo
 
 **Negation.** A table that negates a register builds it as the complement plus Gidney's one-ancilla increment (ForShor's `oneQubit`), with ForShor's explicit gate counts:
 Toffoli `12w - 28` (w even) or `10w - 18` (w odd), CNOT `17w - 22` or `17w - 5`, X `5w - 3` or `5w + 1`, one clean qubit. ForShor also has `scratch` (a clean w-register of ones and
-a Cuccaro adder, `w + 1` clean qubits, `2w - 3` Toffolis): fewer T and about 4,400 more live qubits on the full run, so a worse score there. The boards price `oneQubit` only.
+a Cuccaro adder, `w + 1` clean qubits, `2w - 3` Toffolis): fewer T and more live qubits (about 4,400 more on the full run). The harness prices
+`negation := .scratch` on the PhaseProduct board, the PhaseTripleProduct board and the PhaseProduct board of a tree, in a file with no other option, and a file
+that names it enters that board alone. The full run is priced under `oneQubit`.
 
 * **PP and PTP boards:** Q and T of one phase product (or triple product) at n = 2048, δ = 0.01, at the exact widths. The
   policy is priced as written: its thresholds are never re-planned. Two engines count it (tcost and

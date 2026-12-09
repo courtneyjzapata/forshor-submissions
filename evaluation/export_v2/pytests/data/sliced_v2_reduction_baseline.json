@@ -1,0 +1,22 @@
+{
+ "panels": {
+  "coherent-pp-full-1e-2": "83e2443b68106424a5ad2cdfee7d58f73b825ec84bc281c0c657a9f78d1043d0",
+  "coherent-pp-full-1e-4": "0c045c4dc563e3a7f592fcd6710cc9602abd8dc1a4802d98806bb36cfea31990",
+  "coherent-pp-full-1e-6": "1b2258b1fdc113a2ea94de75067e08b9b19d4efaf0bbf84166843abb33d47046",
+  "coherent-pp-full-3e-4": "36791477ea2dfbaa28263c1e3a297dc37b4a45ab16c58af67407e283968ee5d2",
+  "full-only-1e-2": "8cbb85fadd35823c657ff7a0b87d4679c74b13c536e76571a7e907e6174ec97d",
+  "pp-only-1e-2": "65113a026f77efb7eba4377e378c217a519bdb560e542fa2e75c1173aef483c0",
+  "qft-design-pp-full-1e-2": "2bd823f271f650512f55a1e0e1c48f7d08ddd14a8334fc21d814846af9fe30a1",
+  "readout-pp-full-1e-2": "5dd65d233ee6d707106dde914b9acb313a6db8d06402ace96a1d818ca5cf7b97",
+  "readout-pp-full-1e-4": "05258b2a79a9daafd865ff2ca6b54b5cfcbdeb9e0fe592fbdcc8f1ed6130cac5",
+  "readoutQft-pp-full-1e-2": "b94ff6ece8cb390ef80cd3f796b9209db9d12c718beb25ff5112223ec80ef853"
+ },
+ "refusals": {
+  "leaf": "R:sliced-leaf: the bit-sliced adder is not priced beside a PhaseProduct leaf (rotations, uniform or cma): the leaf prices every phase-product site from the unsliced table census",
+  "leaf+fallback": "R:sliced-leaf: the bit-sliced adder is not priced beside a PhaseProduct leaf (rotations, uniform or cma): the leaf prices every phase-product site from the unsliced table census",
+  "leaf+primitive": "R:sliced-leaf: the bit-sliced adder is not priced beside a PhaseProduct leaf (rotations, uniform or cma): the leaf prices every phase-product site from the unsliced table census",
+  "primitive": "R:sliced-primitive: the bit-sliced adder is not priced beside a standalone primitive: the primitive's schedule prices table adders through its own call graph and takes its qubit peak from adder width",
+  "primitive+fallback": "R:sliced-primitive: the bit-sliced adder is not priced beside a standalone primitive: the primitive's schedule prices table adders through its own call graph and takes its qubit peak from adder width",
+  "synthesis": "R:sliced-synthesis: the bit-sliced adder is not priced beside a synthesis method (fallback, mixed fallback, direct): the expected-T terms are priced on the unsliced census"
+ }
+}

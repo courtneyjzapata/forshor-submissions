@@ -717,12 +717,14 @@ def test_an_explicit_ross_selinger_step_is_an_override(tpl):
     c = fl.project(P, full, v, cdoc[fl.LEAF_KEY], measured=True, fallback=fl.leaf_scopes(cdoc["submitted_full_run"]))
     PRICED.append(c)
     assert "step2" not in c["sites"] and c["tKind"] == "deterministic"
-    # Beside the hybrid with a leaf any `step4` field is refused (Lean's leafHybridStep4Field): it names the scratch
-    # comparator's product, which the hybrid removes, so it cannot override the hybrid's own Step 4.
+    # freeing:H5 -- beside the hybrid with a leaf a `step4` METHOD is the method on the hybrid's own P4 sites
+    # (`hybrid_compose.leaf_price`); a catalytic step4 is not a method and stays refused.
     import intake_v2
     hdoc = graft(S.raw("B"), LEAVES["fallback"], steps={"step4": {"backend": "ross_selinger"}})
-    with pytest.raises(intake_v2.Refused, match="R:leaf-design.*leafHybridStep4Field"):
-        intake_v2.check_leaf_beside(hdoc)
+    intake_v2.check_leaf_beside(hdoc)
+    cat = graft(S.raw("B"), LEAVES["fallback"], steps={"step4": {"backend": "catalytic", "target": "exact"}})
+    with pytest.raises(intake_v2.Refused):
+        intake_v2.check_leaf_beside(cat)
 
 
 # --------------------------------------------------------------------------- refusals

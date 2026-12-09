@@ -43,7 +43,9 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
                 fallback: Optional[Dict[str, str]] = None,
                 aqft: Optional[Dict[str, Any]] = None,
                 leaf: Optional[Any] = None,
-                sliced: Optional[Dict[str, str]] = None) -> Dict[str, Dict[str, Any]]:
+                sliced: Optional[Dict[str, str]] = None,
+                board_q: bool = False,   # freeing:F3 (the PhaseTripleProduct primitive row's Q convention)
+                negation: Optional[Dict[str, str]] = None) -> Dict[str, Dict[str, Any]]:      # freeing:I1
     """Views for a `tcost` Policy at one delta: 'pp' or 'ptp' is the single-product view; 'full' adds the whole run's pricing.
     The policy is priced at the exact widths the boards use.
 
@@ -96,11 +98,22 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
         policy = policy.policy
     P = policy.with_widths("exact") if pp is None else None
     boards = list(boards)
+    # freeing:I1 begin
+    if negation is not None:
+        # the scratch negation (`negation_overlay`): the single-product boards only, beside no other option; refused by name otherwise
+        from . import negation_overlay
+        negation_overlay.check_request(negation, boards=boards, readout=measured, hybrid=hybrid, aqft=aqft,
+                                       primitive=primitive, full_primitive=full_primitive, fallback=fallback, design=design,
+                                       leaf=leaf, sliced=sliced)
+    # freeing:I1 end
     if sliced is not None:
         from . import sliced_add_overlay
-        sliced_add_overlay.check_request(sliced, boards=boards, tree=pp is not None, hybrid=hybrid, aqft=aqft,
-                                         primitive=primitive, full_primitive=full_primitive, fallback=fallback, design=design,
-                                         leaf=leaf)
+        # freeing:D1 begin
+        from . import sliced_v2
+        sliced_v2.check_request(sliced, boards=boards, tree=pp is not None, hybrid=hybrid, aqft=aqft,
+                                primitive=primitive, full_primitive=full_primitive, fallback=fallback, design=design,
+                                leaf=leaf)
+        # freeing:D1 end
     if hybrid is not None:
         # A precondition on the caller, as the design's below: a hybrid's full-board row exists at HYBRID_DELTA only
         # (`request._build_request` leaves the full board out of the other three deltas).
@@ -142,9 +155,14 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
             if board == "full":
                 view = tree_view.full_view(pp, N, delta, delta_key, title_here, measured=measured, design=design,
                                            hybrid=hybrid, full_primitive=full_primitive, fallback=fallback, aqft=aqft,
-                                           **({"leaf": leaf} if leaf is not None else {}))
+                                           **({"leaf": leaf} if leaf is not None else {}),
+                                           # freeing:D3 begin
+                                           **({"sliced": sliced} if sliced is not None else {}))
+                                           # freeing:D3 end
             else:
-                view = tree_view.pp_view(pp.raw, N, delta, title_here)
+                view = tree_view.pp_view(pp.raw, N, delta, title_here,
+                                         **({"negation": negation} if negation is not None else {}),      # freeing:I1
+                                         **({"sliced": sliced} if sliced is not None else {}))   # freeing:D3
                 if primitive:
                     from .primitive_overlay import project
                     view["primitive"] = project(pp, view, primitive, preparation=preparation)
@@ -175,8 +193,13 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
             if P.mode != want:
                 raise ValueError(f"a {P.mode} policy does not belong on the {board} board")
             view = eng.policy_view.view(P, N, delta, title)
+            if negation is not None:                                           # freeing:I1
+                negation_overlay.adjust_view(P, view, negation)                # freeing:I1
             if sliced is not None:
-                sliced_add_overlay.adjust_view(P, view, sliced)
+                # freeing:D4 begin
+                from . import sliced_v2
+                sliced_v2.adjust_view(P, view, sliced)
+                # freeing:D4 end
             if primitive:
                 # The standalone primitive's hook. The same shape as the two full-board hooks
                 # above: the engine prices the default exactly as it always did, and the overlay is applied
@@ -184,15 +207,41 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
                 # overlay prices the standalone B2/B3 primitive on the single-product boards only, which is
                 # why the hook is here and not in the `full` branch.
                 from .primitive_overlay import project
+                # freeing:F3 begin
+                if board_q:
+                    # A published PhaseTripleProduct B2 row: the board's Q plus the catalyst's slots (`ptp_primitive_overlay`),
+                    # not the standalone layout's own peak. The local qualification route does not pass the flag.
+                    from .ptp_primitive_overlay import project
+                # freeing:F3 end
                 view["primitive"] = project(P, view, primitive, preparation=preparation)
+                if sliced is not None:
+                    # freeing:D5 begin
+                    from . import sliced_v2
+                    sliced_v2.correct_primitive(P, view, primitive)
+                    # freeing:D5 end
             if leaf is not None:
                 # The PhaseProduct leaf's hook, beside the primitive's and of the same shape: the overlay is applied on
                 # top of the frozen default view, and with no leaf nothing here runs.
-                if board != "pp":
+                # freeing:F2 begin
+                if board not in ("pp", "ptp"):
+                # freeing:F2 end
                     raise ValueError("R:leaf-ptp: a PhaseProduct leaf is not offered on the PhaseTripleProduct board")
                 from .pp_leaf_overlay import project as leaf_project
+                # freeing:F2 begin
+                if board == "ptp":
+                    # The PhaseTripleProduct board's own rule (a `rotations` method, `ptp_leaf_overlay`), the same shape of hook.
+                    from .ptp_leaf_overlay import project as leaf_project
+                # freeing:F2 end
                 _leaf_delta(leaf, delta_key)
                 view["leaf"] = leaf_project(P, view, leaf, delta_key)
+            # freeing:F2 begin
+            if board == "ptp" and ("leaf" in view or board_q):
+                # The owner-approved wording of a PhaseTripleProduct option row's Q (rows F2 and F3: Table 13's PhaseTripleProduct
+                # option row); with `N2_APPROVED` false this changes nothing.
+                from .ptp_leaf_overlay import qubit_words
+                if (words := qubit_words(view)) is not None:
+                    view["qubits_label"], view["qubits_rule"] = words
+            # freeing:F2 end
             view["tables"] = _all_tables(eng, P)
             _fix_bands_used(view)
             out[board] = view
@@ -231,44 +280,115 @@ def full_hooks(P: Any, full: Dict[str, Any], view_full: Dict[str, Any], delta_ke
     Combinations the option does not compose with are refused by name (`R:sliced-...`)."""
     if sliced is not None:
         from . import sliced_add_overlay
-        sliced_add_overlay.check_request(sliced, tree=getattr(P, "route", "policy") == "tree", hybrid=hybrid, aqft=aqft,
-                                         full_primitive=full_primitive, fallback=fallback, design=design, leaf=leaf)
+        # freeing:D1 begin
+        from . import sliced_v2
+        sliced_v2.check_request(sliced, tree=getattr(P, "route", "policy") == "tree", hybrid=hybrid, aqft=aqft,
+                                full_primitive=full_primitive, fallback=fallback, design=design, leaf=leaf)
+        # freeing:D1 end
         if "slicedAdd" not in full:
-            adjusted, _ann = sliced_add_overlay.adjust_full(P, full, sliced)
+            # freeing:D3 begin
+            from . import sliced_v2
+            adjusted, _ann = sliced_v2.adjust_full(P, full, sliced)
+            # freeing:D3 end
             full.update(adjusted)
             for key in view_full:
                 if key in adjusted:
                     view_full[key] = adjusted[key]
         view_full["slicedAdd"] = full["slicedAdd"]
-        P = sliced_add_overlay.wrap(P, sliced)
+        # freeing:D3 begin
+        from . import sliced_v2
+        P = sliced_v2.wrap(P, sliced)
+        # freeing:D3 end
     if measured:
         from .readout_overlay import project
         view_full["readout"] = project(P, full)
     if aqft is not None:
         from .aqft_overlay import project as aqft_project
+        # freeing:C2 begin
+        from . import steps_compose
+        if steps_compose.steps_of(design):
+            if not measured:
+                raise ValueError("R:semiclassical: an approximate-QFT driver beside a catalytic phase-product step is priced on "
+                                 "the semiclassical readout only")
+            aqft_project = lambda P_, full_, aqft_, design_, measured=True: steps_compose.project_driver(P_, full_, aqft_, design_)
+        # freeing:C2 end
         view_full["aqft"] = aqft_project(P, full, aqft, design, measured=measured)
     if design is not None and aqft is not None:
         pass                    # the design is priced inside the driver's block (one division)
     elif design is not None and measured:
         from .readout_qft_overlay import project
-        view_full["readoutQft"] = project(P, full, design)
+        # freeing:H2 begin
+        from .phase_grid_ext import priced as _lower_edge_priced
+        view_full["readoutQft"] = _lower_edge_priced(project, P, full, design)
+        # freeing:H2 end
     elif design is not None:
         from .qft_overlay import project
+        # freeing:G1 begin
+        from . import coherent_design_overlay
+        if coherent_design_overlay.applies(design):
+            project = coherent_design_overlay.project
+        # freeing:G1 end
         view_full["qft"] = project(P, full, design)
     if hybrid is not None:
         from .comparator_overlay import project
+        # freeing:HC begin -- shapes the old module refuses are priced by the fork; every shape it accepts stays its own
+        from .hybrid_compose import project
+        # freeing:HC end
+        # freeing:A1 begin -- catalytic Steps 1/2/5 beside the hybrid; the projection under them is the fork's (which is the old
+        # module's own for every shape the old module accepts)
+        from . import steps_compose
+        if getattr(hybrid, "phase_steps", None):
+            if full_primitive is not None or leaf is not None:
+                raise ValueError("R:cmp-catalytic-step: a catalytic phase-product step beside the HRS-PP-hybrid is not priced "
+                                 "beside a full-board primitive or a PhaseProduct leaf")
+            _fork_project = project
+            project = lambda P_, full_, bound_: steps_compose.hybrid_project(P_, full_, bound_, project_fn=_fork_project)   # freeing:integration
+        # freeing:A1 end
         # As JSON: the block holds the bound census's own evidence object, which every delta's block shares.
         view_full["hybrid"] = json.loads(json.dumps(project(P, full, hybrid)))
     if leaf is not None:
         if full_primitive is not None:
             raise ValueError("R:leaf-twice: a PhaseProduct leaf and a full-board primitive are not priced together")
+        # freeing:C4 begin
         if aqft is not None:
-            raise ValueError("R:leaf-aqft: a PhaseProduct leaf is not priced beside an approximate-QFT driver on the "
-                             "reference multiplication")
+            from .aqft_leaf import project as _aqft_leaf_project
+            view_full["leaf"] = json.loads(json.dumps(_aqft_leaf_project(P, full, view_full, leaf, design=design,
+                                                                         measured=measured, fallback=fallback)))
+            return
+        # freeing:C4 end
         from . import full_leaf_overlay
-        view_full["leaf"] = json.loads(json.dumps(full_leaf_overlay.project(
-            P, full, view_full, leaf, design=design, measured=measured, hybrid=hybrid, fallback=fallback)))
+        # freeing:G3 begin
+        from . import coherent_leaf_overlay
+        if coherent_leaf_overlay.applies(measured=measured, hybrid=hybrid, fallback=fallback):
+            view_full["leaf"] = json.loads(json.dumps(coherent_leaf_overlay.project(
+                P, full, view_full, leaf, design=design, fallback=fallback)))
+            return
+        # freeing:G3 end
+        # freeing:H5 begin -- a leaf beside the hybrid whose methods name `step4`: the fork; every other request is the frozen price
+        if hybrid is not None and fallback and fallback.get("step4", "ross_selinger") != "ross_selinger":
+            from . import hybrid_compose
+            view_full["leaf"] = json.loads(json.dumps(hybrid_compose.leaf_project(
+                P, full, view_full, leaf, design=design, measured=measured, hybrid=hybrid, fallback=fallback)))
+            return
+        # freeing:H5 end
+        # freeing:H2 begin
+        from .phase_grid_ext import priced as _lower_edge_priced
+        view_full["leaf"] = json.loads(json.dumps(_lower_edge_priced(
+            full_leaf_overlay.project, P, full, view_full, leaf, design=design, measured=measured, hybrid=hybrid,
+            fallback=fallback)))
+        # freeing:H2 end
         return
+    # freeing:G2 begin
+    if fallback and delta_key == DESIGN_DELTA and not measured and full_primitive is None \
+            and (hybrid is None or "exponent" in fallback):
+        # A synthesis method on the coherent reference run, or on the exponent IQFT beside the coherent hybrid: refused
+        # below today; every other coherent hybrid method design is priced below exactly as before.
+        from . import coherent_synthesis
+        expected, synthesis = coherent_synthesis.priced_of(P, full, view_full, fallback)
+        view_full["expected"] = json.loads(json.dumps(expected))
+        view_full["synthesis"] = json.loads(json.dumps(synthesis))
+        return
+    # freeing:G2 end
     if fallback and (delta_key != DESIGN_DELTA or not (measured or (hybrid is not None and hybrid.readout == "coherent"))):
         raise ValueError(f"a rotation-fallback design is priced beside the semiclassical readout or the "
                          f"coherent HRS-PP-hybrid at delta {DESIGN_DELTA} only, not {delta_key}")
@@ -278,16 +398,27 @@ def full_hooks(P: Any, full: Dict[str, Any], view_full: Dict[str, Any], delta_ke
         # gradient). The sites a synthesis method names stay rotations (`keep_rs`): one method per site.
         from . import full_board_primitive as fbp
         keep = fbp.kept_scopes(fallback)
+        # freeing:C5 begin
+        if aqft is not None:
+            from .aqft_primitive import project as _aqft_primitive_project
+            view_full["primitive"] = json.loads(json.dumps(_aqft_primitive_project(
+                P, full, view_full["aqft"], full_primitive, design=design, fallback=fallback)))
+            return
+        # freeing:C5 end
+        # freeing:C3 freeing:H6 begin
+        from . import steps_compose
+        keep = sorted(set(keep) | set(getattr(full_primitive, "rs_steps", ())))
         view_full["primitive"] = json.loads(json.dumps(
             fbp.project_hybrid(P, full, hybrid, full_primitive, keep_rs=keep) if hybrid is not None else
-            fbp.project_reference(P, full, full_primitive, design=design, measured=measured, keep_rs=keep)))
+            steps_compose.project_primitive(P, full, full_primitive, design=design, measured=measured, keep_rs=keep)))
+        # freeing:C3 freeing:H6 end
         if fallback:
             # As without the primitive: beside the semiclassical readout, or beside the coherent HRS-PP-hybrid (B2's
             # hybrid projection holds the exponent IQFT's rotations it does not kick), at DESIGN_DELTA only.
             if delta_key != DESIGN_DELTA or not (measured or (hybrid is not None and hybrid.readout == "coherent")):
                 raise ValueError(f"a synthesis-method design is priced beside the semiclassical readout or the coherent "
                                  f"HRS-PP-hybrid at delta {DESIGN_DELTA} only, not {delta_key}")
-            from .full_leaf_overlay import expected_with
+            from .steps_compose import expected_with       # freeing:H7 (full_leaf_overlay.expected_with when no step is composed)
             expected, synthesis = expected_with(P, full, view_full, fallback)
             view_full["expected"] = json.loads(json.dumps(expected))
             view_full["synthesis"] = json.loads(json.dumps(synthesis))
@@ -297,7 +428,16 @@ def full_hooks(P: Any, full: Dict[str, Any], view_full: Dict[str, Any], delta_ke
         if delta_key != DESIGN_DELTA or not (measured or (hybrid is not None and hybrid.readout == "coherent")):
             raise ValueError(f"a rotation-fallback design is priced beside the semiclassical readout or the "
                              f"coherent HRS-PP-hybrid at delta {DESIGN_DELTA} only, not {delta_key}")
-        from .fallback_overlay import priced_of
+        from .steps_compose import priced_of       # freeing:E3 (fallback_overlay.priced_of for every run it prices)
+        # freeing:C4 begin
+        if aqft is not None:
+            from .aqft_expected import priced_of
+        # freeing:C4 end
         expected, synthesis = priced_of(P, full, view_full, fallback)
         view_full["expected"] = json.loads(json.dumps(expected))
         view_full["synthesis"] = json.loads(json.dumps(synthesis))
+        # freeing:E2 begin
+        from .synthesis_note import annotate as _note
+        view_full["synthesis"] = _note(view_full["synthesis"], view_full.get("hybrid") or view_full.get("readoutQft")
+                                       or view_full.get("readout"))
+        # freeing:E2 end
