@@ -633,7 +633,9 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
     if hybrid is not None and (primitive or design):
         raise ValueError("the HRS-PP-hybrid comparator carries its own design; no reference design or standalone "
                          "primitive is priced beside it")
-    if full_primitive is not None and (primitive or primitive_from):
+    # freeing:b2-lift -- catalyticB2 beside a design is a full-only variant of the PhaseProduct entry that holds the same
+    # primitive (`archive_policy.check_pp_input` compares them); its price is composed from this file alone
+    if full_primitive is not None and (primitive or (primitive_from and full_primitive.get("backend") != "catalytic-b2")):
         raise ValueError("a full-board primitive is not a standalone primitive or a full-only variant of a prior entry")
     # A full-run submission that declares catalyticB2 is priced with it on the PhaseProduct board too, from the
     # catalyst preparation words made on its own route (`b2_preparation`), at every delta.

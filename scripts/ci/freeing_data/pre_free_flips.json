@@ -1005,8 +1005,10 @@
    "flips": [],
    "newIds": [],
    "newSources": [],
-   "note": "R:primitive-global-synthesis (global method beside catalyticB2) no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay",
-   "removedIds": [],
+   "note": "R:primitive-global-synthesis (global method beside catalyticB2) no refusal on the gate surface: the row is guarded by the frozen call outcomes of its free call shapes (freed_shapes.json), entry_kind stability and the price replay freeing:b2-lift: R:pp-input-full-primitive (a design beside catalyticB2 or the uniform leaf, refused by the verifier's lexical stage and by the archive) is removed; the entry's primitive is compared by the existing R:pp-input-kind, so the shapes of rows C1, C3, C5, D5, H6, H7 and B3 that were dead behind it are reachable with an entry that carries the same primitive.",
+   "removedIds": [
+    "pp-input-full-primitive"
+   ],
    "row": "H7",
    "siteChanges": [],
    "textChanges": []

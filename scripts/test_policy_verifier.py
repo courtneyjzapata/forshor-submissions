@@ -576,8 +576,8 @@ class ReadoutQualification(unittest.TestCase):
         for value in (".rotations .fallback", ".rotations .direct", ".uniform", ".cma ⟨25, 5, by decide, by decide, by decide⟩",
                       ".cma ⟨25, 5, by decide, by decide, by decide⟩ (some 24) .mixedFallback"):
             leaf = f"def submittedPhaseLeaf : Shor.PhaseLeaf := {value}\n"
-            # the uniform leaf is catalyticB2, which a design is not published beside (R:pp-input-full-primitive)
-            for text in (with_design(PP, leaf),) + (() if value == ".uniform" else (with_design(PP, ENTRY + MEASURED + leaf),)):
+            # the uniform leaf is catalyticB2; a design beside it names an entry like any design (freeing:b2-lift)
+            for text in (with_design(PP, leaf), with_design(PP, ENTRY + MEASURED + leaf)):
                 self.setUp()
                 code, result, argv = self.run_pv(text)
                 self.assertEqual((code, result["status"]), (0, "success"), value)
@@ -620,10 +620,10 @@ class ReadoutQualification(unittest.TestCase):
         # catalyticB2 is priced only on the readout route's build, and adaptiveB3 is refused there by name. Production
         # change that would fail this: selecting the flag only for the semiclassical readout, a comparator or a coherent
         # design, so that a coherent catalyticB2 policy is refused at intake while the same tables on a tree publish.
-        # catalyticB2 beside an order-finding design is refused before the build (R:pp-input-full-primitive), so the
-        # measured readout is asked for beside adaptiveB3 only.
+        # catalyticB2 beside an order-finding design is built like any design that names its entry (freeing:b2-lift), so
+        # the measured readout is asked for beside it too.
         omitted = self.run_pv(PP)[2]
-        for line, texts in ((B2, (with_design(PP, B2), with_design(PP, DESIGN + B2))),
+        for line, texts in ((B2, (with_design(PP, B2), with_design(PP, DESIGN + B2), with_design(PP, ENTRY + MEASURED + B2))),
                             (B3, (with_design(PP, B3), with_design(PP, DESIGN + B3), with_design(PP, ENTRY + MEASURED + B3)))):
             for text in texts:
                 self.setUp()
@@ -632,16 +632,28 @@ class ReadoutQualification(unittest.TestCase):
                 self.assertEqual(argv, omitted + ["--qualify-readout"], text)
                 self.assertTrue(pv.submitted_full_board_primitive(self.repo))
 
-    def test_catalytic_b2_beside_an_order_finding_design_refuses_before_anything_is_built(self):
-        # Fails if a design with catalyticB2 is built only for the publish job to refuse it: it is not published on either
-        # board, with an entry named or not, and the refusal says so before the one for a missing entry.
+    def test_catalytic_b2_beside_an_order_finding_design_is_read_like_any_design(self):
+        # freeing:b2-lift. Fails if a design with catalyticB2 (or the uniform leaf) is refused lexically for that primitive alone: it names its
+        # entry like any design (R:pp-input-missing without one, and the entry without a design is still R:pp-input-unused), is built, and the
+        # entry's own primitive is compared where the entry is read (R:pp-input-kind, at the verify job and at the archive).
         uniform = "def submittedPhaseLeaf : Shor.PhaseLeaf := .uniform\n"
-        for text in (with_design(PP, MEASURED + B2), with_design(PP, ENTRY + MEASURED + B2), with_design(PP, ENTRY + MEASURED + uniform)):
+        for text in (with_design(PP, MEASURED + B2), with_design(PP, MEASURED + uniform)):
             self.setUp()
             code, result, argv = self.run_pv(text)
             self.assertEqual((code, result["status"], result["checks"][-1]["name"]), (1, "failure", "pp-input"), text)
-            self.assertIn("R:pp-input-full-primitive", result["checks"][-1]["details"])
+            self.assertIn("R:pp-input-missing", result["checks"][-1]["details"])
+            self.assertNotIn("R:pp-input-full-primitive", result["checks"][-1]["details"])
             self.assertIsNone(argv, "no build was started")
+        for text in (with_design(PP, ENTRY + MEASURED + B2), with_design(PP, ENTRY + MEASURED + uniform)):
+            self.setUp()
+            code, result, argv = self.run_pv(text)
+            self.assertEqual((code, result["status"]), (0, "success"), text)
+            self.assertIn("--qualify-readout", argv, text)
+        for text in (with_design(PP, ENTRY + B2), with_design(PP, ENTRY + uniform)):     # the entry beside the primitive and no design
+            self.setUp()
+            code, result, argv = self.run_pv(text)
+            self.assertEqual((code, result["status"], result["checks"][-1]["name"]), (1, "failure", "pp-input"), text)
+            self.assertIn("R:pp-input-unused", result["checks"][-1]["details"])
 
     def test_a_phase_product_entry_without_an_order_finding_design_refuses_before_anything_is_built(self):
         for text in (with_design(PP, ENTRY), with_design(PP, ENTRY + DESIGN), with_design(PP, ENTRY + B2)):

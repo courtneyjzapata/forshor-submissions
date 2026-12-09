@@ -117,7 +117,7 @@ table policy JSON, which refuses every design key with `table policy JSON cannot
   with each family's `backend`, `target` and, for an approximate family, `max_error` written `<units>e-<scale>`. Without
   `--readout submitted`, or without the readout declaration, ForShor refuses a design before printing anything:
   `full-run synthesis requires saved semiclassical readout and --balanced --readout submitted`. A design
-  beside `.catalyticB2` is refused before any build (`R:pp-input-full-primitive`); a design beside
+  beside `.catalyticB2` names a PhaseProduct entry that carries `.catalyticB2` too (`R:pp-input-kind`); a design beside
   `.adaptiveB3` is refused by name (`R:exclusive`).
   `cd - && python starter.py forshor-doc $F/policy.json --source Policy.lean` prices this measured document as the boards do (row T
   and Q per board and delta, the readout alone and with the design, the catalyst register, the rule fingerprints);

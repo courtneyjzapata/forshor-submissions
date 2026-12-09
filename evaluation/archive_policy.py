@@ -790,13 +790,6 @@ def pp_row_differences(chosen: Dict[str, Any], kind: Dict[str, Any]) -> List[str
             and (_leaf_class(chosen[axis]) != _leaf_class(kind[axis]) if axis == "leaf" else chosen[axis] != kind[axis])]
 
 
-#: The refusal of the full-board primitive beside an order-finding design, with or without a named entry.
-PP_INPUT_FULL_PRIMITIVE = ("the full-board primitive (`submittedPrimitive := .catalyticB2`, or the `.uniform` leaf) re-prices "
-                           "the PhaseProduct row, so it is published with that row and never as an order-finding variant: a "
-                           "design with catalyticB2 is not published, on either board. Remove the primitive or the design "
-                           "(R:pp-input-full-primitive)")
-
-
 def check_pp_input(index: Dict[str, Any], pp_entry: str, *, digest: str, mode: str, route: str, kind: Dict[str, Any],
                    published_ids: Optional[Collection[str]] = None,
                    retired_ids: Optional[Collection[str]] = None) -> Dict[str, Any]:
@@ -804,12 +797,12 @@ def check_pp_input(index: Dict[str, Any], pp_entry: str, *, digest: str, mode: s
     input; raises `PPInputRefused` otherwise. Any participant's entry may be taken, the submitter's own included. It must
     not be retired, and be archived and published (`published_ids`, the publisher's own list, when given), on the
     PhaseProduct board, of the same policy (digest, mode and route) and priced alike on every axis that re-prices the
-    PhaseProduct row (`pp_row_differences`), so the only thing this entry adds is its order-finding design."""
+    PhaseProduct row (`pp_row_differences`), so the only thing this entry adds is its order-finding design. The full-board
+    primitive (catalyticB2, or the uniform leaf) is one of those axes: a design that declares it names an entry that holds
+    the same one, and a mismatch either way is refused with the other `pp_row_differences`."""      # freeing:b2-lift
     short = pp_entry[:12]
     if not HEAD.fullmatch(pp_entry):
         raise PPInputRefused(f"phaseProductEntry must be a 40-hex submission id, not {pp_entry!r} (R:pp-input-form)")
-    if kind.get("fullPrimitive") is not None:
-        raise PPInputRefused(PP_INPUT_FULL_PRIMITIVE)
     if retired_ids is not None and pp_entry in retired_ids:            # a retired entry is no longer among the published ids
         raise PPInputRefused(f"phaseProductEntry names {short}, which an operator retired; name an entry that is on the "
                              "PhaseProduct board (R:pp-input-retired)")
@@ -1001,8 +994,6 @@ def write_policy(checkout: Path, v: Dict[str, Any], *, login: str, pull: int, he
     # compiled result kind and the archive, after the shape and own-repeat refusals above and before anything is written.
     of_axes = order_finding_axes(kind)
     parent = None
-    if of_axes and full_primitive is not None:
-        raise PPInputRefused(PP_INPUT_FULL_PRIMITIVE)
     if of_axes and pp_entry is None:
         raise PPInputRefused(f"this submission declares an order-finding design ({', '.join(of_axes)}), and an order-finding "
                              "submission takes a policy that is already on the PhaseProduct board: submit the PhaseProduct "

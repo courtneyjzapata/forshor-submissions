@@ -60,8 +60,8 @@ mirror evidence for the policy instead of running the mirror again (for a tree, 
 proofs, when the module texts and the ForShor commit are the same), and the design is published on the full board only
 (`primitiveFrom`: the entry). A design without the line is refused (`R:pp-input-missing`), as is the line without a design
 (`R:pp-input-unused`), and an entry that is not on the PhaseProduct board or not this policy (`AGENT_RULES.md`, RULE-027).
-A design with catalyticB2 (`.catalyticB2`, or the `.uniform` leaf) is not published, on either board
-(`R:pp-input-full-primitive`). Your own entry may be named too: with an entry named, only your design rows of the policy
+A design with catalyticB2 (`.catalyticB2`, or the `.uniform` leaf) names an entry that carries catalyticB2 too, and a design
+without it an entry that carries none (`R:pp-input-kind`). Your own entry may be named too: with an entry named, only your design rows of the policy
 count toward your one design per readout, so the entry's plain row does not hold your coherent slot. A file with no
 order-finding design is a PhaseProduct submission: it enters the PhaseProduct board with its plain order-finding row, as
 before.
@@ -489,7 +489,7 @@ rounds of Steps 1 and 5; the browser checks the openings.
 **What hosted intake refuses** beyond the QFT design's list: any step route other than `.catalytic` (or the default); a step
 in a file whose multiplier is not the reference one; a step without the semiclassical readout; a catalytic `step4` beside
 `.hrsPPHybrid` (the HRS streamed comparator builds its own Step 4 products; `step1`, `step2` and `step5` are priced there), a step beside a rotation-fallback backend, or beside a
-`submittedPrimitive` (`.catalyticB2` by `R:pp-input-full-primitive`); an allowance too small for any width, or whose cheapest width is on the edge of the range.
+`submittedPrimitive`; an allowance too small for any width, or whose cheapest width is on the edge of the range.
 
 #### Choose a PhaseProduct leaf
 
@@ -604,7 +604,7 @@ treat its local number as a board number.
 The one exception is `.catalyticB2` on the readout route (built with `--balanced --readout submitted`): in that exact
 form it is verified and priced by hosted intake on the full order-finding board, alone, with a fixed worst-case T, and its
 PhaseProduct row is repriced with it. The hosted verifier builds a PhaseProduct file that declares it in that form on the
-readout route whatever its readout, as it does for a tree. A design beside it (the semiclassical readout, the streamed comparator, a full-run design with a synthesis method or a catalytic phase-product step, an approximate-QFT driver) is refused before any build (`R:pp-input-full-primitive`). `.adaptiveB3` on that route is refused by name (`R:exclusive`). This pack's local pricing does not price it.
+readout route whatever its readout, as it does for a tree. A design beside it (the semiclassical readout, the streamed comparator, a full-run design with a synthesis method or a catalytic phase-product step, an approximate-QFT driver) names a PhaseProduct entry that carries catalyticB2 too (`R:pp-input-kind`). `.adaptiveB3` on that route is refused by name (`R:exclusive`). This pack's local pricing does not price it.
 
 #### Anything else (so you do not waste a submission)
 
