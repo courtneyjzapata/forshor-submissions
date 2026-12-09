@@ -216,6 +216,43 @@ for (const reused of [false, true]) test(`a ${reused ? 'reused receipt' : 'fresh
   assert.deepEqual(JSON.parse(fs.readFileSync('artifacts/verification.json')).printed.submitted_full_run, DESIGN);
 }));
 
+const TREE_DOCUMENT = 'forshor.tree-policy-submission/v1';
+const POLICY_RECORD = 'forshor.policy-verification/v1';
+for (const readout of ['semiclassical', 'coherent']) test(`a tree record whose own document carries a compiled design beside the ${readout} readout prepares publication`, () => fixture(async f => {
+  asTreeRecord(f.verification); f.verification.printed = { schema: TREE_DOCUMENT, submitted_readout: readout, submitted_full_run: DESIGN }; f.write();
+  await policy.prepare(f.input);
+  const v = JSON.parse(fs.readFileSync('artifacts/verification.json'));
+  assert.equal(v.schema, 'forshor.tree-policy-verification/v1');
+  assert.equal(v.login, 'contributor', 'the handle is still GitHub\'s author of the PR');
+  assert.deepEqual(v.printed.submitted_full_run, DESIGN);
+  assert.equal(f.outputs.kind, 'policy');
+}));
+
+test('a tree record\'s compiled design is still refused on a foreign marker, a foreign document, a malformed selection, or on a record that is not a tree record', () => fixture(async f => {
+  const attempt = async (printed, asTree = true) => {
+    if (asTree) asTreeRecord(f.verification);
+    f.verification.printed = printed; f.write();
+    return policy.prepare(f.input);
+  };
+  const gate = /Compiled submitted_full_run is accepted only on/;
+  for (const printed of [
+    { schema: TREE_DOCUMENT, submitted_readout: 'foreign', submitted_full_run: DESIGN },
+    { schema: TREE_DOCUMENT, submitted_full_run: DESIGN },
+    { schema: TREE_DOCUMENT, submitted_readout: ['coherent'], submitted_full_run: DESIGN },
+    { schema: 'forshor.other-submission/v1', submitted_readout: 'coherent', submitted_full_run: DESIGN },
+    { schema: 'forshor.ptp-policy-submission/v1', submitted_readout: 'semiclassical', submitted_full_run: DESIGN },
+    { schema: TREE_DOCUMENT, submitted_readout: 'semiclassical', submitted_full_run: null },
+    { schema: TREE_DOCUMENT, submitted_readout: 'semiclassical', submitted_full_run: 'malformed' },
+    { schema: TREE_DOCUMENT, submitted_readout: 'coherent', submitted_full_run: [DESIGN] },
+  ]) {
+    await assert.rejects(attempt(printed), gate, JSON.stringify(printed));
+    assert.ok(!fs.existsSync('evaluation-metadata.json'));
+  }
+  // the tree document on a band policy's record (not a tree record) stays refused
+  f.verification.schema = POLICY_RECORD; f.verification.login = 'contributor'; delete f.verification.route;
+  await assert.rejects(attempt({ schema: TREE_DOCUMENT, submitted_readout: 'semiclassical', submitted_full_run: DESIGN }, false), gate);
+}));
+
 for (const field of ['login', 'leanSource', 'leanSha256', 'digest']) {
   test(`a forged policy ${field} cannot reach publication`, () => fixture(async f => {
     f.verification[field] = 'forged'; f.write();
