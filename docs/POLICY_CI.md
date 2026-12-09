@@ -138,9 +138,10 @@ PhaseProduct board as its input, and names it: `def phaseProductEntry : String :
 1. **Source gate** (`scripts/ci/policy_source.py`): the declaration's form (`R:pp-input-form`, `-twice`, `-ptp`).
 2. **Verifier, before Lean** (`scripts/policy_verifier.py`, check `pp-input`): the source is read lexically
    (`declared_order_finding_design`: the semiclassical readout, the HRS-PP-hybrid comparator, a full-run design, which
-   carries any synthesis method, or an approximate-QFT driver other than the all-exact one). A design beside the
-   full-board primitive (catalyticB2, or the uniform leaf) is refused at once (`R:pp-input-full-primitive`), then a design
-   without the entry (`R:pp-input-missing`) and the entry without a design (`R:pp-input-unused`).
+   carries any synthesis method, or an approximate-QFT driver other than the all-exact one). A design without the entry is
+   refused at once (`R:pp-input-missing`), and so is the entry without a design (`R:pp-input-unused`). A design beside the
+   full-board primitive (catalyticB2, or the uniform leaf) is read like any design: it names an entry that carries the same
+   primitive, compared at the next two places.
 3. **Verify job** (step "Fetch the named PhaseProduct entry", `scripts/ci/pp_entry.py fetch`, from `controls`): the
    entry's archived `entry.json`, `verification.json` and `policy.json` are copied from `submission-results` into
    `$RUNNER_TEMP/pp-entry`, all read at the archive commit read first, and the verifier passes `--pp-entry` to the intake
@@ -155,15 +156,15 @@ PhaseProduct board as its input, and names it: `def phaseProductEntry : String :
 4. **Publish job** (`evaluation/archive_policy.py`, authoritative): the result's order-finding axes are read from the
    compiled document (`order_finding_axes`). A design needs an unretired, published PhaseProduct entry of the same policy,
    priced alike on the PhaseProduct row (the adder, the leaf, the full-board and the standalone primitive,
-   `R:pp-input-kind`). A design with the full-board primitive is not published, on either board
-   (`R:pp-input-full-primitive`). What the receipt says it reused must equal the entry's archived evidence, including the
+   `R:pp-input-kind`): a design beside catalyticB2 (or the uniform leaf) names an entry that carries catalyticB2, and a design
+   without it an entry that carries none. What the receipt says it reused must equal the entry's archived evidence, including the
    axiom reports copied for reused tree proofs and the ForShor commit they were checked at. The design is archived with
    `phaseProductEntry` and published on the full board only (`primitiveFrom` = the entry). Any participant's entry may be
    named, the submitter's own included: with an entry named, only the submitter's design rows of the policy count toward
    their one design per readout, so the owner of an entry keeps its plain row and may add one coherent and one measured
    design on it; a second copy of the same design is refused. A re-run of a publication already archived under the rule
    checks the entry again. The results publisher on the challenge site refuses a design on `{pp, full}` for new publish requests
-   only and checks the entry again; rows already published are unaffected.
+   only and checks the entry again, including its primitive; rows already published are unaffected.
 
 A file with no order-finding design is a PhaseProduct submission and publishes `{pp, full}` exactly as before.
 

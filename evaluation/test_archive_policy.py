@@ -1095,7 +1095,7 @@ def test_the_named_entry_must_be_priced_alike_on_the_phase_product_row(tmp_path)
         of_put(checkout, pp_entry=HEAD, leaf={"schema": ap.LEAF_SCHEMA, "form": "cma", "max_error": "1e-4"})
     with pytest.raises(ap.PPInputRefused, match=r"\['primitive'\].*R:pp-input-kind"):
         of_put(checkout, pp_entry=HEAD, primitive=B3)
-    with pytest.raises(ap.PPInputRefused, match="R:pp-input-full-primitive"):
+    with pytest.raises(ap.PPInputRefused, match=r"\['fullPrimitive'\].*R:pp-input-kind"):     # freeing:b2-lift: a design beside catalyticB2 on a plain entry
         of_put(checkout, pp_entry=HEAD, full_primitive=B2)
     leafy = plain(tmp_path, "leaf")
     put(leafy, leaf={"schema": ap.LEAF_SCHEMA, "form": "cma", "max_error": "250e-6"})
@@ -1202,13 +1202,28 @@ def test_a_retired_entry_is_refused_as_retired_even_when_it_is_no_longer_publish
         of_put(checkout, pp_entry=HEAD, published_ids={"c" * 40}, retired_ids={HEAD})
 
 
-def test_the_full_board_primitive_beside_a_design_is_refused_with_or_without_an_entry(tmp_path):
-    checkout = plain(tmp_path)
-    put(checkout)
-    for kw in ({}, {"pp_entry": HEAD}):
-        with pytest.raises(ap.PPInputRefused, match="R:pp-input-full-primitive"):
-            of_put(checkout, full_primitive=B2, **kw)
-    assert [p["policy_id"] for p in ap.read_index(checkout)["policies"]] == [HEAD]
+def test_the_full_board_primitive_beside_a_design_needs_an_entry_that_holds_the_same_one(tmp_path):
+    # freeing:b2-lift. Fails if a design beside catalyticB2 is refused for the primitive alone, or published on an entry priced without it (or the reverse):
+    # the design names its entry (R:pp-input-missing without one), the entry must carry the same primitive (R:pp-input-kind either way), and with one it is
+    # a full-only variant of that entry.
+    plain_entry = plain(tmp_path, "plain")
+    put(plain_entry)
+    with pytest.raises(ap.PPInputRefused, match="R:pp-input-missing"):
+        of_put(plain_entry, full_primitive=B2, primitive=B2)
+    with pytest.raises(ap.PPInputRefused, match="R:pp-input-kind"):
+        of_put(plain_entry, pp_entry=HEAD, full_primitive=B2, primitive=B2)
+    b2_entry = plain(tmp_path, "b2")
+    put(b2_entry, primitive=B2, full_primitive=B2)
+    with pytest.raises(ap.PPInputRefused, match="R:pp-input-kind"):                  # a design with no primitive beside an entry that carries one
+        of_put(b2_entry, pp_entry=HEAD)
+    with pytest.raises(ap.PPInputRefused, match="R:pp-input-missing"):
+        of_put(b2_entry, full_primitive=B2, primitive=B2)
+    variant = {}
+    assert of_put(b2_entry, pp_entry=HEAD, full_primitive=B2, primitive=B2, variant=variant) is True
+    assert variant == {"boards": ["full"], "primitiveFrom": HEAD}
+    entry = entry_of(b2_entry, HEAD2)
+    assert (entry["boards"], entry["fullPrimitive"], entry[ap.PP_ENTRY_KEY]) == (["full"], B2, HEAD)
+    assert [p["policy_id"] for p in ap.read_index(plain_entry)["policies"]] == [HEAD]
 
 
 def test_other_participants_copies_are_identified_and_never_refused_with_an_entry_named(tmp_path, monkeypatch):
@@ -1282,15 +1297,22 @@ def test_scratch_negation_and_the_sliced_adder_are_not_designs_and_take_no_entry
         put(other, verification(SOURCE2, created="2026-11-09T10:00:00Z"), head=HEAD2, source=SOURCE2, login="other", negation="scratch", pp_entry=HEAD)
 
 
-def test_a_design_beside_the_full_board_primitive_is_refused_at_the_archive_with_or_without_an_entry(tmp_path):
-    """The pair of catalyticB2 and a synthesis method (the mixed T kind), catalyticB2 beside a catalytic step, and the primitive beside the
-    comparator are designs with the full-board primitive: the archive refuses them (R:pp-input-full-primitive) even with the entry named."""
+def test_a_design_beside_the_full_board_primitive_is_a_variant_of_the_entry_that_holds_it(tmp_path):
+    """The pair of catalyticB2 and a synthesis method (the mixed T kind), catalyticB2 beside a catalytic step, and the primitive beside the comparator are
+    designs with the full-board primitive (freeing:b2-lift): without an entry R:pp-input-missing, beside a plain entry R:pp-input-kind, and a full-only
+    variant of an entry that carries catalyticB2."""
     for name, kw in (("pair", dict(full_primitive=B2, primitive=B2, synthesis=FALLBACK_ALL)),
                      ("step", dict(full_primitive=B2, primitive=B2, comparator=COHERENT_HYBRID, steps=STEPS_1_5)),
                      ("cmp", dict(full_primitive=B2, primitive=B2, comparator=COHERENT_HYBRID))):
         checkout = plain(tmp_path, name)
         put(checkout)
-        for extra in ({}, {"pp_entry": HEAD}):
-            with pytest.raises(ap.PPInputRefused, match="R:pp-input-full-primitive"):
-                of_put(checkout, readout="coherent", **kw, **extra)
+        with pytest.raises(ap.PPInputRefused, match="R:pp-input-missing"):
+            of_put(checkout, readout="coherent", **kw)
+        with pytest.raises(ap.PPInputRefused, match="R:pp-input-kind"):
+            of_put(checkout, readout="coherent", pp_entry=HEAD, **kw)
         assert [p["policy_id"] for p in ap.read_index(checkout)["policies"]] == [HEAD], name
+        held = plain(tmp_path, name + "-b2")
+        put(held, primitive=B2, full_primitive=B2)
+        assert of_put(held, readout="coherent", pp_entry=HEAD, **kw) is True, name
+        entry = entry_of(held, HEAD2)
+        assert (entry["boards"], entry["fullPrimitive"], entry[ap.PP_ENTRY_KEY]) == (["full"], B2, HEAD), name

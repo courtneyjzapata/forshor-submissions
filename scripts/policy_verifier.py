@@ -156,29 +156,23 @@ PP_INPUT_UNUSED = ("this file declares `phaseProductEntry` but no order-finding 
                    "HRS-PP-hybrid comparator, a full-run design, an approximate-QFT driver or a synthesis method); the "
                    "PhaseProduct entry's own order-finding row already exists, so remove the declaration or add the design "
                    "(R:pp-input-unused)")
-PP_INPUT_FULL_PRIMITIVE = ("this file declares the full-board primitive (`submittedPrimitive := .catalyticB2`, or the "
-                           "`.uniform` leaf) beside an order-finding design: the primitive re-prices the PhaseProduct row and is "
-                           "published with that row, so a design with catalyticB2 is not published, on either board. Remove the "
-                           "primitive or the design (R:pp-input-full-primitive)")
 
 
 def pp_input_problem(repo: Path) -> Optional[str]:
     """Why the submission in `repo` cannot be verified as it stands under the rule that an order-finding design takes a
-    PhaseProduct-board entry as its input, or None. Lexical only (`policy_source.declared_order_finding_design`,
-    `declared_pp_entry`, `declared_full_board_primitive` and `declared_leaf`), so it fires before any build; `ValueError`
-    for a `phaseProductEntry` declaration the source gate refuses."""
+    PhaseProduct-board entry as its input, or None. Lexical only (`policy_source.declared_order_finding_design` and
+    `declared_pp_entry`), so it fires before any build; `ValueError` for a `phaseProductEntry` declaration the source gate
+    refuses. catalyticB2 (or the uniform leaf) beside a design is read like any other design: it names the entry, and the
+    entry must be priced alike on the primitive (compared at the verify job and at the archive)."""
+    # freeing:b2-lift -- no lexical refusal of catalyticB2 beside a design: the entry's primitive is compared where the entry is read
     sys.path.insert(0, str(HERE.parent))
-    from scripts.ci.policy_source import (declared_full_board_primitive, declared_leaf, declared_order_finding_design,
-                                          declared_pp_entry)
+    from scripts.ci.policy_source import declared_order_finding_design, declared_pp_entry
     text = (Path(repo) / SUBMISSION).read_text(encoding="utf-8")
     entry = declared_pp_entry(text)                          # `ValueError` here: the declaration is refused as written
     try:
         design = declared_order_finding_design(text)
-        b2 = declared_full_board_primitive(text) == "catalyticB2" or (declared_leaf(text) or {}).get("form") == "uniform"
     except ValueError:                                       # a declaration the gate refuses: refused below, as always
         return None
-    if design and b2:
-        return PP_INPUT_FULL_PRIMITIVE
     if design and entry is None:
         return PP_INPUT_MISSING
     if entry is not None and not design:
