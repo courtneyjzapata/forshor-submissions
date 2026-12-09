@@ -45,6 +45,9 @@ RECORDED_READOUT_PAIRS: Dict[Tuple[str, str], str] = {
     ("99f671f8f1d08b25c78e2b51b736c3524e3f9998",
      "bce6ca07cc9388898f047ec62a42df3ab3abcb5862a74548274a97908d119994"):
         "the operational pin before the move to ForShor 624ea86 (ForShor 99f671f); the measured receipts archived on submission-results",
+    ("624ea86ce73cf508fa0906be05190beb9d5f8570",
+     "85b9e94cc62b15e6c1e135d0556bff4844347ab5998529d6469c4d323abd734f"):
+        "the operational pin before the move to ForShor b5f9485 (ForShor 624ea86); no measured receipt was archived under it",
 }
 #: The first recorded pin: the only one whose receipts were published with design rule labels older than the current ones.
 FIRST_RECORDED_PIN = "3a2b878c7e6194e182e10ad9bc06dec90e027a06"
