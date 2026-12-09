@@ -117,8 +117,8 @@
  "schema": "freeing.freeze-manifest/v1",
  "trees": {
   "TableGeneration": {
-   "files": 181,
-   "sha256": "5ccd603c3aa5aaad35f9f9b8d8405c535695bca4eafc99e14d8214b3da3292e3"
+   "files": 180,
+   "sha256": "0b3e9ea133401ef3e33fa1a62da7e973159618695ca2a3784719a70fc749db19"
   },
   "evaluation/engine": {
    "files": 1530,

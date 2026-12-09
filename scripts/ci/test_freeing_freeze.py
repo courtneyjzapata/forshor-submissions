@@ -274,12 +274,67 @@ class NegativeControls(unittest.TestCase):
         (tree / "a" / "g.py").write_text("")
         self.assertNotEqual(ff.tree_digest(self.tmp, "t"), before)
 
+    def _submission_tree(self):
+        sub = self.tmp / "TableGeneration" / "Submission"
+        sub.mkdir(parents=True, exist_ok=True)
+        (sub / "Policy.lean").write_text("def submittedComparator := 1\n")
+        (sub / "Defs.lean").write_text("def d := 1\n")
+        return sub
+
+    def test_a_submission_edits_only_its_policy_file_and_the_guard_lets_that_through(self):
+        """The submitted policy replaces TableGeneration/Submission/Policy.lean by design: not an epoch migration."""
+        _, manifest = self._tree_setup()
+        sub = self._submission_tree()
+        manifest["trees"]["TableGeneration"] = ff.tree_digest(self.tmp, "TableGeneration")
+        (sub / "Policy.lean").write_text("def submittedComparator := 2\n-- a different submission\n")
+        self.assertEqual(ff.tree_digest(self.tmp, "TableGeneration"), manifest["trees"]["TableGeneration"])
+        self.assertFalse([v for v in ff.violations(self.tmp, manifest, registered_edits={}) if "TableGeneration/**" in v])
+
+    def test_every_other_file_under_the_tree_stays_locked(self):
+        _, manifest = self._tree_setup()
+        sub = self._submission_tree()
+        recorded = manifest["trees"]["TableGeneration"] = ff.tree_digest(self.tmp, "TableGeneration")
+        for name, edit in {
+            "a sibling edited": lambda: (sub / "Defs.lean").write_text("def d := 2\n"),
+            "a sibling added": lambda: (sub / "Extra.lean").write_text(""),
+            "a sibling removed": lambda: (sub / "Defs.lean").unlink(),
+            "another directory": lambda: ((self.tmp / "TableGeneration" / "Other.lean").write_text("x")),
+        }.items():
+            edit()
+            self.assertNotEqual(ff.tree_digest(self.tmp, "TableGeneration"), recorded, name)
+            self.assertTrue([v for v in ff.violations(self.tmp, manifest, registered_edits={}) if "TableGeneration/**" in v], name)
+            shutil.rmtree(self.tmp / "TableGeneration")
+            sub = self._submission_tree()
+
+    def test_the_exemption_is_exactly_the_submission_file(self):
+        self.assertEqual(ff.EXEMPT, ("TableGeneration/Submission/Policy.lean",))
+
+    def _git_repo(self):
+        sub = self._submission_tree()
+        git = lambda *a: subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                                        check=True, capture_output=True, text=True).stdout.strip()
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-q", "-m", "base")
+        return sub, git("rev-parse", "HEAD")
+
+    def test_git_cross_check_ignores_the_submission_file_and_nothing_else(self):
+        sub, base = self._git_repo()
+        self.assertEqual(ff.git_cross_check(self.tmp, base), [])
+        (sub / "Policy.lean").write_text("def submittedComparator := 3\n")
+        self.assertEqual(ff.git_cross_check(self.tmp, base), [], "an edit of the submission file is not an epoch migration")
+        (sub / "Defs.lean").write_text("def d := 3\n")
+        self.assertEqual(ff.git_cross_check(self.tmp, base), ["TableGeneration/Submission/Defs.lean"])
+        (sub / "Defs.lean").write_text("def d := 1\n")
+        (sub / "New.lean").write_text("")
+        self.assertEqual(ff.git_cross_check(self.tmp, base), ["TableGeneration/Submission/New.lean"])
+
 
 #: sha256 of each recorded baseline. A re-record changes these on purpose and a reviewer sees the line move; a silent
 #: re-record (or an edit of a baseline) fails the test. The two lists a later row is allowed to extend are not pinned.
 PINNED_BASELINES = {
     "entry_kind_baseline.json": "aafa3e04c2572aec53cf34d68cfe1e34d2f71e5e6d19bd2e3db0270e8bfe66da",
-    "freeze_manifest.json": "caa1690a6e9fa670a60b00d5b0d9a2cd4fb1286a2f21473bef5cdf0d7f261ced",
+    "freeze_manifest.json": "d32fbc1313c85b14f092e69798295f7298be490a18be7b1ba95e512b2433b4da",
     "pre_free_surface.json.gz": "9f6b7f3c014a01928437b0cc9c9d27e89214c6b2c9165fb3b4cbcb49fc0e6c75",
     "price_baseline.json": "e4813cfefd9c7b947693fc69b8bee35efe90621581b67134f0a21db1d9f6895b",
     "readout_ledger_baseline.json": "c8ffdd87d888985027e405ce3382b66141d30b42c0b4acb1c576b561e5ca44df",
