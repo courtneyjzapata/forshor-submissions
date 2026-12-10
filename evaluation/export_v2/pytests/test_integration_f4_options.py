@@ -34,7 +34,7 @@ pytestmark = pytest.mark.slow
 SLICED_LINE = "def slicedAdd : Bool := true"
 
 
-def run(case, ctx, receipts, template, monkeypatch, tmp_path):  # noqa: F811
+def run(case, ctx, receipts, template, monkeypatch, tmp_path, *, doc_of=None, source_of=None):  # noqa: F811
     """(`"published"`, the request sent) or (`"refused"`, the reason) for the non-dyadic policy with the option `case`."""
     lines, keys = {
         "plain": ([], {}),
@@ -42,9 +42,9 @@ def run(case, ctx, receipts, template, monkeypatch, tmp_path):  # noqa: F811
         "leaf": ([O.leaf_line("fallback")], {"submitted_phase_leaf": O.leaf_selection("fallback")}),
         "b2": ([O.B2_LINE], {k: copy.deepcopy(receipts["b2-ptp"]["compiled"][k]) for k in ("submitted_primitive", "benchmark", "negation")}),
     }[case]
-    text = O.ptp_source_of(template, *lines)
+    text = source_of or O.ptp_source_of(template, *lines)
     policy_source.validate(text)                                     # the CI source gate admits the file
-    doc = {**ptp_printed_of(ND), **keys}
+    doc = {**(doc_of or ptp_printed_of(ND)), **keys}
     real_check_output = intake_v2.subprocess.check_output
 
     def check_output(cmd, cwd=None, text=None, **kw):
