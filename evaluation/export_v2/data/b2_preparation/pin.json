@@ -1,0 +1,51 @@
+{
+ "bMax": 64,
+ "bMin": 4,
+ "budgetRule": "delta / 4 (delta x ROTATION_FRACTION / 2: the half of the rotation pool left to the catalyst preparation)",
+ "cases": 244,
+ "deltas": [
+  "1e-2",
+  "1e-4",
+  "1e-6",
+  "3e-4"
+ ],
+ "driver": "evaluation/export_v2/b2_prep_driver.py (words_for): every recorded word passed its exact-ring certificate when the table was built",
+ "fileSha256": "f536190c2138b4c6b8f10931adb20cb21e3005110b49c6d2f484700348a23e23",
+ "metric": "op_projective",
+ "provenanceLine": "# From the synthback synthesis package.",
+ "rebuild": "scripts/b2_preparation_words.py check",
+ "schema": "forshor.b2-preparation-pin/v1",
+ "synthback": "e25ce9de9d06336664dae5a1755d16453553824b",
+ "synthesiser": "Ross-Selinger through pygridsynth 2.0.0",
+ "table": "words-v1.json",
+ "tableSchema": "forshor.b2-preparation-words/v1",
+ "vendored": {
+  "src/synthback/__init__.py": {
+   "sha256": "08abf7de0d4aff120800906672dbcbb2b058a724148c5d4d64c95ef742aeed63"
+  },
+  "src/synthback/exact/__init__.py": {
+   "originSha256": "b201958808a03683dc830cd3647ed9e78cd3934d1fbd7ab6ee7bd20345bcbada",
+   "sha256": "b2408c2731bd8d0301fc169f9781a55f543072f789dc44ae37e6b277e57814e5"
+  },
+  "src/synthback/exact/certify.py": {
+   "originSha256": "4260cd3dd54780100a7a0cc9dd20c2c0b93c5e83f8e3c8e5d1a65df1e5f0eab3",
+   "sha256": "1a255a4803e4a83ee7f1e0675e888ea1886974e8ac46fa472ced228d33467199"
+  },
+  "src/synthback/exact/ring.py": {
+   "originSha256": "1a5dcec23ea2c143edbd54a400f69bd7beedb62d149dd99086ca8d9b1e5876ec",
+   "sha256": "d0f11366eda2669bcc9ff39ffb43c0e63370b6588e223873be4c7b03087874a1"
+  },
+  "src/synthback/exact/words.py": {
+   "originSha256": "93ef655cf631fd300ed459761cd6fe0201b38c1270f379359e70d16267e304f1",
+   "sha256": "76fab72acc91c31b28b956f450fd9c4aea3ee218afeb6ff8f6c746523c310e42"
+  },
+  "src/synthback/synth/__init__.py": {
+   "sha256": "1809eeaceb13aa7db970a78c7e95eda81c4c32d5cccefcf8b30919481d7a1a9e"
+  },
+  "src/synthback/synth/rs.py": {
+   "sha256": "0a3968e0293241c4de55ef27433676b64b45babfe7da7e20a51cc9ed75447283"
+  }
+ },
+ "wordToleranceRule": "budget / (b - 3), one word per resolution k = 4..b, turn = (2^k - 1) / 2^k",
+ "words": 7564
+}
