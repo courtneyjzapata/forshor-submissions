@@ -163,11 +163,11 @@ class NegativeControls(unittest.TestCase):
     def test_a_comment_in_a_pin_literal_module_is_caught_but_the_literal_is_not(self):
         path = self.tmp / (ff.EXPORT + "readout_overlay.py")
         original = path.read_bytes()
-        path.write_bytes(original.replace(b"b5f9485a850a89c046c5c73a21929c4d4a000a2b", b"0" * 40))
+        path.write_bytes(original.replace(b"ef6ae76d97062a3e91202e2aa4d1173ac68892d0", b"0" * 40))
         self.assertEqual(self.check(registered_edits={}), [], "the repin tool's edit must be allowed")
         path.write_bytes(original + b"# a comment\n")
         self.assertTrue(any("readout_overlay.py" in v for v in self.check(registered_edits={})))
-        path.write_bytes(original.replace(b'VERIFIER_PIN = "b5f9485a850a89c046c5c73a21929c4d4a000a2b"', b"VERIFIER_PIN = 'x'"))
+        path.write_bytes(original.replace(b'VERIFIER_PIN = "ef6ae76d97062a3e91202e2aa4d1173ac68892d0"', b"VERIFIER_PIN = 'x'"))
         self.assertTrue(any("VERIFIER_PIN" in v or "readout_overlay.py" in v for v in self.check(registered_edits={})))
 
     def test_fallback_edit_needs_a_registered_hash(self):
@@ -352,7 +352,7 @@ PINNED_BASELINES = {
     "freeze_manifest.json": "d32fbc1313c85b14f092e69798295f7298be490a18be7b1ba95e512b2433b4da",
     "pre_free_surface.json.gz": "9f6b7f3c014a01928437b0cc9c9d27e89214c6b2c9165fb3b4cbcb49fc0e6c75",
     "price_baseline.json": "e4813cfefd9c7b947693fc69b8bee35efe90621581b67134f0a21db1d9f6895b",
-    "readout_ledger_baseline.json": "c8ffdd87d888985027e405ce3382b66141d30b42c0b4acb1c576b561e5ca44df",
+    "readout_ledger_baseline.json": "30ceaa47c7dfbb9972149e5ad48ae741e9f8c13ff576e4ef19109ea808a83752",
     "trust_table13.json": "403379ef7bd5436c3fbf253d1cd3d4cc8ecb1290a3d3db62f0c73fb1b80ec323",
 }
 

@@ -1,7 +1,7 @@
 {
  "facts": {
-  "currentPin": "b5f9485a850a89c046c5c73a21929c4d4a000a2b",
-  "currentRule": "ac8417a2e9bdb22fe477d83ef05714c27252cfee575735afef4e101168998af2",
+  "currentPin": "ef6ae76d97062a3e91202e2aa4d1173ac68892d0",
+  "currentRule": "d766cdf7856f12caf763ae49bf12929bd11a260ca7b105cb3636fc766694e512",
   "ledgerSha256": "ddbfe2e75a003a9065ae2e8ca8904366a51a7fde6537c3e6cf2de323763318fa",
   "ledgerSize": 51,
   "recordedPairs": [
@@ -20,6 +20,10 @@
    [
     "99f671f8f1d08b25c78e2b51b736c3524e3f9998",
     "bce6ca07cc9388898f047ec62a42df3ab3abcb5862a74548274a97908d119994"
+   ],
+   [
+    "b5f9485a850a89c046c5c73a21929c4d4a000a2b",
+    "ac8417a2e9bdb22fe477d83ef05714c27252cfee575735afef4e101168998af2"
    ],
    [
     "ca934108f733b51cd5c5098cb131074c346cf6ca",
