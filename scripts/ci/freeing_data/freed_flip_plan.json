@@ -2295,6 +2295,359 @@
    ],
    "textChanges": [],
    "rule": "opt-in signed-product leaf"
+  },
+  {
+   "row": "H3",
+   "rule": "opt-in selectiveKick on Step 2/4 (kick_overlay.py)",
+   "callShapes": [],
+   "corpusShapes": [],
+   "dependsOn": [],
+   "flips": [
+    {
+     "source": "PolicySubmission|empty-import|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|fullrun-only|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|misplaced|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|no-header|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|no-import|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy+comparator|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 3
+    },
+    {
+     "source": "PolicySubmission|policy+fullrun|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|two-on-a-line|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|unapproved|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 3
+    }
+   ],
+   "textChanges": [
+    {
+     "source": "PTPPolicySubmission|empty-import|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|empty-import|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|fullrun-only|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|misplaced|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|misplaced|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|no-header|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|no-header|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|no-import|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|no-import|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy+comparator|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy+fullrun|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|policy|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|two-on-a-line|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|unapproved|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PTPPolicySubmission|unapproved|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|empty-import|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|empty-import|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|fullrun-only|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|misplaced|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|misplaced|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|no-header|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|no-header|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|no-import|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy+comparator|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy+comparator|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "PolicySubmission|policy+fullrun|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|policy|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|two-on-a-line|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|unapproved|fullrun/design-kick-parameters",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "PolicySubmission|unapproved|fullrun/design-step-route",
+     "entry": "*",
+     "expect": 1
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|empty-import",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|fullrun-only",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|misplaced",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|no-header",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|no-import",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|policy",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|policy+comparator",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|policy+fullrun",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|two-on-a-line",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PTPPolicySubmission|unapproved",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|empty-import",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|fullrun-only",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|misplaced",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|no-header",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|no-import",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|policy",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|policy+comparator",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|policy+fullrun",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|two-on-a-line",
+     "entry": "*",
+     "expect": 4
+    },
+    {
+     "source": "extra|A2/step4-selective-kick-hybrid|PolicySubmission|unapproved",
+     "entry": "*",
+     "expect": 4
+    }
+   ],
+   "newIds": [
+    "kick-bits",
+    "kick-census",
+    "kick-design",
+    "kick-ledger",
+    "kick-malformed",
+    "kick-method",
+    "kick-ptp",
+    "kick-qubits",
+    "kick-route",
+    "kick-step",
+    "sliced-kick"
+   ],
+   "newSources": [],
+   "removedIds": [],
+   "siteChanges": [],
+   "flipsNote": "opt-in selectiveKick on Step 2/4 (kick_overlay.py; Lean PhaseBackend.selectiveKick): the step-route design body (`step4 := some .selectiveKick` beside the explicit default `step2`) moves from refused (not priced) to accepted beside the semiclassical readout; the kick-parameter body (a QFT family beside a kick) moves to the kick's own refusal text; no other source changes verdict"
   }
  ],
  "schema": "freeing.pre-free-flips/v1",

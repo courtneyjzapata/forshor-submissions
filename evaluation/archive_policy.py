@@ -158,6 +158,12 @@ NEGATIONS = (None, NEGATION_SCRATCH)
 #: its declared ceiling. The default is no key at all.
 STEP_NAMES = ("step1", "step2", "step4", "step5")
 # freeing:steps end
+# freeing:H3 begin -- the selective kick recorded on the same axis (`export_v2/kick_overlay.py`; Lean `FullRunDesign.jsonWithKicks`)
+KICK_BACKEND = "selective_kick"
+KICK_BITS_KEY = "max_gradient_bits"
+KICK_STEP_NAMES = ("step2", "step4")
+KICK_MIN_BITS, KICK_MAX_BITS = 4, 32
+# freeing:H3 end
 READOUTS = ("coherent", "semiclassical")
 #: The synthesis primitives `export_v2.primitive_overlay` prices standalone, and WHICH KIND OF NUMBER each one's T is:
 #: catalyticB2 charges every phase site the worst-case full-width carry path, so its T is DETERMINISTIC; adaptiveB3
@@ -418,8 +424,16 @@ def _synthesis_shape(synthesis: Optional[Dict[str, Any]]) -> bool:
 def _steps_shape(steps: Optional[Dict[str, Any]]) -> bool:       # freeing:steps
     """Shape only: None or a non-empty mapping of some of `STEP_NAMES` to `{"backend": "catalytic", "max_error": <ceiling text>}`."""
     return steps is None or (isinstance(steps, dict) and bool(steps) and set(steps) <= set(STEP_NAMES)
-                             and all(isinstance(v, dict) and set(v) == {"backend", "max_error"} and v["backend"] == "catalytic"
-                                     and isinstance(v["max_error"], str) and bool(v["max_error"]) for v in steps.values()))
+                             and all(isinstance(v, dict) and (
+                                 (set(v) == {"backend", "max_error"} and v["backend"] == "catalytic"
+                                  and isinstance(v["max_error"], str) and bool(v["max_error"]))
+                                 # freeing:H3 begin -- a selective kick: Step 2 or Step 4, 4 to 32 gradient bits, beside no catalytic step
+                                 or (set(v) == {"backend", KICK_BITS_KEY} and v["backend"] == KICK_BACKEND and k in KICK_STEP_NAMES
+                                     and type(v[KICK_BITS_KEY]) is int and KICK_MIN_BITS <= v[KICK_BITS_KEY] <= KICK_MAX_BITS))
+                                 # freeing:H3 end
+                                     for k, v in steps.items())
+                             and (all(v["backend"] == KICK_BACKEND for v in steps.values())      # freeing:H3 (a kick row carries kicks alone)
+                                  or all(v["backend"] == "catalytic" for v in steps.values())))
 
 
 # freeing:steps begin
@@ -452,6 +466,10 @@ def steps_of_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                  or ((run.get("readoutQft") or {}).get("phaseSteps") if (run.get("primitive") or run.get("expected")) else None))
         steps = {name: {"backend": x["backend"], "max_error": x["maxError"]} for name, x in ((block or {}).get("steps") or {}).items()
                  if x.get("backend") == "catalytic" and x.get("maxError")}
+        # freeing:H3 begin -- the selective kicks of a kick price (`fullRun.kick.steps`), recorded as the Lean serializer prints them
+        steps.update({name: {"backend": KICK_BACKEND, KICK_BITS_KEY: x["maxGradientBits"]}
+                      for name, x in ((run.get("kick") or {}).get("steps") or {}).items() if isinstance(x.get("maxGradientBits"), int)})
+        # freeing:H3 end
         found.append({n: steps[n] for n in STEP_NAMES if n in steps} or None)
     return _one_of(found, "its catalytic steps")
 

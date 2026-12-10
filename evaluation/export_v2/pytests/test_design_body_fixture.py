@@ -114,9 +114,9 @@ def test_a_design_without_the_readout_declaration_is_the_coherent_runs_design():
     ("{ multiplier := .quotientStream, data := some ⟨.rossSelinger, .exact⟩ }", "multiplier topology"),
     (".quotientExact", "names a profile"),
     # a family's synthesis method (fallback, mixedFallback, direct, rossSelinger) is admitted; the exponent family's
-    # rotations and a selective kick stay refused
+    # rotations stay refused; a selective kick is priced beside no QFT family (freeing H3: `R:kick-design`)
     ("{ data := some ⟨.rossSelinger, .exact⟩, exponentRotations := some .fallback }", "per-family rotation backend"),
-    ("{ data := some ⟨.rossSelinger, .exact⟩, step2 := some .selectiveKick }", "phase-product step backend"),
+    ("{ data := some ⟨.rossSelinger, .exact⟩, step2 := some .selectiveKick }", "R:kick-design"),
 ])
 def test_a_declaration_outside_the_reference_qft_axis_is_refused_by_name_before_any_build(value, named):
     """Kept refusals, at the source: a topology, a named profile, a rotation or phase-step backend, or the exponent

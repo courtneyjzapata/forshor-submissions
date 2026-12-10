@@ -518,6 +518,47 @@ def check_leaf_binding(document: Any, declared: Optional[Dict[str, Any]]) -> Opt
     return printed
 
 
+# freeing:H3 begin -- the selective kick (`export_v2/kick_overlay.py`): this layer's names for it
+KICK_CLASS = "R:" + "kick"      # the stem of the refusal ids of this option
+
+
+def check_kick_beside(document: Any) -> None:
+    """A compiled export naming a selective kick names nothing it is not priced with: the semiclassical readout (the measured run),
+    the reference multiplier topology, no QFT family choice, no catalytic step, no synthesis method, no hybrid, approximate-QFT
+    driver, full-board primitive or PhaseProduct leaf. Raises `Refused`."""
+    from export_v2 import kick_overlay, ptp_leaf_overlay
+    try:
+        selection = document.get(FULL_RUN_KEY) if isinstance(document, dict) else None
+        rest, kicks = kick_overlay.split_kicks(selection)
+    except ValueError as error:
+        raise Refused("format", str(error)) from error
+    if not kicks:
+        return
+    why = None
+    if ptp_leaf_overlay.is_ptp_document(document):
+        why = (f"{KICK_CLASS}-ptp", "a selective kick is a PhaseProduct design; the PhaseTripleProduct board has no order-finding run")
+    elif document.get("submitted_readout") != "semiclassical" or document.get("schema") != "forshor.policy-submission-semiclassical/v1":
+        why = (f"{KICK_CLASS}-route", "a selective kick is priced beside the semiclassical readout only")
+    elif any(key in document for key in (COMPARATOR_KEY, AQFT_KEY, PRIMITIVE_KEY, LEAF_KEY)):
+        why = (f"{KICK_CLASS}-design", "a selective kick is not priced beside the HRS-PP-hybrid, an approximate-QFT driver, a "
+                                       "full-board primitive or a PhaseProduct leaf")
+    else:
+        body = rest.get("design") if isinstance(rest, dict) else None
+        steps = body.get("phase_product") if isinstance(body, dict) else None
+        qft = body.get("qft") if isinstance(body, dict) else None
+        methods = ("fallback", "mixed_fallback", "direct")
+        if isinstance(body, dict) and (body.get("synthesis") or any(isinstance(v, dict) and "rotation_backend" in v for v in (qft or {}).values())
+                                       or any(isinstance(v, dict) and v.get("backend") in methods for v in (steps or {}).values())):
+            why = (f"{KICK_CLASS}-method", "a selective kick is not priced beside a synthesis method")
+        elif not isinstance(body, dict) or body.get("modmul", "reference") != "reference" or qft or any(
+                not (isinstance(v, dict) and v == {"backend": "ross_selinger"}) for v in (steps or {}).values()):
+            why = (f"{KICK_CLASS}-design", "a selective kick is priced on the reference multiplier topology beside no QFT family "
+                                           "choice and no catalytic step")
+    if why:
+        raise Refused("format", f"{why[0]}: {why[1]}")
+# freeing:H3 end
+
+
 def check_leaf_beside(document: Any) -> None:
     """A compiled export naming a printed PhaseProduct leaf names nothing it is not priced with: a multiplier topology, a
     qualified profile or, beside the HRS-PP-hybrid, any `step4` field (`R:leaf-design`), an approximate-QFT driver on
@@ -1376,6 +1417,10 @@ def _fallback_split(selection, *, hybrid: bool = False):
     if hybrid:
         return _hybrid_compose().split_rotations(selection, hybrid=True)
     # freeing:A2 end
+    # freeing:H3 begin -- a selective kick is set aside first (`kick_overlay`, priced on its own; `check_kick_beside` rules on the pair)
+    from export_v2 import kick_overlay
+    selection = kick_overlay.split_kicks(selection)[0]
+    # freeing:H3 end
     return fallback_overlay.split_rotations(selection, hybrid=hybrid)
 
 
@@ -1860,6 +1905,7 @@ def gate_readout_selections(lean_text: str, doc: Dict[str, Any]) -> None:
     hybrid = comparator_declared(lean_text)
     check_comparator_binding(doc, hybrid)
     check_aqft_binding(doc, aqft_declared(lean_text))
+    check_kick_beside(doc)      # freeing:H3
     # The PhaseProduct leaf: bound to the source and to what it is priced beside, then set aside for every other gate.
     leaf = check_leaf_binding(doc, leaf_declared(lean_text))
     if leaf is not None:
@@ -2728,6 +2774,7 @@ def publish_verification(v: Dict[str, Any], *, login: str, pull: int, url: str, 
             # The selection must be the one this source declares (an inconsistent receipt is refused here,
             # by name, before anything is priced or archived).
             check_full_run_binding(v["leanSource"], printed)
+            check_kick_beside(printed)      # freeing:H3
         elif coherent_design or (hybrid and coherent_full_run(printed)):
             # The exponent design (on the reference multiplier or the hybrid) must be the one this source declares,
             # beside the coherent readout.

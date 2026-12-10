@@ -425,7 +425,7 @@ It prices the document with the boards' own rules, so it prints the numbers the 
 The rules are copied into the pack's `export_v2/` byte for byte, and the pack refuses to price under any other engine model.
 `--source` checks that the document's design is the one your file declares; without it the document is priced as it stands.
 Whatever hosted intake refuses in the document or the file (the `exponent` family, a multiplier topology, a profile, a rotation
-backend, a phase-product step route other than catalytic, a design without the readout, a design the file does not declare) is refused by name with the
+backend, a phase-product step route other than catalytic or a selective kick, a design without the readout, a design the file does not declare) is refused by name with the
 same message, and nothing is priced. A design with catalytic phase-product steps is priced the same way (next section). `examples/forshor_readout_design.policy.json` is the first example above, printed for the
 template, with its `Policy.lean` beside it. `starter.py price` prices a policy's tables under the default design only.
 
@@ -490,6 +490,36 @@ rounds of Steps 1 and 5; the browser checks the openings.
 in a file whose multiplier is not the reference one; a step without the semiclassical readout; a catalytic `step4` beside
 `.hrsPPHybrid` (the HRS streamed comparator builds its own Step 4 products; `step1`, `step2` and `step5` are priced there), a step beside a rotation-fallback backend, or beside a
 `submittedPrimitive`; an allowance too small for any width, or whose cheapest width is on the edge of the range.
+
+#### Choose a selective kick
+
+The same `submittedFullRunDesign` may set a **selective kick** on `step2` or `step4` (the uncontrolled products with a fixed coefficient), beside the
+semiclassical readout:
+
+```lean
+def submittedDesign : Shor.SubmissionDesign := { readout := .semiclassical }
+
+def submittedFullRunDesign : Shor.FullRunDesign :=
+  { step4 := some (.selectiveKick { maxGradientBits := 32 }) }
+```
+
+`some .selectiveKick` alone is the same with 32 bits. `maxGradientBits` is a whole number from 4 to 32 (`R:kick-bits`); a kick on `step1` or `step5` is refused
+(`R:kick-step`).
+
+* **What changes.** At every product leaf of the step, the harness takes the exact turn of each product bit. If a turn lies within the allowance of that site
+  (the error that the board's rotation law gives it) of a dyadic angle with at most `maxGradientBits` bits, the rotation is replaced by one constant add into a shared
+  phase gradient of `maxGradientBits` bits, and its deviation is charged to the error ledger. Every other rotation keeps its synthesis. The gradient is prepared from
+  the allowance that the replaced rotations give up, so no error is added beyond the pool (`R:kick-ledger` if no budget is left).
+* **What it costs.** Each add costs 4 T for each AND of the constant add, and the gradient costs its preparation once. The saving is the T of the replaced rotations at the
+  board's rotation law, at δ = 0.01. The gradient register stays for the whole run and the kicking leaf holds the carries of its adds, so Q rises only where a kicking
+  phase becomes the live-qubit peak. The published row names the number of kicks, the saving, the preparation, and the extra qubits, per step.
+* **Read the number as it is.** The pinned instance has very few turns that are that close to a short dyadic angle: a kick changes T by a very small share, and where
+  no turn is that close it changes nothing. Read the score Q × T, not T alone.
+* **Priced beside:** the semiclassical readout and the reference multiplier, with no QFT family set, no catalytic step and no synthesis method. It is
+  priced at δ = 0.01 only, on the full board, as a variant of the same policy; the plain row of the policy is unchanged and the two coexist.
+* **Refused by name:** a kick beside the coherent readout (`R:kick-route`); in a PhaseTripleProduct file (a full-run design is refused there; `R:kick-ptp` for a compiled PhaseTripleProduct document); beside the HRS-PP-hybrid, a full-board primitive,
+  a PhaseProduct leaf, an approximate-QFT driver, a QFT family, a catalytic step or a multiplier topology (`R:kick-design`, or `R:leaf-design` where the leaf refuses it); beside a
+  synthesis method on any site (`R:kick-method`); beside `slicedAdd` (`R:sliced-kick`); and a record of another format (`R:kick-malformed`).
 
 #### Choose a PhaseProduct leaf
 
@@ -592,6 +622,7 @@ with no design option, and a tree takes it with the readout or a QFT design. It 
 | the full-board primitive (`submittedPrimitive := .catalyticB2`), in a tree | `R:sliced-full-primitive` |
 | a synthesis method (`fallback`, `mixedFallback`, `direct`) anywhere | `R:sliced-synthesis` |
 | a catalytic phase-product step | `R:sliced-phase-step` |
+| a `selectiveKick` step | `R:sliced-kick` |
 | a PhaseProduct leaf (`submittedPhaseLeaf`) in any form but the explicit default | `R:sliced-leaf` |
 | the line twice | `R:sliced-twice` |
 | any form other than the one above | `R:sliced-form` |

@@ -1031,6 +1031,72 @@ def check_design_pairs(text, value, number):
 # freeing:audit-fix F-6 end
 
 
+# freeing:H3 begin -- the selective kick on Step 2 or Step 4 (`export_v2/kick_overlay.py`; Lean `PhaseBackend.selectiveKick`)
+#: THE NAME, held once for this layer (the other layers hold their own: the pricer's `kick_overlay.BACKEND`, the archive's
+#: `KICK_BACKEND`, the Lean constructor `selectiveKick`).
+KICK_CTOR = 'selectiveKick'
+KICK_CLASS = 'R:' + 'kick'      # the stem of the refusal ids of this option
+KICK_MIN_BITS, KICK_MAX_BITS, KICK_DEFAULT_BITS = 4, 32, 32
+_KICK_SHELL = r"shell[ \t]*:=[ \t]*(?:\.|" + _SHOR + r"KickShell\.)signedProduct[ \t]*"
+_KICK_RECORD = (r"\{[ \t]*(?:maxGradientBits[ \t]*:=[ \t]*(?P<bits>\d+)[ \t]*(?:,[ \t]*" + _KICK_SHELL + r")?|" + _KICK_SHELL + r")?\}")
+#: `step4 := some .selectiveKick`, `step4 := some (.selectiveKick)`, `step4 := some (.selectiveKick {})` and
+#: `step4 := some (.selectiveKick { maxGradientBits := 8 })` (the record may also name the one shell, `shell := .signedProduct`).
+_KICK_ASSIGN = re.compile(
+    r"(?<![\w'.])(?P<step>step[1245])[ \t]*:=[ \t]*some[ \t]*(?:"
+    r"\([ \t]*(?:\.|" + _SHOR + r"PhaseBackend\.)" + KICK_CTOR + r"(?![\w'])(?:[ \t]*" + _KICK_RECORD + r")?[ \t]*\)"
+    r"|(?:\.|" + _SHOR + r"PhaseBackend\.)" + KICK_CTOR + r"(?![\w']))")
+
+
+#: A QFT family field of the design (a rotation backend `<family>Rotations` is a synthesis method, refused by `-method`).
+_KICK_QFT_FAMILY = re.compile(r"(?<![\w'])(?:data|work|scratch|exponent|comparator)[ \t]*:=")
+
+
+def declared_kicks(value):
+    """`{step: maxGradientBits}` of the selective kicks a design literal `value` assigns (`{}` for none), each in one of the forms of
+    `_KICK_ASSIGN`; a step other than Step 2 or Step 4 (`-step`) and a bit count outside 4 to 32 (`-bits`) are refused by name."""
+    out = {}
+    for m in _KICK_ASSIGN.finditer(value):
+        step = m['step']
+        if step not in ('step2', 'step4'):
+            raise ValueError(f'{KICK_CLASS}-step: `{m[0]}` names a selective kick on {step}; a selective kick is offered on Step 2 '
+                             'and Step 4 (the uncontrolled, fixed-coefficient products)')
+        bits = int(m['bits']) if m['bits'] else KICK_DEFAULT_BITS
+        if not KICK_MIN_BITS <= bits <= KICK_MAX_BITS:
+            raise ValueError(f'{KICK_CLASS}-bits: `{m[0]}` sets maxGradientBits to {bits}; a selective kick is offered with '
+                             f'{KICK_MIN_BITS} to {KICK_MAX_BITS} gradient bits')
+        out[step] = bits
+    return out
+
+
+def _strip_kicks(text, value):
+    """`(value with each kick assignment replaced by the explicit default `stepN := some .rossSelinger`, {step: bits})`, after the
+    pairs a kick is not priced with are refused by name: it needs the semiclassical readout and the reference topology, and is not
+    priced beside the HRS-PP-hybrid, an approximate-QFT driver, a full-board primitive, a PhaseProduct leaf or the sliced adder.
+    A value with no kick is returned unchanged."""
+    kicks = declared_kicks(value)
+    if not kicks:
+        return value, kicks
+    named = ', '.join(sorted(kicks))
+    if not _measured_readout_declared(text):
+        raise ValueError(f'{KICK_CLASS}-route: a selective kick on {named} is priced beside the semiclassical readout (the measured run) '
+                         'only; declare it, or remove the kick')
+    if (hybrid_declared(text) or full_board_b2_declared(text) or uniform_leaf_declared(text) or _printing_leaf_declared(text)
+            or check_aqft_selector(text)):
+        raise ValueError(f'{KICK_CLASS}-design: a selective kick on {named} is not priced beside the HRS-PP-hybrid, a full-board '
+                         'primitive, an approximate-QFT driver or a PhaseProduct leaf; remove one of them')
+    stripped = _KICK_ASSIGN.sub(lambda m: f"{m['step']} := some .rossSelinger", value)
+    if _CATALYTIC_STEP.search(stripped):
+        raise ValueError(f'{KICK_CLASS}-design: a selective kick on {named} is not priced beside a catalytic phase-product step')
+    if _KICK_QFT_FAMILY.search(stripped):
+        raise ValueError(f'{KICK_CLASS}-design: a selective kick on {named} is priced beside no QFT family choice and no multiplier '
+                         'topology; remove the family')
+    if _synthesis_method(_HYBRID_FALLBACK_FAMILIES, stripped):
+        raise ValueError(f'{KICK_CLASS}-method: a selective kick on {named} is not priced beside a synthesis method (the global one, a '
+                         "family's or a step's); remove the method")
+    return stripped, kicks
+# freeing:H3 end
+
+
 def check_full_run_selector(text):
     """The full-run selector gate, for comment-stripped source. Returns True when the source declares a full-run
     design that is accepted, False when it declares none (omitted, or the explicit default `.reference`).
@@ -1058,6 +1124,10 @@ def check_full_run_selector(text):
             or _SELECTOR_CAUSES['submittedFullRunDesign'][4].search(value):
         # A bare mention (remove it) or the default written another way (rewrite it): the cause already says which.
         raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, {cause}')
+    try:      # freeing:H3 (a kick is read here, then the literal is ruled on without it)
+        value, _kicks = _strip_kicks(text, value)
+    except ValueError as error:
+        raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, {error}') from None
     _design_beside_leaf_guard(text, number, value)
     hybrid = hybrid_declared(text)
     # A design naming the exponent family beside the coherent readout takes the coherent rule below; every other

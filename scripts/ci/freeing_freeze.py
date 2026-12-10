@@ -183,6 +183,9 @@ BYTE_READERS_EXEMPT = {
     EXPORT + "phase_grid_ext.py": "own rule_fingerprint over its own bytes: a new module (freeing H2), retries the stock route, edits none",
     EXPORT + "epoch.py": "reads lean-toolchain and lake-manifest.json (locked) and the frontier cache",
     EXPORT + "phase_cache.py": "cache key over phase_rounds, leaf_census, phase_overlay and board_instance (all frozen); a miss re-enumerates",
+    # freeing:H3 begin
+    EXPORT + "kick_overlay.py": "new module (the selective kick's pricer, freeing H3): own rule_fingerprint over its own bytes and the frozen overlays' fingerprints it composes; reads no frozen byte and edits no frozen module",
+    # freeing:H3 end
     EXPORT + "ptp_leaf_overlay.py": "row F2: hashes itself and pp_leaf_overlay.py and phase_leaf.py, both frozen",
     EXPORT + "ptp_primitive_overlay.py": "row F3: hashes itself and primitive_overlay.py, which is frozen",
     EXPORT + "receipt_origin.py": "reads the repository state for the receipt stamp, not a price input",
