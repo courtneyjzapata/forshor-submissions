@@ -308,8 +308,10 @@ def full_hooks(P: Any, full: Dict[str, Any], view_full: Dict[str, Any], delta_ke
     # freeing:H3 end
     # freeing:SP begin -- the signed-product leaf is the run's own price (every hook runs without a leaf, then the plain price is
     # ranked) with the shell at every leaf site and its qubits charged: the leaf block is added last
-    from . import signed_product_leaf as _spl
-    if leaf is not None and _spl.is_form(leaf):
+    _spl = None
+    if leaf is not None:                      # the pack's pricing rules carry no leaf module: nothing is imported without a leaf
+        from . import signed_product_leaf as _spl
+    if _spl is not None and _spl.is_form(leaf):
         if sliced is not None:
             raise ValueError(f"{_spl.CLASS}-design: the sliced adder is not priced beside the {_spl.LABEL}")
         full_hooks(P, full, view_full, delta_key, measured=measured, design=design, hybrid=hybrid, full_primitive=full_primitive,

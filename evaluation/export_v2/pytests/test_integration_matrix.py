@@ -86,3 +86,4 @@ def test_the_leaf_beside_a_kick_is_refused_before_it_is_priced(ctx, publisher, m
     _d, both = with_leaf(kdoc, ktext, SELECTION, VALUE)
     with pytest.raises(ValueError, match="R:leaf-design"):
         policy_source.validate(both.decode())
+
