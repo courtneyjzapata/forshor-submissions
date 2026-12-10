@@ -175,25 +175,30 @@ POINTS_NEED_KERNEL = ("a table with a point other than 0, infinity or a signed p
 
 def general_points_planned(policy_json: Dict[str, Any], printed: Any, forshor_tree: Optional[Path]) -> Optional[str]:
     """Before the mirror: None when the policy takes the STO path or ForShor's kernel check has run or will run on it;
-    otherwise why the general path cannot admit it. A PhaseTripleProduct policy is not asked here: it keeps the STO
-    path, whose (and ForShor's) contract keeps the point clause."""
+    otherwise why the general path cannot admit it. A PhaseTripleProduct policy takes the same path (its own harness):
+    it needs the document ForShor printed for the submitted Lean file, because there is no template to build one from."""
     from export_v2 import point_rule
-    if policy_json.get("mode") != "PhaseProduct" or point_rule.policy_rule(policy_json) != point_rule.GENERAL:
+    if point_rule.policy_rule(policy_json) != point_rule.GENERAL:
         return None
-    if printed is not None or (forshor_tree and max(b["k"] for b in policy_json["bands"]) <= MAX_FORSHOR_K):
+    triple = policy_json.get("mode") == "PhaseTripleProduct"
+    if printed is not None or (not triple and forshor_tree and max(b["k"] for b in policy_json["bands"]) <= MAX_FORSHOR_K):
         return None
     bad = point_rule.non_dyadic_points(policy_json["bands"])
     return (f"{'; '.join(bad[:6])}{' (and more)' if len(bad) > 6 else ''}: {POINTS_NEED_KERNEL}, and this run has no "
-            f"ForShor build (submit the Lean file, or give a ForShor checkout and 2 <= k <= {MAX_FORSHOR_K})")
+            + ("ForShor build (submit the Lean file)" if triple
+               else f"ForShor build (submit the Lean file, or give a ForShor checkout and 2 <= k <= {MAX_FORSHOR_K})"))
 
 
 def require_kernel_checked_points(eng, P, printed: Any) -> None:
-    """The `general-kernel` path: the verification must carry the PhaseProduct document ForShor printed, for exactly
-    these bands (thresholds, arities and tables). Raises Refused."""
-    if not isinstance(printed, dict) or not isinstance(printed.get("bands"), list) or str(printed.get("schema", "")).startswith("forshor.ptp-"):
-        raise Refused("points", f"{POINTS_NEED_KERNEL}, and the verification carries no PhaseProduct document ForShor printed")
+    """The `general-kernel` path: the verification must carry the document ForShor printed (PhaseProduct, or
+    PhaseTripleProduct for a PhaseTripleProduct policy), for exactly these bands (thresholds, arities and tables). Raises Refused."""
+    triple = P.mode == eng.tables.TRIPLE
+    is_ptp_doc = isinstance(printed, dict) and str(printed.get("schema", "")).startswith("forshor.ptp-")
+    if not isinstance(printed, dict) or not isinstance(printed.get("bands"), list) or is_ptp_doc != triple:
+        raise Refused("points", f"{POINTS_NEED_KERNEL}, and the verification carries no "
+                                f"{'PhaseTripleProduct' if triple else 'PhaseProduct'} document ForShor printed")
     try:
-        kernel = [(b.threshold, b.table.k, b.table.digest) for b in policy_from_document(eng, printed).bands]
+        kernel = [(b.threshold, b.table.k, b.table.digest) for b in (policy_from_ptp_document if triple else policy_from_document)(eng, printed).bands]
     except Exception as error:  # noqa: BLE001
         raise Refused("points", f"{POINTS_NEED_KERNEL}, and the document ForShor printed does not read as a policy: {error}") from error
     if kernel != [(b.threshold, b.table.k, b.table.digest) for b in P.bands]:
@@ -206,7 +211,7 @@ def require_general_kernel(eng, P, printed: Any, kernel: Dict[str, Any]) -> None
     from export_v2 import point_rule
     require_kernel_checked_points(eng, P, printed)
     try:
-        printed_kernel = point_rule.kernel_block(printed.get("board_check"), kernel.get("forshorCommit"))
+        printed_kernel = point_rule.kernel_block(printed.get("board_check"), kernel.get("forshorCommit"), P.mode, kernel.get("exactLadder"))
     except point_rule.PointRuleError as error:
         raise Refused("points", f"{POINTS_NEED_KERNEL}: {error}") from error
     if printed_kernel["exactLadder"] != kernel.get("exactLadder"):
@@ -234,34 +239,39 @@ def general_kernel_envelope(policy_json: Dict[str, Any], printed: Any, forshor_t
     if actual != VERIFIER_PIN or dirty:
         raise Incomplete("setup", f"{POINTS_NEED_KERNEL}: it is compiled in the pinned verifier (ForShor {VERIFIER_PIN[:7]}), "
                                   f"and this checkout is {actual[:7]}{' with local changes' if dirty else ''}", deterministic=True)
+    mode = policy_json.get("mode")
+    flavour = point_rule.FLAVOUR[mode]
+    cross = point_rule.check_policy(policy_json, point_rule.BOARD_WIDTH)
     try:
-        kernel = point_rule.kernel_block(printed.get("board_check") if isinstance(printed, dict) else None, actual)
+        # (a PhaseTripleProduct document prints no ladder: the cross-check's is the one the kernel is asked to prove; a cross-check
+        # that refused has none, and the disagreement below is then the finding, whatever the placeholder)
+        kernel = point_rule.kernel_block(printed.get("board_check") if isinstance(printed, dict) else None, actual, mode,
+                                         cross.get("exact_ladder") or [{"width": point_rule.BOARD_WIDTH, "k": None}])
     except point_rule.PointRuleError as error:
         raise Refused("points", f"{POINTS_NEED_KERNEL}: {error}") from error
-    cross = point_rule.check_policy(policy_json, point_rule.BOARD_WIDTH)
     if cross["verdict"] != "accepted" or cross["exact_ladder"] != kernel["exactLadder"]:
         rej = cross.get("rejection") or {}
         raise Incomplete("unverified", "ForShor's kernel accepted the policy, but the Python cross-check "
                          + (f"refused it at {rej.get('stage')}: {rej.get('reason')}" if cross["verdict"] != "accepted"
                             else f"computes the ladder {cross['exact_ladder']}, not the kernel's {kernel['exactLadder']}"), deterministic=True)
     built_tree = Path(workdir).resolve() / "forshor-tree"
-    module = built_tree / "ForShor" / "ShorVerification" / "Submission" / "PolicyBoardLadder.lean"
+    module = built_tree / "ForShor" / "ShorVerification" / "Submission" / f"{flavour['library']}.lean"
     if not module.parent.is_dir():
         raise Incomplete("setup", "the ForShor build's copy is missing, so the exact ladder cannot be kernel-checked")
-    source = point_rule.ladder_module(kernel["exactLadder"])
+    source = point_rule.ladder_module(kernel["exactLadder"], mode)
     module.unlink(missing_ok=True)
     module.write_text(source)
     board_log = Path(workdir).resolve() / "forshor-board.log"
     log("  ForShor's kernel: the exact ladder (lake build PolicyBoardLadder) ...")
     with exclusive_attempt(Path(workdir).resolve() / ".forshor-build.lock") as lock_fd:
-        built = _guarded_lake(["lake", "build", "PolicyBoardLadder"], built_tree, timeout, lock_fd, board_log,
+        built = _guarded_lake(["lake", "build", flavour["library"]], built_tree, timeout, lock_fd, board_log,
                               "the kernel check of the exact ladder", f"the kernel check of the exact ladder reached its {timeout:g}s time limit", deadline)
     if built.returncode != 0:
         text = board_log.read_text(errors="replace")
         _not_a_verdict(built.returncode, text, "the kernel check of the exact ladder")
         raise Incomplete("unverified", "ForShor's kernel did not confirm the exact ladder that its document and the Python "
                                        "cross-check agree on: " + lean_build_errors(text), deterministic=True)
-    kernel["theorems"] = list(point_rule.KERNEL_THEOREMS)
+    kernel["theorems"] = list(flavour["theorems"])
     kernel["ladderModuleSha256"] = hashlib.sha256(source.encode()).hexdigest()
     try:
         return evidence.general_envelope(policy_json, tree, Path(workdir) / "evidence", kernel)
@@ -2295,7 +2305,7 @@ def _verify_submission(policy_doc, lean_policy, summary, login, url, token, tree
         selected, readout, full_primitive, comparator_bound = bind_readout_route(P, printed, lean_policy, model)
         comparator = comparator_bound.evidence if comparator_bound is not None else None
     from export_v2 import point_rule
-    general = board == "pp" and point_rule.policy_rule(policy_json) == GENERAL_POINTS
+    general = point_rule.policy_rule(policy_json) == GENERAL_POINTS
     reused = None
     if pp_bundle is not None:
         from export_v2 import pp_input

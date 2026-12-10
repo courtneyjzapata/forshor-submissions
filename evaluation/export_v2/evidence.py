@@ -71,7 +71,7 @@ def stomirror_from_envelope(envelope: Dict[str, Any], policy_json: Dict[str, Any
     """The contract's `stoMirror` evidence for `policy_json`, or (None, why not)."""
     if envelope.get("schema") != SCHEMA:
         return None, "not a mirror-evidence envelope"
-    if envelope.get("harness") == point_rule.HARNESS:
+    if envelope.get("harness") in (point_rule.HARNESS, point_rule.PTP_HARNESS):
         return _general_from_envelope(envelope, policy_json, model, board)
     if envelope.get("harness") == point_rule.TREE_HARNESS:
         return _tree_general_from_envelope(envelope, policy_json, model, board)
@@ -104,10 +104,14 @@ def stomirror_from_envelope(envelope: Dict[str, Any], policy_json: Dict[str, Any
 def _general_from_envelope(envelope: Dict[str, Any], policy_json: Dict[str, Any], model: Dict[str, Any], board: str) -> Result:
     """`stoMirror` evidence for a policy on non-dyadic points (`point_rule`, `general-kernel`): ForShor's kernel proof
     (`board_check`, `board_ladder`, at the pinned verifier) and the Python cross-check that agreed with it. The
-    cross-check is re-derived here and must be the record's; a record without the kernel's fields is refused."""
+    cross-check is re-derived here and must be the record's; a record without the kernel's fields is refused. The
+    PhaseProduct and PhaseTripleProduct boards have their own harness (`point_rule.FLAVOUR`): each admits its own mode only."""
     from .readout_overlay import VERIFIER_PIN
-    if board not in ("pp", "full"):
-        return None, f"the general point rule admits PhaseProduct policies only, not the {board} board"
+    if board not in ("pp", "full", "ptp"):
+        return None, f"the general point rule has no {board} board"
+    flavour = point_rule.FLAVOUR.get(policy_json.get("mode"))
+    if flavour is None or envelope.get("harness") != flavour["harness"] or (board == "ptp") != (policy_json.get("mode") == point_rule.TRIPLE):
+        return None, f"the general point rule's evidence is for the other board: a {board} policy takes its own board's harness"
     if envelope.get("policyDigest") != policy_digest(policy_json):
         return None, "the evidence is for another policy"
     if point_rule.policy_rule(policy_json) != point_rule.GENERAL:
@@ -127,8 +131,8 @@ def _general_from_envelope(envelope: Dict[str, Any], policy_json: Dict[str, Any]
     ran, why = _ran(envelope.get("tree") or {}, model)
     if ran is None:
         return None, why
-    return {"harness": point_rule.HARNESS, "widths": "exact", "verdict": "accepted", "recordSha256": sha256_hex(rec),
-            "claim": point_rule.CLAIM, "ran": ran, "pointRule": point_rule.GENERAL, "kernel": rec["kernel"]}, None
+    return {"harness": flavour["harness"], "widths": "exact", "verdict": "accepted", "recordSha256": sha256_hex(rec),
+            "claim": flavour["claim"], "ran": ran, "pointRule": point_rule.GENERAL, "kernel": rec["kernel"]}, None
 
 
 def _tree_general_from_envelope(envelope: Dict[str, Any], policy_json: Dict[str, Any], model: Dict[str, Any],
@@ -257,7 +261,7 @@ def run_mirror(policy_json: Dict[str, Any], board: str, tree: Path, out_dir: Pat
     if not tree.is_dir():
         raise NotADirectoryError(tree)
     out_dir.mkdir(parents=True, exist_ok=True)
-    if board in ("pp", "full") and _general_rule(policy_json):
+    if board in ("pp", "full", "ptp") and _general_rule(policy_json):
         return general_envelope(policy_json, tree, out_dir)
     # PTP generates source in the supplied tree; PP must not copy that tree mid-write.
     with exclusive_attempt(tree) as tree_fd, exclusive_attempt(out_dir / ".mirror.lock") as out_fd:
@@ -277,8 +281,8 @@ class Unverified(RuntimeError):
 
 def general_envelope(policy_json: Dict[str, Any], tree: Path, out_dir: Path,
                      kernel: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """The general path's envelope for a PhaseProduct policy on non-dyadic points, the same files and shape as the
-    harness's (`harness` = `point_rule.HARNESS`). `kernel` is ForShor's kernel record (`point_rule.kernel_block`, both
+    """The general path's envelope for a policy on non-dyadic points (PhaseProduct, or PhaseTripleProduct with its own harness
+    name, `point_rule.FLAVOUR`), the same files and shape as the harness's (`harness` = `point_rule.HARNESS`). `kernel` is ForShor's kernel record (`point_rule.kernel_block`, both
     theorems built, the ladder module's sha256); the intake obtains it from the submission's ForShor build. Without it
     the record is a refusal at `points`. With it, the Python cross-check (`point_rule.check_policy`) runs beside the
     kernel's verdict and must agree with it, or `Unverified` is raised: the kernel decides, the cross-check never
@@ -296,13 +300,15 @@ def general_envelope(policy_json: Dict[str, Any], tree: Path, out_dir: Path,
         policy_file.write_bytes(policy_bytes)
         sha = hashlib.sha256(policy_bytes).hexdigest()
         cross = point_rule.check_policy(policy_json, point_rule.BOARD_WIDTH, policy_sha256=sha)
+        flavour = point_rule.FLAVOUR.get(policy_json.get("mode"), point_rule.FLAVOUR[point_rule.PAIR])
         if kernel is None:
-            record = {"tool": "forshor_board_check", "pointRule": point_rule.GENERAL, "policy_sha256": sha,
+            record = {"tool": flavour["harness"], "pointRule": point_rule.GENERAL, "policy_sha256": sha,
                       "target_width": point_rule.BOARD_WIDTH, "widths_rule": "exact", "verdict": "rejected",
                       "mode": policy_json.get("mode"), "bands": cross["bands"],
                       "rejection": {"stage": "points", "reason": "a table on non-dyadic points is admitted by ForShor's "
-                                    "kernel check in the submission's build (PolicySubmission.board_check and "
-                                    "board_ladder), and this run has none", "detail": ""}}
+                                    "kernel check in the submission's build (" + ("PolicySubmission.board_check and board_ladder"
+                                    if flavour is point_rule.FLAVOUR[point_rule.PAIR] else "PTPPolicySubmission.check, chain_exact "
+                                    "and board_ladder") + "), and this run has none", "detail": ""}}
         elif cross["verdict"] != "accepted" or cross.get("exact_ladder") != kernel.get("exactLadder"):
             rej = cross.get("rejection") or {}
             raise Unverified("ForShor's kernel accepted the policy, but the Python cross-check "
@@ -313,7 +319,7 @@ def general_envelope(policy_json: Dict[str, Any], tree: Path, out_dir: Path,
             record = point_rule.kernel_record(policy_json, kernel, cross, sha)
         record_file.write_text(json.dumps(record, indent=1, ensure_ascii=False))
         envelope = {"schema": SCHEMA, "policyDigest": digest, "policyFile": {"name": policy_file.name, "sha256": sha},
-                    "harness": point_rule.HARNESS, "record": record, "tree": tree_pins(tree)}
+                    "harness": flavour["harness"], "record": record, "tree": tree_pins(tree)}
         evidence_file.write_text(json.dumps(envelope, indent=1, ensure_ascii=False))
         return envelope
 
