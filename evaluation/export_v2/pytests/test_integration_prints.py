@@ -2,7 +2,7 @@
 
 Each document is what ForShor's executable printed for the file beside it, built by the verifier route (`intake_v2.policy_from_lean`: the
 lexical gate, `lake build`, `lake exe`, then this reader) in a built ForShor tree at ef6ae76 with the sketch-first kit's `lake` (one Lean
-build at a time). The files: `integration_print_<option>_ef6ae76.json.gz` (the printed document) and `...Policy.lean.gz` (the submitted file).
+build at a time). The files: `integration_print_<option>_ef6ae76.json.gz` (the printed document) and `...submitted.lean.gz` (the submitted file).
   f4     a k = 2 PhaseTripleProduct table on the points 0, infinity, 1, 3 (3 is not a signed power of two): kernel-checked by ForShor, with its
          `board_check`; the reader takes it down the general-kernel point rule
   kick   the measured-readout fixture with `step4 := some (.selectiveKick { maxGradientBits := 32 })` (CANARY_PLAN_h3.md K1)
@@ -36,7 +36,7 @@ def printed(option):
 
 
 def source(option):
-    return gzip.decompress((DATA / f"integration_print_{option}_ef6ae76.Policy.lean.gz").read_bytes()).decode()
+    return gzip.decompress((DATA / f"integration_print_{option}_ef6ae76.submitted.lean.gz").read_bytes()).decode()
 
 
 @pytest.mark.parametrize("option", ["f4", "kick", "shell"])
