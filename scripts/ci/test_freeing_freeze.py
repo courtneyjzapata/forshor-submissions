@@ -306,8 +306,21 @@ class NegativeControls(unittest.TestCase):
             shutil.rmtree(self.tmp / "TableGeneration")
             sub = self._submission_tree()
 
-    def test_the_exemption_is_exactly_the_submission_file(self):
-        self.assertEqual(ff.EXEMPT, ("TableGeneration/Submission/Policy.lean",))
+    def test_a_submission_may_add_or_edit_its_summary_and_the_guard_lets_that_through(self):
+        """A submission can carry `summary.tex` beside its policy (a new file, then an edit): not an epoch migration."""
+        _, manifest = self._tree_setup()
+        sub = self._submission_tree()
+        recorded = manifest["trees"]["TableGeneration"] = ff.tree_digest(self.tmp, "TableGeneration")
+        (sub / "summary.tex").write_text("\\section{A summary}\n")
+        self.assertEqual(ff.tree_digest(self.tmp, "TableGeneration"), recorded, "adding the summary")
+        (sub / "summary.tex").write_text("\\section{A different summary}\n")
+        self.assertEqual(ff.tree_digest(self.tmp, "TableGeneration"), recorded, "editing the summary")
+        self.assertFalse([v for v in ff.violations(self.tmp, manifest, registered_edits={}) if "TableGeneration/**" in v])
+        (sub / "Other.tex").write_text("")
+        self.assertNotEqual(ff.tree_digest(self.tmp, "TableGeneration"), recorded, "any other file beside it stays locked")
+
+    def test_the_exemption_is_exactly_the_submission_files(self):
+        self.assertEqual(ff.EXEMPT, ("TableGeneration/Submission/Policy.lean", "TableGeneration/Submission/summary.tex"))
 
     def _git_repo(self):
         sub = self._submission_tree()
@@ -323,6 +336,8 @@ class NegativeControls(unittest.TestCase):
         self.assertEqual(ff.git_cross_check(self.tmp, base), [])
         (sub / "Policy.lean").write_text("def submittedComparator := 3\n")
         self.assertEqual(ff.git_cross_check(self.tmp, base), [], "an edit of the submission file is not an epoch migration")
+        (sub / "summary.tex").write_text("\\section{A summary}\n")
+        self.assertEqual(ff.git_cross_check(self.tmp, base), [], "nor is the summary beside it")
         (sub / "Defs.lean").write_text("def d := 3\n")
         self.assertEqual(ff.git_cross_check(self.tmp, base), ["TableGeneration/Submission/Defs.lean"])
         (sub / "Defs.lean").write_text("def d := 1\n")

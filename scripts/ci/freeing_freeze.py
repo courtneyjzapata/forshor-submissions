@@ -12,7 +12,7 @@ the base commit 3fb02c0):
   frozen          any byte change fails: the 14 fingerprinted modules except the three below, the five files that are hashed
                   INSIDE a fingerprint (hybrid_census, phase_rounds, cma_leaf, phase_leaf, data/board_instance.json), and
                   the trees evaluation/engine/** and TableGeneration/** (an edit there is an epoch migration, not a change), except
-                  the one file a submission replaces by design (`EXEMPT`: TableGeneration/Submission/Policy.lean).
+                  the two files a submission carries by design (`EXEMPT`: TableGeneration/Submission/Policy.lean and summary.tex).
   pin-literal     readout_overlay.py and primitive_overlay.py: only the 40-hex literal of `VERIFIER_PIN = "..."` may change
                   (the repin tool at the pin move). Compared by the sha256 of the file with that literal blanked.
   registered-edit fallback_overlay.py: one edit is allowed, and only if its resulting sha256 is registered in
@@ -84,10 +84,11 @@ NOT_FINGERPRINTED = {EXPORT + n for n in ("hybrid_census.py", "phase_rounds.py",
 FINGERPRINTED = tuple(m for m in MODULES if m not in NOT_FINGERPRINTED)
 #: Trees under the epoch lock: an edit is an epoch migration (flag it, do not make it).
 TREES = ("evaluation/engine", "TableGeneration")
-#: Files inside a locked tree that a submission replaces by design: the submitted policy is the one input of a verification run,
-#: not an input of the epoch. Left out of the tree digest and of the git cross-check, so a submission pull request (which edits
-#: exactly this file) does not read as an epoch migration. Every other file under the trees stays locked.
-EXEMPT = ("TableGeneration/Submission/Policy.lean",)
+#: Files inside a locked tree that a submission carries by design: the submitted policy is the one input of a verification run,
+#: not an input of the epoch, and the optional summary (`summary.tex`, published verbatim beside the policy) is the submitter's own
+#: write-up. Left out of the tree digest and of the git cross-check, so a submission pull request (which edits or adds exactly
+#: these files) does not read as an epoch migration. Every other file under the trees stays locked.
+EXEMPT = ("TableGeneration/Submission/Policy.lean", "TableGeneration/Submission/summary.tex")
 #: Single files that are part of the Lean/epoch lock.
 LOCKED_FILES = ("TableGeneration.lean", "lean-toolchain", "lake-manifest.json", "lakefile.lean")
 #: Reported, never failing: files the additive branches are expected to edit or that a pin move edits (the price replay and
