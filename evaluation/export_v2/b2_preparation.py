@@ -4,10 +4,11 @@ The standalone B2 price (`primitive_overlay.project`) needs the catalyst prepara
 resolution 4..b, at each delta's own uniform catalyst width b and preparation budget (`primitive_overlay.uniform_b`:
 the smallest b whose rounding over every site fits half the rotation pool; the other half is the preparation budget).
 On the standalone route they came from the local qualification; on the readout route (the full board's) they are made
-HERE: `run_driver` runs `b2_prep_driver.py` in synthback's venv as a subprocess (each word synthesised by synthback's
-Ross-Selinger and verified from the exact ring), and `bind` checks the result against this repository's own b and budget
-for the same policy at every delta, so a result made for another policy or precision is refused by name. The words are
-then handed to `primitive_overlay.project`, which recounts their T and holds it under the engine's own allowance.
+HERE: `run_driver` runs `b2_prep_driver.py` as a subprocess (each word from the Ross-Selinger source, by default the
+recorded table of the vendored root `data/b2_preparation`, and verified from the exact ring), and `bind` checks the result
+against this repository's own b and budget for the same policy at every delta, so a result made for another policy or
+precision is refused by name. The words are then handed to `primitive_overlay.project`, which recounts their T and
+holds it under the engine's own allowance.
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from typing import Any, Dict
 
@@ -24,10 +26,14 @@ from . import engine, mapping
 
 SCHEMA = "forshor.b2-catalyst-preparation/v1"
 DRIVER = Path(__file__).with_name("b2_prep_driver.py")
-#: The synthesiser's interpreter and checkout are named only by their environment variables; without them the
-#: preparation words cannot be made, and the PhaseProduct row of a full-board catalyticB2 run is refused as incomplete.
-SYNTHBACK_PYTHON = Path(os.environ.get("FORSHOR_SYNTHBACK_PYTHON", "/nonexistent-synthback/python"))
-SYNTHBACK_ROOT = Path(os.environ.get("FORSHOR_SYNTHBACK_ROOT", "/nonexistent-synthback"))
+#: The word source of the preparation driver. By default the vendored root `data/b2_preparation` (the exact-ring certifier and
+#: a `synth/rs.py` that returns the recorded word of `words-v1.json`) with the interpreter that runs this module; the two
+#: environment variables name another interpreter and checkout (the certified synthesiser itself) and override it.
+VENDORED_ROOT = Path(__file__).with_name("data") / "b2_preparation"
+#: sha256 of `words-v1.json`, the table the vendored root's `synth/rs.py` reads (also in `data/b2_preparation/pin.json`).
+TABLE_SHA256 = "f536190c2138b4c6b8f10931adb20cb21e3005110b49c6d2f484700348a23e23"
+SYNTHBACK_PYTHON = Path(os.environ.get("FORSHOR_SYNTHBACK_PYTHON") or sys.executable)
+SYNTHBACK_ROOT = Path(os.environ.get("FORSHOR_SYNTHBACK_ROOT") or VENDORED_ROOT)
 
 
 class PreparationRefused(ValueError):
@@ -57,24 +63,36 @@ def cases(policy) -> Dict[str, Dict[str, Any]]:
     return out
 
 
-def run_driver(policy, *, timeout: int = 3600) -> Dict[str, Any]:
-    """Run the synthesiser for this policy's four cases; a missing synthesiser is refused by name (the caller reports an
-    operator-side stop)."""
+def run_cases(cases: Dict[str, Dict[str, Any]], *, timeout: int = 3600) -> Dict[str, Any]:
+    """Run the driver on `{delta: {"b", "budget"}}`. The driver runs under `SYNTHBACK_PYTHON` with `SYNTHBACK_ROOT/src` on its
+    path: through the root's `tools/heavy.py` when the root has one, directly otherwise (the vendored root has none). On the
+    vendored root the table is checked against its pinned sha256 first."""
     need(SYNTHBACK_PYTHON.exists() and SYNTHBACK_ROOT.is_dir(), "R:b2-preparation-unpriced",
          f"the certified synthesiser is not on this machine ({SYNTHBACK_PYTHON}); the PhaseProduct row of a catalyticB2 "
          f"submission is not priced without its catalyst preparation words")
+    pinned = (SYNTHBACK_ROOT != VENDORED_ROOT
+              or sha256((VENDORED_ROOT / "words-v1.json").read_bytes()).hexdigest() == TABLE_SHA256)
     with tempfile.TemporaryDirectory() as tmp:
         req, out = Path(tmp) / "request.json", Path(tmp) / "out.json"
-        req.write_text(json.dumps({"cases": cases(policy)}))
+        req.write_text(json.dumps({"cases": cases}))
         env = {**os.environ, "PYTHONPATH": str(SYNTHBACK_ROOT / "src"), "SYNTHBACK_ROOT": str(SYNTHBACK_ROOT),
                "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1",
                "PYTHONDONTWRITEBYTECODE": "1"}
-        cmd = [str(SYNTHBACK_PYTHON), "-B", str(SYNTHBACK_ROOT / "tools" / "heavy.py"), "--",
-               str(SYNTHBACK_PYTHON), "-B", str(DRIVER), str(req), str(out)]
-        done = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout)
-        need(done.returncode == 0 and out.exists(), "R:b2-preparation",
-             f"the preparation synthesiser failed: {(done.stderr or done.stdout)[-400:]}")
+        heavy = SYNTHBACK_ROOT / "tools" / "heavy.py"
+        cmd = [str(SYNTHBACK_PYTHON), "-B", str(DRIVER), str(req), str(out)]
+        if heavy.is_file():
+            cmd = [str(SYNTHBACK_PYTHON), "-B", str(heavy), "--", *cmd]
+        done = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout) if pinned else None
+        need(pinned and done.returncode == 0 and out.exists(), "R:b2-preparation",
+             f"the preparation synthesiser failed: {(done.stderr or done.stdout)[-400:]}" if pinned
+             else "the recorded preparation words are not the pinned table")
         return json.loads(out.read_text())
+
+
+def run_driver(policy, *, timeout: int = 3600) -> Dict[str, Any]:
+    """Make the preparation words for this policy's four cases (`run_cases`); a word source that is not on this machine is
+    refused by name (the caller reports it as incomplete)."""
+    return run_cases(cases(policy), timeout=timeout)
 
 
 def bind(result, policy) -> Dict[str, Dict[str, str]]:
