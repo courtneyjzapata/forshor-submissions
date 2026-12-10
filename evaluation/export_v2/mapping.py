@@ -505,12 +505,51 @@ LEAF_T_KINDS = ("deterministic", "expected")
 LEAF_BLOCK_KEYS = {"schema", "form", "method", "rule", "rankedT", "tKind", "params", "ledger", "sites", "qubits"}
 
 
+# freeing:SP begin -- the results contract's leaf-record grammar (`leafRecord` of the site's results-v2 contract), for the form whose
+# records are new: a record of scalars, lists of scalars, records of those, or lists of such records; a string is an exact rational,
+# a ceiling in e-notation or a label that starts with a letter; keys start with a letter. Prose is not a scalar.
+_LEAF_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,39}$")
+_LEAF_STR = (re.compile(r"^(0|[1-9][0-9]*)(/[1-9][0-9]*)?$"), re.compile(r"^[0-9]+e-[0-9]+$"), re.compile(r"^[A-Za-z][A-Za-z0-9_.:+-]{0,79}$"))
+
+
+def _leaf_scalar_ok(v) -> bool:
+    if v is None or isinstance(v, bool):
+        return True
+    if isinstance(v, (int, float)):
+        return v == v and v not in (float("inf"), float("-inf"))
+    return isinstance(v, str) and len(v) <= 20000 and any(r.match(v) for r in _LEAF_STR)
+
+
+def _leaf_list_ok(v) -> bool:
+    return isinstance(v, list) and len(v) <= 256 and all(_leaf_scalar_ok(x) for x in v)
+
+
+def _leaf_keyed_ok(v, value) -> bool:
+    return isinstance(v, dict) and len(v) <= 64 and all(isinstance(k, str) and _LEAF_KEY.match(k) and value(x) for k, x in v.items())
+
+
+def _leaf_record1_ok(v) -> bool:
+    return _leaf_keyed_ok(v, lambda x: _leaf_scalar_ok(x) or _leaf_list_ok(x))
+
+
+def _leaf_value_ok(v) -> bool:
+    return _leaf_scalar_ok(v) or _leaf_list_ok(v) or _leaf_record1_ok(v) or (
+        isinstance(v, list) and len(v) <= 256 and all(_leaf_record1_ok(x) for x in v))
+
+
+def leaf_record_ok(v) -> bool:
+    return _leaf_keyed_ok(v, _leaf_value_ok)
+# freeing:SP end
+
+
+
 def check_leaf_block(block: Raw, board: str) -> Raw:
     """A priced leaf block (`phase_leaf.PRICE_SCHEMA`) in the results contract's shape: a rotations or cma leaf (a method
     on rotations only), its T's kind, a positive rankedT, an optional integer Q, its params and ledger, and `sites` on
     the full board only."""
     from .phase_leaf import PRICE_SCHEMA, PRINTED_FORMS, PRINTED_METHODS
-    if not isinstance(block, dict) or block.get("schema") != PRICE_SCHEMA or block.get("form") not in PRINTED_FORMS \
+    from .signed_product_leaf import FORM as SHELL_FORM         # freeing:SP
+    if not isinstance(block, dict) or block.get("schema") != PRICE_SCHEMA or block.get("form") not in (*PRINTED_FORMS, SHELL_FORM) \
             or not set(block) <= LEAF_BLOCK_KEYS:
         raise ValueError(f"a priced PhaseProduct leaf is a {PRICE_SCHEMA} block of a rotations or cma leaf, with only "
                          f"the keys {sorted(LEAF_BLOCK_KEYS)}")
@@ -528,7 +567,21 @@ def check_leaf_block(block: Raw, board: str) -> Raw:
             or not isinstance(block.get("ledger"), dict):
         raise ValueError("a priced PhaseProduct leaf carries a positive rankedT, an integer qubits when it has one, and "
                          "its params and ledger")
-    if block["form"] == "cma":
+    if block["form"] == SHELL_FORM:      # freeing:SP begin
+        p = block["params"]
+        for part in ("params", "ledger", "sites"):
+            if part in block and not leaf_record_ok(block[part]):
+                raise ValueError(f"a signed-product leaf's {part} is not in the results contract's leaf-record grammar")
+        ints = ("shellDeltaT", "extraQubits", "baseQubits")
+        if any(type(p.get(k)) is not int for k in ints) or not p["shellDeltaT"] < 0 or p["extraQubits"] < 0 \
+                or block.get("qubits", p["baseQubits"]) != p["baseQubits"] + p["extraQubits"]:
+            raise ValueError("a signed-product leaf's price carries its shell T saving (negative), its extra qubits and its base "
+                             "qubits, and its Q is the base plus the extra")
+        if block["tKind"] == "expected" and not p.get("baseExpected"):
+            raise ValueError("a signed-product leaf's T is expected only when the run's own price is")
+        if block["tKind"] == "deterministic" and p.get("baseExpected"):
+            raise ValueError("a signed-product leaf beside an expected run price is an expected T")
+    if block["form"] == "cma":      # freeing:SP end
         p = block["params"]
         if not isinstance(p.get("maxError"), str) or MAX_ERROR.fullmatch(p["maxError"]) is None \
                 or not int(MAX_ERROR.fullmatch(p["maxError"]).group(1)) > 0:
@@ -572,6 +625,7 @@ def check_leaf_pairing(blocks: List[Raw]) -> Optional[Raw]:
         raise ValueError("the panels' PhaseProduct leaf prices were priced from different leaf declarations")
     kind = leaf_declared_kind(label)
     if not all(b.get("tKind") == kind or ((b.get("params") or {}).get("terms") and b.get("tKind") == "expected")
+               or ((b.get("params") or {}).get("baseExpected") and b.get("tKind") == "expected")      # freeing:SP
                for b in present):
         raise ValueError(f"every leaf price of a submission states its declaration's kind of T ({kind}) on both boards, "
                          "unless a full block carries a synthesis method's terms")
@@ -584,6 +638,9 @@ def leaf_declaration_of(block: Raw) -> Raw:
     from .phase_leaf import canonical_ceiling
     if block["form"] == "rotations":
         return {"form": "rotations", "method": block["method"]}
+    from .signed_product_leaf import FORM as SHELL_FORM      # freeing:SP
+    if block["form"] == SHELL_FORM:
+        return {"form": SHELL_FORM}
     p = block["params"]
     return {"form": "cma", "maxError": canonical_ceiling(p["maxError"]), **({"maxLeafBits": p["maxLeafBits"]} if "maxLeafBits" in p else {}),
             **({"rest": p["rest"]} if "rest" in p else {})}

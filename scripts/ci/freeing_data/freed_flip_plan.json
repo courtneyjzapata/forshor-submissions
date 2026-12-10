@@ -2275,6 +2275,26 @@
    "siteChanges": [],
    "siteChangesPlanned": "archive_policy.py is not an INPUT: no identity flip",
    "textChanges": []
+  },
+  {
+   "row": "SP",
+   "callShapes": [],
+   "corpusShapes": [],
+   "dependsOn": [],
+   "flips": [],
+   "flipsNote": "an opt-in form: the source gate's verdict on every source that was accepted or refused before is unchanged; the new form's own refusals are new ids only",
+   "newIds": [
+    "signed-product-aqft",
+    "signed-product-census",
+    "signed-product-design",
+    "signed-product-malformed",
+    "signed-product-ptp",
+    "signed-product-qubits",
+    "signed-product-route",
+    "signed-product-twice"
+   ],
+   "textChanges": [],
+   "rule": "opt-in signed-product leaf"
   }
  ],
  "schema": "freeing.pre-free-flips/v1",

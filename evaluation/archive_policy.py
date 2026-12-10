@@ -199,7 +199,10 @@ AXIS_BOARDS = {"full": ("full",), "standalone": ("standalone",), "both": ("full"
 #: The compiled PhaseProduct leaf an entry records (`export_v2.phase_leaf`): shape only here, the values were bound by
 #: the intake (`phase_leaf.leaf_of_selection`) and re-derived by the request (`request.archive_leaf_of`).
 LEAF_SCHEMA = "forshor.phase-leaf/v1"
-LEAF_FORMS = ("rotations", "cma")
+#: The signed-product leaf's compiled form label (the archive layer's one constant for its working name; `export_v2/signed_product_leaf.FORM`,
+#: `scripts/ci/policy_source.SHELL_LEAF_FORM`). It is a PhaseProduct-board leaf: a PhaseTripleProduct entry cannot carry it.
+SHELL_LEAF_FORM = "signed_product"
+LEAF_FORMS = ("rotations", "cma", SHELL_LEAF_FORM)       # freeing:SP
 #: The boards whose policies may carry a compiled leaf: the PhaseProduct board and the PhaseTripleProduct board.
 LEAF_BOARDS = ("pp", "ptp")
 #: The boards whose policies may declare the bit-sliced adder, and the axes a PhaseTripleProduct entry that declares a leaf,
@@ -497,6 +500,8 @@ def leaf_of_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             params = block.get("params") or {}
             if block["form"] == "rotations":
                 return {"schema": LEAF_SCHEMA, "form": "rotations", "method": block["method"]}
+            if block["form"] == SHELL_LEAF_FORM:        # freeing:SP
+                return {"schema": LEAF_SCHEMA, "form": SHELL_LEAF_FORM}
             return {"schema": LEAF_SCHEMA, "form": "cma", "max_error": params["maxError"],
                     **({"max_leaf_bits": params["maxLeafBits"]} if params.get("maxLeafBits") is not None else {}),
                     **({"rest": params["rest"]} if params.get("rest") is not None else {})}
@@ -667,6 +672,8 @@ def plan_readout_variant(index: Dict[str, Any], *, digest: str, login: str, head
         raise ArchiveRefused(f"unknown PhaseProduct leaf: expected the {LEAF_SCHEMA} object that was priced, not {leaf!r}")
     if leaf is not None and board not in LEAF_BOARDS:
         raise ArchiveRefused(f"R:leaf-ptp: a PhaseProduct leaf cannot be archived for the {board!r} board")
+    if leaf is not None and leaf.get("form") == SHELL_LEAF_FORM and board != "pp":      # freeing:SP
+        raise ArchiveRefused(f"R:signed-product-ptp: the signed-product leaf cannot be archived for the {board!r} board")
     if adder not in ADDERS:
         raise ArchiveRefused(f"unknown adder style {adder!r}: the archive admits {ADDER_SLICED!r} and records the legacy price as no key at all")
     if negation not in NEGATIONS:

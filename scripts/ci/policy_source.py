@@ -328,12 +328,17 @@ APPROX_CT_SHIPPED_ONLY = ('`submittedHybridApproxCT` is accepted only beside '
 LEAF_SELECTOR_NAME = 'submittedPhaseLeaf'
 LEAF_IMPORT = 'ForShor.ShorVerification.Framework.PhaseLeaf'
 SHIPPED_LEAF_DEFAULT_FORM = 'def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .rossSelinger'
+#: The signed-product leaf (`submittedPhaseLeaf := .signedProduct`), a working name held here once for this layer (the other
+#: layers hold their own: `export_v2/signed_product_leaf.py`, the Lean constructor, the site's leaf schemas).
+SHELL_LEAF_CTOR = 'signedProduct'
+SHELL_LEAF_FORM = 'signed_product'
+SHELL_LEAF_CLASS = 'R:' + 'signed-product'      # the stem of the refusal ids of this leaf
 #: The leading sentence of every leaf source refusal; the cause follows it after a colon.
 LEAF_REFUSAL = 'submittedPhaseLeaf is not accepted as written'
 LEAF_SHIPPED_ONLY = ('a PhaseProduct leaf is accepted only as one public `def submittedPhaseLeaf : Shor.PhaseLeaf := ...` '
                      'at column 0 directly inside `namespace PolicySubmission`, the value on the line of its declaration '
                      'and one of `.rotations .m` (m one of `.rossSelinger`, `.fallback`, `.mixedFallback`, `.direct`), '
-                     '`.uniform`, `.cma ⟨u, s, by decide, by decide, by decide⟩`, `.cma ⟨..⟩ (some k)` or '
+                     f'`.uniform`, `.{SHELL_LEAF_CTOR}`, `.cma ⟨u, s, by decide, by decide, by decide⟩`, `.cma ⟨..⟩ (some k)` or '
                      '`.cma ⟨..⟩ (some k) .m` with numerals, nothing continuing it, no attribute or modifier line before '
                      'it, declared exactly once and mentioned nowhere else')
 
@@ -604,13 +609,13 @@ _LEAF_METHOD = rf"(?:\.|{_SHOR}RotationBackend\.)(?:rossSelinger|fallback|mixedF
 _LEAF_CEILING = (r'⟨[ \t]*\d+[ \t]*,[ \t]*\d+[ \t]*,[ \t]*by[ \t]+decide[ \t]*,[ \t]*by[ \t]+decide[ \t]*,[ \t]*by[ \t]+decide'
                  r'[ \t]*⟩')
 _LEAF_BITS = r'(?:\([ \t]*some[ \t]+\d+[ \t]*\)|none)'
-_LEAF_VALUE = (rf"(?:{_LEAF_CTOR}rotations[ \t]+{_LEAF_METHOD}|{_LEAF_CTOR}uniform(?![\w'])"
+_LEAF_VALUE = (rf"(?:{_LEAF_CTOR}rotations[ \t]+{_LEAF_METHOD}|{_LEAF_CTOR}uniform(?![\w'])|{_LEAF_CTOR}{SHELL_LEAF_CTOR}(?![\w'])"
                rf"|{_LEAF_CTOR}cma[ \t]+{_LEAF_CEILING}(?:[ \t]+{_LEAF_BITS}(?:[ \t]+{_LEAF_METHOD})?)?)")
 _LEAF_FORMS = {'submittedPhaseLeaf': (rf':[ \t]*{_SHOR}PhaseLeaf[ \t]*:=[ \t]*{_LEAF_VALUE}', _BOARDS)}
 _LEAF_DECL = {name: re.compile(rf'def[ \t]+{name}[ \t]*{form}[ \t]*(?:\n|\Z)') for name, (form, _) in _LEAF_FORMS.items()}
 LEAF_SELECTOR = re.compile(rf"(?<![\w']){LEAF_SELECTOR_NAME}(?![\w'])")
 _LEAF_PARSE = re.compile(
-    rf"def[ \t]+{LEAF_SELECTOR_NAME}[ \t]*:[ \t]*{_SHOR}PhaseLeaf[ \t]*:=[ \t]*{_LEAF_CTOR}(?P<form>rotations|uniform|cma)"
+    rf"def[ \t]+{LEAF_SELECTOR_NAME}[ \t]*:[ \t]*{_SHOR}PhaseLeaf[ \t]*:=[ \t]*{_LEAF_CTOR}(?P<form>rotations|uniform|cma|{SHELL_LEAF_CTOR})"
     rf"(?:[ \t]+(?:\.|{_SHOR}RotationBackend\.)(?P<method>\w+))?"
     r"(?:[ \t]+⟨[ \t]*(?P<units>\d+)[ \t]*,[ \t]*(?P<scale>\d+)[^⟩]*⟩)?"
     r"(?:[ \t]+(?:\([ \t]*some[ \t]+(?P<bits>\d+)[ \t]*\)|(?P<none>none)))?"
@@ -668,7 +673,28 @@ def _printing_leaf_declared(text):
     `check_leaf_selector`'s)."""
     line = next((ln for ln in text.split('\n') if re.match(rf'def[ \t]+{LEAF_SELECTOR_NAME}\b', ln)), None)
     m = _LEAF_PARSE.match(line.rstrip()) if line is not None else None
-    return m is not None and (m['form'] == 'cma' or (m['form'] == 'rotations' and m['method'] != 'rossSelinger'))
+    return m is not None and (m['form'] in ('cma', SHELL_LEAF_CTOR) or (m['form'] == 'rotations' and m['method'] != 'rossSelinger'))
+
+
+#: Fields of the full-run design that build a QFT family or a catalytic step of their own (the signed-product leaf is not priced
+#: beside them: those constructions carry their own leaves). A synthesis method on a step or a family's rotations is allowed.
+_SHELL_STEP_CATALYTIC = re.compile(r"(?<![\w'.])step[1245][ \t]*:=[ \t]*some[ \t]*\(?[ \t]*(?:\.|" + _SHOR + r"PhaseBackend\.)catalytic")
+
+
+def _shell_design_problem(text):
+    """Why the declared full-run design is not one the signed-product leaf is priced beside, or None: the design problems
+    of every leaf (`_leaf_design_problem`) or a catalytic phase-product step (a designed QFT family has no leaf product, so
+    the families' own designs stay admitted beside the leaf)."""
+    if (why := _leaf_design_problem(text)):
+        return why
+    residual = without_default_selectors(text)
+    if not FULL_RUN_SELECTOR.search(residual):
+        return None
+    number, _cause = selector_cause(residual, 'submittedFullRunDesign')
+    value = _declared_value(residual.split('\n'), number - 1) or ''
+    if _SHELL_STEP_CATALYTIC.search(value):
+        return 'the full-run design names a catalytic phase-product step'
+    return None
 
 
 def _leaf_design_guard(text):
@@ -713,6 +739,10 @@ def check_leaf_selector(text):
         return {'form': 'rotations', 'method': LEAF_METHOD_LABELS[m_ptp['method']]}
     # freeing:F2 end
     if consumed.get(LEAF_SELECTOR_NAME) == 'PTPPolicySubmission':
+        if (m_shell := _LEAF_PARSE.match(line.rstrip())) is not None and m_shell['form'] == SHELL_LEAF_CTOR:
+            raise ValueError(f'{LEAF_REFUSAL}: line {number}, {SHELL_LEAF_CLASS}-ptp: the signed-product leaf is a PhaseProduct '
+                             'construction, priced on the PhaseProduct and full order-finding boards; a PhaseTripleProduct policy '
+                             'takes a `rotations` leaf only')
         # freeing:F2 begin
         raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-ptp: a PhaseTripleProduct policy takes a `rotations` leaf only '
                          '(`.rotations .fallback`, `.rotations .mixedFallback` or `.rotations .direct`); a `uniform` or `cma` leaf is '
@@ -731,6 +761,8 @@ def check_leaf_selector(text):
         declared = None if method == 'ross_selinger' else {'form': 'rotations', 'method': method}
     elif form == 'uniform':
         declared = {'form': 'uniform'}
+    elif form == SHELL_LEAF_CTOR:
+        declared = {'form': SHELL_LEAF_FORM}
     else:
         if m['none'] and m['rest'] and m['rest'] != 'rossSelinger':  # Lean's `leafRest`: `.cma _ none r => r == .rossSelinger`
             raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-rest: `rest` is the method of the leaves wider than '
@@ -741,6 +773,9 @@ def check_leaf_selector(text):
         declared = {'form': 'cma', 'units': int(m['units']), 'scale': int(m['scale']),
                     'maxLeafBits': int(m['bits']) if m['bits'] else None,
                     'rest': LEAF_METHOD_LABELS[m['rest']] if m['rest'] else 'ross_selinger'}
+    if declared is not None and declared['form'] == SHELL_LEAF_FORM and (why := _shell_design_problem(text)):
+        raise ValueError(f'{LEAF_REFUSAL}: line {number}, {SHELL_LEAF_CLASS}-design: {why}; the signed-product leaf is priced on '
+                         'the reference multiplication and the HRS-PP-hybrid with the board\'s own QFT and step constructions')
     if declared is not None and declared['form'] in ('rotations', 'cma') and (why := _leaf_design_problem(text)):
         raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-design: {why} (Lean\'s leafAttestable); every other '
                          'step backend and every QFT family\'s rotation backend overrides the leaf on its own sites')
@@ -748,6 +783,10 @@ def check_leaf_selector(text):
         # freeing:C1 begin -- beside the hybrid the driver is its cuts: every leaf form is priced there
         # freeing:C4 begin -- on the reference multiplication a rotations leaf and the uniform form are priced (`export_v2.aqft_leaf`);
         # the cma form is not built there (`export_v2.aqft_primitive` / C5: no driver-patched cma reference)
+        if declared['form'] == SHELL_LEAF_FORM:
+            raise ValueError(f'{LEAF_REFUSAL}: line {number}, {SHELL_LEAF_CLASS}-aqft: a signed-product leaf is declared beside an '
+                             'approximate-QFT driver (`submittedAqftDriver`), and that pair is not priced together; '
+                             'remove one of them')
         if not hybrid_declared(text) and declared['form'] == 'cma':
         # freeing:C4 end
         # freeing:C1 end

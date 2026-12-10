@@ -442,6 +442,10 @@ def without_primitive(document: Any) -> Any:
 #: The PhaseProduct leaf (`export_v2.phase_leaf`). Its compiled key is printed by the readout route's build only (`--readout
 #: submitted`), as the full-board primitive's is; every other route refuses a declared leaf by name.
 LEAF_KEY = phase_leaf.LEAF_KEY
+# freeing:SP begin -- the signed-product leaf (`export_v2/signed_product_leaf.py`): this layer's names for it, held here once
+SHELL_LEAF_FORM = "signed_product"
+SHELL_LEAF_CLASS = "R:" + "signed-product"      # the stem of the refusal ids of this leaf
+# freeing:SP end
 LEAF_SOURCE_REFUSAL = "submittedPhaseLeaf is not accepted on this route"
 LEAF_NEEDS_SUBMITTED_READOUT = ("a PhaseProduct leaf is compiled with `--balanced --readout submitted`, the readout route's "
                                 "build, and this check was run without the readout")
@@ -469,6 +473,9 @@ def _leaf_of_declaration(declared: Optional[Dict[str, Any]]) -> Optional[phase_l
         return phase_leaf.Leaf("rotations", method=declared["method"])
     if declared["form"] == "uniform":
         return phase_leaf.Leaf("uniform")
+    if declared["form"] == SHELL_LEAF_FORM:         # freeing:SP
+        from export_v2 import signed_product_leaf
+        return signed_product_leaf.SignedProductLeaf()
     return phase_leaf.Leaf("cma", max_error=f"{declared['units']}e-{declared['scale']}",
                            max_leaf_bits=declared["maxLeafBits"], rest=declared["rest"])
 
@@ -479,6 +486,11 @@ def compiled_leaf(document: Any) -> Optional[phase_leaf.Leaf]:
     from export_v2 import ptp_leaf_overlay
     parse = ptp_leaf_overlay.parse_leaf if ptp_leaf_overlay.is_ptp_document(document) else phase_leaf.parse_leaf
     # freeing:F2 end
+    # freeing:SP begin -- the signed-product form is read (and refused on a PhaseTripleProduct document) by its own reader
+    from export_v2 import signed_product_leaf
+    if isinstance(document, dict) and signed_product_leaf.is_form(document.get(phase_leaf.LEAF_KEY)):
+        parse = signed_product_leaf.parse_leaf
+    # freeing:SP end
     try:
         return parse(document)
     except phase_leaf.LeafRefused as error:
@@ -514,6 +526,10 @@ def check_leaf_beside(document: Any) -> None:
     leaf = compiled_leaf(document)
     if leaf is None or not leaf.printed:
         return
+    # freeing:SP begin -- the signed-product leaf is not priced beside an approximate-QFT driver, on either multiplication
+    if leaf.form == SHELL_LEAF_FORM and AQFT_KEY in document:
+        raise Refused("format", f"{SHELL_LEAF_CLASS}-aqft: a signed-product PhaseProduct leaf is not priced beside an approximate-QFT driver")
+    # freeing:SP end
     selection = document.get(FULL_RUN_KEY)
     if isinstance(selection, dict):
         body = selection.get("design")
@@ -555,8 +571,14 @@ def leaf_qualification(document: Any) -> Optional[Dict[str, Any]]:
         return ptp_leaf_overlay.qualification(document)       # priced on the PhaseTripleProduct board alone
     # freeing:F2 end
     from export_v2 import pp_leaf_overlay
+    # freeing:SP begin
+    if leaf.form == SHELL_LEAF_FORM:
+        from export_v2 import signed_product_overlay as pricer
+    else:
+        pricer = pp_leaf_overlay
+    # freeing:SP end
     return {"leaf": leaf.selection(), "form": leaf.form, "paramsSha256": leaf.params_sha256(),
-            "pricingRule": pp_leaf_overlay.RULE, "ruleSha256": pp_leaf_overlay.rule_fingerprint(), "publishable": True}
+            "pricingRule": pricer.RULE, "ruleSha256": pricer.rule_fingerprint(), "publishable": True}
 
 
 #: The pair a full-board primitive is not priced with, refused by ForShor's name (Lean's `Shor.OptIn.aqftExclusive`), on

@@ -195,6 +195,10 @@ BYTE_READERS_EXEMPT = {
     EXPORT + "sliced_v2.py": "new module (rule-freeing, row group D): its own bytes and the frozen sliced_add_overlay's are the "
                              "`ruleSha256` stamped on the v2 sliced annotation, so editing it re-stamps what it prices",
     # freeing:D end
+    # freeing:SP begin
+    EXPORT + "signed_product_leaf.py": "new module (the signed-product leaf form): hashes its own bytes into `signed_product_overlay`'s ruleSha256; reads no frozen byte and edits no frozen module",
+    EXPORT + "signed_product_overlay.py": "new module (the signed-product leaf's pricer): own rule_fingerprint over its own bytes and signed_product_leaf.py's; composes frozen overlays, edits none",
+    # freeing:SP end
 }
 
 

@@ -306,7 +306,8 @@ def leaf_of(compiled: Any) -> Optional[Dict[str, Any]]:
             raise ValueError(str(error)) from error
         return json.loads(json.dumps(ptp_leaf))
     # freeing:F2 end
-    leaf = phase_leaf.printed_leaf(compiled)
+    from . import signed_product_leaf      # freeing:SP (the same reader with the signed-product form added)
+    leaf = signed_product_leaf.printed_leaf(compiled)
     return None if leaf is None else json.loads(json.dumps(compiled[phase_leaf.LEAF_KEY]))
 
 
@@ -663,11 +664,12 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
     leaf_decl = None
     if leaf is not None:
         from . import phase_leaf
-        leaf_decl = phase_leaf.leaf_of_selection(leaf)
+        from . import signed_product_leaf      # freeing:SP
+        leaf_decl = signed_product_leaf.leaf_of_selection(leaf)
         if primitive or full_primitive is not None or pp_preparation is not None:
             raise ValueError("R:leaf-twice: a PhaseProduct leaf is not priced beside a synthesis primitive")
         # freeing:C4 begin
-        if aqft is not None and leaf_decl.form != "rotations":
+        if aqft is not None and leaf_decl.form != "rotations":      # (the signed-product leaf is refused here too)
             raise ValueError("R:leaf-aqft: a PhaseProduct leaf is not priced beside an approximate-QFT driver on the "
                              "reference multiplication")
         # freeing:C4 end

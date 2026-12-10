@@ -168,6 +168,11 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
                     view["primitive"] = project(pp, view, primitive, preparation=preparation)
                 if leaf is not None:
                     from .pp_leaf_overlay import project as leaf_project
+                    # freeing:SP begin -- the signed-product leaf form has its own PhaseProduct-board pricer
+                    from . import signed_product_leaf as _spl
+                    if _spl.is_form(leaf):
+                        from .signed_product_overlay import price_pp as leaf_project
+                    # freeing:SP end
                     _leaf_delta(leaf, delta_key)
                     view["leaf"] = leaf_project(pp, view, leaf, delta_key)
             out[board] = view
@@ -227,6 +232,13 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
                 # freeing:F2 end
                     raise ValueError("R:leaf-ptp: a PhaseProduct leaf is not offered on the PhaseTripleProduct board")
                 from .pp_leaf_overlay import project as leaf_project
+                # freeing:SP begin
+                from . import signed_product_leaf as _spl
+                if _spl.is_form(leaf):
+                    if board == "ptp":
+                        raise ValueError(f"{_spl.CLASS}-ptp: the {_spl.LABEL} is not offered on the PhaseTripleProduct board")
+                    from .signed_product_overlay import price_pp as leaf_project
+                # freeing:SP end
                 # freeing:F2 begin
                 if board == "ptp":
                     # The PhaseTripleProduct board's own rule (a `rotations` method, `ptp_leaf_overlay`), the same shape of hook.
@@ -251,7 +263,8 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
 def _leaf_delta(leaf, delta_key: str) -> None:
     """A rotations or cma leaf is priced on the PhaseProduct board at `DESIGN_DELTA` only, as on the full board (the
     uniform leaf is catalyticB2, priced at every delta)."""
-    from .phase_leaf import Leaf, leaf_of_selection
+    from .phase_leaf import Leaf
+    from .signed_product_leaf import leaf_of_selection       # freeing:SP (the same reader, with the signed-product form added)
     form = (leaf if isinstance(leaf, Leaf) else leaf_of_selection(leaf)).form
     if form != "uniform" and delta_key != DESIGN_DELTA:
         raise ValueError(f"R:leaf-delta: a {form} PhaseProduct leaf is priced at delta {DESIGN_DELTA} only, not "
@@ -278,6 +291,19 @@ def full_hooks(P: Any, full: Dict[str, Any], view_full: Dict[str, Any], delta_ke
     width `w2 - sh`: the coherent result `full` (and `view_full`, from its keys) is corrected IN PLACE first, and `P` is
     wrapped (`SlicedProvider`) so the readout and the QFT design see the same sliced currency; both before the hooks below.
     Combinations the option does not compose with are refused by name (`R:sliced-...`)."""
+    # freeing:SP begin -- the signed-product leaf is the run's own price (every hook runs without a leaf, then the plain price is
+    # ranked) with the shell at every leaf site and its qubits charged: the leaf block is added last
+    from . import signed_product_leaf as _spl
+    if leaf is not None and _spl.is_form(leaf):
+        if sliced is not None:
+            raise ValueError(f"{_spl.CLASS}-design: the sliced adder is not priced beside the {_spl.LABEL}")
+        full_hooks(P, full, view_full, delta_key, measured=measured, design=design, hybrid=hybrid, full_primitive=full_primitive,
+                   fallback=fallback, aqft=aqft)
+        from . import signed_product_overlay
+        view_full["leaf"] = signed_product_overlay.project_full(P, full, view_full, leaf, design=design, measured=measured,
+                                                                hybrid=hybrid, fallback=fallback, aqft=aqft)
+        return
+    # freeing:SP end
     if sliced is not None:
         from . import sliced_add_overlay
         # freeing:D1 begin

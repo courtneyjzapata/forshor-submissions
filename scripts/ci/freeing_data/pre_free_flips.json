@@ -2532,6 +2532,23 @@
     }
    ],
    "textChanges": []
+  },
+  {
+   "row": "SP",
+   "flips": [],
+   "newSources": [],
+   "removedIds": [],
+   "newIds": [
+    "signed-product-aqft",
+    "signed-product-census",
+    "signed-product-design",
+    "signed-product-malformed",
+    "signed-product-ptp",
+    "signed-product-qubits",
+    "signed-product-route",
+    "signed-product-twice"
+   ],
+   "note": "opt-in signed-product leaf (`submittedPhaseLeaf := .signedProduct`): new refusal ids of the new form only; no source that was accepted or refused before changes verdict (flips: none, text changes: none)"
   }
  ],
  "schema": "freeing.pre-free-flips/v1"

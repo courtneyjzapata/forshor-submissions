@@ -366,6 +366,7 @@ A design option changes the circuit that the harness prices. Declare an option i
 | `.uniform` | The uniform leaf. It is the same leaf as `.catalyticB2`. |
 | `.cma ⟨u, s, by decide, by decide, by decide⟩` | A `.cma` leaf with the ceiling `u` times 10 to the power of minus `s`. Here `u` and `s` are whole numbers. |
 | `.cma ⟨...⟩ (some k)` or `.cma ⟨...⟩ none`, with an optional method after it | `k` is `maxLeafBits`. The optional method is the rest method for the leaves wider than `k`. It needs `(some k)`. |
+| `.signedProduct` | The signed-product leaf. The leaf products of the run use signed-product arithmetic. It takes no argument. |
 
 **Table 11. Options that the gate refuses with the `slicedAdd` line**
 
@@ -643,6 +644,14 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:qubits` | The harness cross-check of its own record failed. The qubit count of a design does not close. | Change nothing. Report the message to the maintainers. |
 | `R:reference` | The harness cross-check of its own record failed. The coherent parts are not the parts of the reference run. | Change nothing. Report the message to the maintainers. |
 | `R:semiclassical` | A full-run design is in a file with a readout that the check does not read, or with a design that this readout does not accept. | Declare the readout as the template does, or remove the design. |
+| `R:signed-product-aqft` | `.signedProduct` and an approximating `submittedAqftDriver` are in one file. | Remove one of them. |
+| `R:signed-product-census` | The harness cross-check of its own record failed. The leaf census does not match the engine. | Change nothing. Report the message to the maintainers. |
+| `R:signed-product-design` | `.signedProduct` is in a file with a catalytic phase-product step, a multiplier topology, a `selectiveKick` step, or `slicedAdd`. | Remove the option, or remove the leaf. |
+| `R:signed-product-malformed` | The signed-product leaf has an argument, or its record has a wrong format. | Write `.signedProduct` alone. |
+| `R:signed-product-ptp` | `.signedProduct` is in a PhaseTripleProduct file. | Declare a rotations leaf, or remove the leaf. |
+| `R:signed-product-qubits` | The harness cross-check of its own record failed. The qubit charge does not match the live-qubit timeline. | Change nothing. Report the message to the maintainers. |
+| `R:signed-product-route` | The harness cross-check of its own record failed. The leaf price has no run to start from. | Change nothing. Report the message to the maintainers. |
+| `R:signed-product-twice` | `.signedProduct` and another leaf or a primitive reach the pricer together. | Declare one of them. |
 | `R:sliced-aqft` | `slicedAdd` and `submittedAqftDriver` are in one tree file. | Delete the `slicedAdd` line, or the driver. |
 | `R:sliced-form` | `slicedAdd` is not in the form `def slicedAdd : Bool := true`. | Write that form. |
 | `R:sliced-full-primitive` | `slicedAdd` and `.catalyticB2` are in one tree file, or `slicedAdd` and another full-board primitive are in one file. | Delete the `slicedAdd` line. |
@@ -745,6 +754,12 @@ Report the actual result of each check. Do not report a result as better than it
 - **RULE-241** Tell the human that the board price can be different from the local price. An example is a file with the `slicedAdd` line.
 - **RULE-242** Ask the human to check the challenge dates on the challenge page before you submit.
 - **RULE-243** If a document of the `forshor-submissions` repository differs from this document, tell the human. Follow the message of `./forshor check`. If there is no message, follow the document of the repository. If two documents of the repository differ from each other, ask the human.
+- **RULE-244** Write `.signedProduct` with no argument. A method, a ceiling or any other text after it is refused. The id is `R:signed-product-malformed`.
+- **RULE-245** Do not declare `.signedProduct` in a PhaseTripleProduct file. Only the default leaf and a rotations leaf are offered there. The id is `R:signed-product-ptp`.
+- **RULE-246** Declare no other leaf and no `submittedPrimitive` in the same file as `.signedProduct`. The id is `R:leaf-twice`, and `R:signed-product-twice` if the harness meets the pair after the source gate.
+- **RULE-247** Do not declare `.signedProduct` in the same file as an approximating `submittedAqftDriver`. The id is `R:signed-product-aqft`.
+- **RULE-248** Delete the `def slicedAdd` line before you declare `.signedProduct`. Do not set a catalytic phase-product step, a multiplier topology, or a `selectiveKick` step in `submittedFullRunDesign` beside it. The id is `R:signed-product-design`.
+- **RULE-249** Price `.signedProduct` at δ = 0.01 only. The row shows two numbers that differ from the plain row of the same policy: T is lower, and Q is higher only if a phase with a charged leaf is the peak. Read the score Q × T, not T alone.
 
 ## Before you submit
 

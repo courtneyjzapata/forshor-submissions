@@ -510,6 +510,7 @@ def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .fallback
 | rotations | `.rotations .fallback`, `.rotations .mixedFallback`, `.rotations .direct` | every leaf rotation synthesised by that method (`.rotations .rossSelinger` is the default and means the same as leaving the declaration out) |
 | uniform | `.uniform` | catalyticB2's rule: one prepared phase-gradient catalyst, every site charged the worst-case carry; the same submission as `def submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2`, and published the same way |
 | cma | `.cma ⟨units, scale, by decide, by decide, by decide⟩`, optionally `(some k)` and then a method | the leaf's phases added into a phase-gradient register (the catalytic step's construction above), with the error ceiling `units·10^-scale`; with `(some k)`, leaves wider than `k` bits keep rotations, by the method that follows (Ross-Selinger when none is named) |
+| signed product | `.signedProduct` | the leaf products are built by signed-product arithmetic instead of the board's digital product: the same unitary, the same rotations and error budget; it takes no method and no ceiling |
 
 * **Steps and families override.** A phase-product step set in `submittedFullRunDesign` (a method, a catalytic step, or an
   explicit `.rossSelinger`) keeps its meaning and overrides the leaf on that step; a QFT family's rotation backend
@@ -535,6 +536,16 @@ def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .fallback
   the realised parameters (the tolerance for rotations; `W` and, per leaf shape, `G` and the row count for cma), the error
   ledger in exact fractions and the ranked T. A leaf version of tables you have already published is a separate row beside
   the plain one.
+
+**The signed-product leaf.** `submittedPhaseLeaf := .signedProduct` builds every leaf product of the run (Steps 1, 2, 4 and 5, the native QFT twiddle products, and the
+streamed comparator's product rows) with signed-product arithmetic. It adds no rotation and no phase-gradient register, so the rotations, their tolerance, the error pool
+and every synthesis method are the run's own. It is priced at δ = 1e-2 only, on both boards, as a variant of the same policy: the plain row of the policy is unchanged and the two
+coexist. On the PhaseProduct board T drops by `24 w - 16` for each `w × w` leaf call, and on the full board by the sum of that over every leaf site. Its leaves hold more qubits than the
+board's digital leaf (`2 (lx + lz) + 2 lz + 1` against `4 max(lx, lz)`: `2 w + 1` more on a `w × w` leaf, none where the board's leaf holds more). Q is raised by that charge only where a
+phase with a charged leaf becomes the run's peak, so read the score (Q × T) and not T alone. Each published leaf block names the T saving and the extra qubits and splits both by site.
+Delete the `slicedAdd` line before declaring it (`R:sliced-leaf`). It is refused in a PhaseTripleProduct file (`R:signed-product-ptp`), beside another leaf or `submittedPrimitive := .catalyticB2`
+(`R:leaf-twice`), beside an approximating `submittedAqftDriver` (`R:signed-product-aqft`), with an argument (`R:signed-product-malformed`), and beside a catalytic phase-product step, a
+multiplier topology or a `selectiveKick` step in the full-run design (`R:signed-product-design`).
 
 **What is refused, by name:** a leaf other than the default together with `submittedPrimitive := .catalyticB2` (`R:leaf-twice`; `.uniform` is that
 primitive; the explicit default `.rotations .rossSelinger` is omission and is accepted beside it); a `.uniform` or `.cma` leaf in a PhaseTripleProduct file (`R:leaf-ptp`; that board takes `.rotations m`, and the explicit default `.rotations .rossSelinger` is omission); a method other than Ross-Selinger for the wider leaves without `(some k)`

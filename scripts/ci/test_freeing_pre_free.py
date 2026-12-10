@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE))
 import freeing_pre_free as pf  # noqa: E402
 
 CORPUS = Path(os.environ.get("FREEING_CORPUS", pf.ROOT.parent / "corpus" / "submission-results-b08fef7"))
-ROWS = {"INT", "A1", "A2", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "D1", "D2", "D3", "D4", "D5", "E1", "E3", "F2", "F3", "F4",
+ROWS = {"SP", "INT", "A1", "A2", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "D1", "D2", "D3", "D4", "D5", "E1", "E3", "F2", "F3", "F4",
         "G1", "G2", "G3", "H2", "H4", "H5", "H6", "H7", "I1", "I3", "I6"}
 
 
