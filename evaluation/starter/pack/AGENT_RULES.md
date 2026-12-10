@@ -667,6 +667,7 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:sliced-form` | `slicedAdd` is not in the form `def slicedAdd : Bool := true`. | Write that form. |
 | `R:sliced-full-primitive` | `slicedAdd` and `.catalyticB2` are in one tree file, or `slicedAdd` and another full-board primitive are in one file. | Delete the `slicedAdd` line. |
 | `R:sliced-hybrid` | `slicedAdd` and the HRS comparator are in one tree file. | Delete the `slicedAdd` line, or the comparator. |
+| `R:sliced-kick` | `slicedAdd` and a `selectiveKick` step are in one file. | Delete the `slicedAdd` line, or remove the kick. |
 | `R:sliced-leaf` | `slicedAdd` and a leaf other than the default are in one file. | Delete the `slicedAdd` line. |
 | `R:sliced-lean-peak` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:sliced-panels` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
