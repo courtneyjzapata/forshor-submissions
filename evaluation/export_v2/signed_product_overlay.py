@@ -28,7 +28,7 @@ live while it runs; a phase's charge is its largest leaf's; the charge is added 
 timeline and the run's Q rises only if a charged phase becomes the peak (`qft_overlay.site_excess(leaf=)` on the reference run,
 the hybrid's `designedTerms` and the exponent QFT beside it, the standalone serial layout's `paths` on the PhaseProduct board).
 
-NOT BUILT (refused by name, never priced at the default): a catalytic phase-product step (`-design`; it already takes the
+REFUSED BY NAME (the leaf is priced on the reference multiplication and the HRS-PP-hybrid only): a catalytic phase-product step (`-design`; it already takes the
 shell with its own gradient), an approximate-QFT driver (`-aqft`), a PhaseTripleProduct run (`-ptp`), another leaf or a
 primitive beside it (`-twice`).
 

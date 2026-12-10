@@ -1,7 +1,7 @@
 """The signed-product leaf (`submittedPhaseLeaf := .signedProduct`) through the real verification and publication, on the recorded
 exports and Lean sources of `test_phase_leaf_publication` (band policies on the reference run and the HRS-PP-hybrid, coherent and
 measured readout): bound at verification, priced on the PhaseProduct board and the full board by `signed_product_overlay`
-UNPATCHED, ranked, archived with its leaf axis, refused by name where it is not built. The expected numbers are recomputed here
+UNPATCHED, ranked, archived with its leaf axis, refused by name where it is not offered. The expected numbers are recomputed here
 from the published census (widths and calls), never from the overlay's own block.
 
 WHAT IS REAL: the recorded compiled exports, every gate, binding, overlay and the request. ADDED: the `submitted_phase_leaf` key

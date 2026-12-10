@@ -1,7 +1,7 @@
 """The selective kick (`phase_product.step2|step4 = {"backend": "selective_kick", "max_gradient_bits": b}`) through the real
 verification and publication (`intake_v2.verify_submission` -> `publish_verification`), on the recorded measured export and Lean
 source of `test_hybrid_publication`: bound at verification, priced by `kick_overlay` UNPATCHED beside the measured readout, ranked,
-archived on the `steps` axis, refused by name where it is not built, and forgery-checked at the results mapping.
+archived on the `steps` axis, refused by name where it is not offered, and forgery-checked at the results mapping.
 
 WHAT IS REAL: the recorded compiled export and the Lean source ForShor compiled to print it, every gate, binding, overlay and the
 request. ADDED: the `submitted_full_run` key (the body ForShor's `FullRunDesign.jsonWithKicks` prints; the Lean print of

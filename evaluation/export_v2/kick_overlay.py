@@ -53,7 +53,7 @@ WHAT THE BOARD INSTANCE SAYS. On the pinned 2048-bit instance every product-bit 
 (resolution at least 839), so no turn is an identity or exact short one; the kicks are chance near-grid hits (about 5e-4 per
 bit). The block says so: `exactShortTurns` and `identityTurns` are carried beside the near-grid kicks.
 
-NOT BUILT (refused by name, never priced at the default): a kick beside a synthesis method (`-method`), a QFT design, a catalytic
+REFUSED BY NAME (the kick is priced beside the measured readout only): a kick beside a synthesis method (`-method`), a QFT design, a catalytic
 step, a leaf, a primitive, an approximate-QFT driver, the HRS-PP-hybrid or the sliced adder (`-design`), the coherent readout or
 another delta (`-route`), a PhaseTripleProduct policy (`-ptp`).
 
