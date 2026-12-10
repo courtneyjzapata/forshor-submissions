@@ -141,7 +141,7 @@ The harness ranks each board by the score `Q times T`. Lower is better. Q is the
 - **RULE-040** Prove the conditions C1 to C4 for each band with `decide +kernel`. Do not use `decide +native`.
 - **RULE-041** Use only the axioms `propext`, `Classical.choice`, and `Quot.sound`. The audit stage refuses a proof that uses another axiom.
 - **RULE-042** Write each table so that its program consumes the points in order and restores the registers.
-- **RULE-043** In a PhaseTripleProduct table, use only the points 0, infinity, the signed powers of two, and their reciprocals.
+- **RULE-043** In a PhaseTripleProduct table, use any 3k-2 distinct points, such as 3 or 1/3, as well as 0, infinity, the signed powers of two, and their reciprocals. A policy whose points are all of the dyadic form takes the boards' standard path. Any other is admitted by ForShor's kernel check of the table contract in the submission's own build.
 - **RULE-044** Use distinct points in a table.
 - **RULE-045** In a tree, the Lean stages share one time budget of 2400 seconds. The harness gives no forecast of the time that a tree needs.
 - **RULE-046** A tree check runs the stages of Table 3 in order. The first failure ends the run. Read the stage name in the message.
@@ -300,7 +300,7 @@ A design option changes the circuit that the harness prices. Declare an option i
 - **RULE-133** Name a method for the wide leaves of `.cma` only with `(some k)`. The id is `R:leaf-rest`.
 - **RULE-134** Do not write `(some 0)` in a `.cma` leaf. The id is `R:leaf-max-leaf-bits`.
 - **RULE-135** Declare no leaf other than the default in the same file as `submittedPrimitive := .catalyticB2`. The id is `R:leaf-twice`.
-- **RULE-136** Do not use a multiplier topology, a profile, or a `selectiveKick` step in `submittedFullRunDesign`. This applies when the file declares a rotations leaf or a `.cma` leaf. The id is `R:leaf-design`.
+- **RULE-136** Do not use a multiplier topology, a profile, or a `selectiveKick` step in `submittedFullRunDesign`. This applies when the file declares a rotations leaf, a `.cma` leaf or the `.signedProduct` leaf. The id is `R:leaf-design`.
 - **RULE-137** Beside the HRS comparator and a rotations leaf or a `.cma` leaf, set `step4` only to a synthesis method. It names the Step 4 products of the hybrid. A catalytic `step4` is refused (RULE-110).
 - **RULE-138** Do not declare a `.uniform` leaf or a `.cma` leaf in the same file as an approximating `submittedAqftDriver`. The id is `R:leaf-aqft`.
 - **RULE-139** Do not declare a rotations leaf other than the default in the same file as an approximating `submittedAqftDriver`. If the file declares the HRS comparator, this rule does not apply. The id is `R:leaf-aqft`.
@@ -603,7 +603,7 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:leaf-cma-none` | `maxLeafBits` leaves no catalytic leaf in the run. | Declare the rest method as a rotations leaf, or use a larger `maxLeafBits`. |
 | `R:leaf-default` | A Ross-Selinger rotations leaf is the default. The harness does not price it as a leaf. | Leave out the declaration. |
 | `R:leaf-delta` | The harness prices a leaf at δ = 0.01 only. | A file cannot set δ. Report the message to the maintainers. |
-| `R:leaf-design` | A rotations leaf or a `.cma` leaf is in a file with a design part that the leaf refuses. See RULE-136 and RULE-137. | Remove that part of the design. |
+| `R:leaf-design` | A rotations leaf, a `.cma` leaf or the `.signedProduct` leaf is in a file with a design part that the leaf refuses. See RULE-136 and RULE-137. | Remove that part of the design. |
 | `R:leaf-exponent-method` | A leaf and a synthesis method on the `exponent` family are in one file. | Remove the method from `exponent`, or remove the leaf. |
 | `R:leaf-full-pending` | The full board prices no leaf of this form. | Remove the leaf. |
 | `R:leaf-malformed` | A leaf record has a wrong format. | Change nothing. Report the message to the maintainers. |
@@ -769,13 +769,13 @@ Report the actual result of each check. Do not report a result as better than it
 - **RULE-245** Do not declare `.signedProduct` in a PhaseTripleProduct file. Only the default leaf and a rotations leaf are offered there. The id is `R:signed-product-ptp`.
 - **RULE-246** Declare no other leaf and no `submittedPrimitive` in the same file as `.signedProduct`. The id is `R:leaf-twice`, and `R:signed-product-twice` if the harness meets the pair after the source gate.
 - **RULE-247** Do not declare `.signedProduct` in the same file as an approximating `submittedAqftDriver`. The id is `R:signed-product-aqft`.
-- **RULE-248** Delete the `def slicedAdd` line before you declare `.signedProduct`. Do not set a catalytic phase-product step, a multiplier topology, or a `selectiveKick` step in `submittedFullRunDesign` beside it. The id is `R:signed-product-design`.
+- **RULE-248** Delete the `def slicedAdd` line before you declare `.signedProduct`. Do not set a catalytic phase-product step, a multiplier topology, or a `selectiveKick` step in `submittedFullRunDesign` beside it. The id is `R:signed-product-design`, or `R:leaf-design` where RULE-136 applies.
 - **RULE-249** Price `.signedProduct` at δ = 0.01 only. The row shows two numbers that differ from the plain row of the same policy: T is lower, and Q is higher only if a phase with a charged leaf is the peak. Read the score Q × T, not T alone.
 - **RULE-250** Write a kick as `step2 := some .selectiveKick` or `step4 := some .selectiveKick`, or with a record: `some (.selectiveKick { maxGradientBits := b })`. `b` is a whole number from 4 to 32, and `.selectiveKick` alone is 32. The record may also set `shell := .signedProduct`, the only shell. A kick on `step1` or `step5` gives `R:kick-step`. A `b` outside 4 to 32 gives `R:kick-bits`.
 - **RULE-251** Declare the semiclassical readout (RULE-096) in the file of a kick. A kick beside the coherent readout gives `R:kick-route`. Do not declare a kick in a PhaseTripleProduct file: the gate refuses a full-run design there, and a compiled PhaseTripleProduct document that names a kick gives `R:kick-ptp`.
 - **RULE-252** The kick replaces a rotation only where the rotation of a product leaf has an angle within its allowance of a dyadic angle of at most `b` bits. Each such rotation becomes one add into a shared phase gradient of `b` bits. Every other rotation is kept. The gradient is prepared from the allowance that the replaced rotations give up. A kick that replaces no rotation changes neither T nor Q.
 - **RULE-253** Read the price of a kick as it is. The pinned instance has very few angles that are that close to a short dyadic angle, so a kick changes T by a very small share, and only where an angle is that close. The published row names the number of kicks, the T change, and the extra qubits of the gradient. Read the score Q × T, not T alone.
-- **RULE-254** Declare no other part of a design in the file of a kick that the harness does not price with it: not the HRS comparator, not `submittedPrimitive := .catalyticB2`, not a leaf, not an approximating `submittedAqftDriver`, not a QFT family (`data`, `work`, `scratch`), not a catalytic step, not a multiplier topology, and not `slicedAdd` (`R:sliced-kick`). The id is `R:kick-design`, or `R:leaf-design` where the leaf refuses it.
+- **RULE-254** Declare nothing in the file of a kick beyond what a kick is priced beside (RULE-250 to RULE-256): not the HRS comparator, not `submittedPrimitive := .catalyticB2`, not a leaf, not an approximating `submittedAqftDriver`, not a QFT family (`data`, `work`, `scratch`), not a catalytic step, not a multiplier topology, and not `slicedAdd` (`R:sliced-kick`). The id is `R:kick-design`, or `R:leaf-design` where the leaf refuses it.
 - **RULE-255** Set no synthesis method in the file of a kick, not with `synthesis`, a family's `Rotations` field, or a step. The id is `R:kick-method`.
 - **RULE-256** A kick is priced at δ = 0.01 only, on the full board, as a variant of the same policy. The plain row of the policy is unchanged and the two coexist.
 

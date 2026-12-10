@@ -197,6 +197,7 @@ SLICED_BESIDE = {
     'phase-step': 'a catalytic phase-product step (`stepN := some (.catalytic ..)`)',
     'leaf': ('a PhaseProduct leaf (`submittedPhaseLeaf` in any form but the explicit default; `starter.py template` writes the '
              '`slicedAdd` line by default, so delete it to declare a leaf)'),
+    'kick': 'a selective kick (`stepN := some .selectiveKick`)',      # freeing:int (H3 x sliced add: one named refusal at the gate)
 }
 # The PhaseProduct-board entry an order-finding submission takes as its input: one public `def` at column 0 directly
 # inside `namespace PolicySubmission` or `namespace TreePolicySubmission`, typed `String`, valued the 40-hex id of an
@@ -1408,6 +1409,8 @@ def _sliced_beside(text, number):
         refuse('primitive')
     if check_full_run_selector(text):
         value = _declared_value(residual.split('\n'), residual.count('\n', 0, FULL_RUN_SELECTOR.search(residual).start()))
+        if declared_kicks(value):      # freeing:int
+            refuse('kick')
         if _synthesis_method(_HYBRID_FALLBACK_FAMILIES, value):
             refuse('synthesis')
         if _CATALYTIC_STEP.search(value):

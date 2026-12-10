@@ -575,7 +575,7 @@ board's digital leaf (`2 (lx + lz) + 2 lz + 1` against `4 max(lx, lz)`: `2 w + 1
 phase with a charged leaf becomes the run's peak, so read the score (Q × T) and not T alone. Each published leaf block names the T saving and the extra qubits and splits both by site.
 Delete the `slicedAdd` line before declaring it (`R:sliced-leaf`). It is refused in a PhaseTripleProduct file (`R:signed-product-ptp`), beside another leaf or `submittedPrimitive := .catalyticB2`
 (`R:leaf-twice`), beside an approximating `submittedAqftDriver` (`R:signed-product-aqft`), with an argument (`R:signed-product-malformed`), and beside a catalytic phase-product step, a
-multiplier topology or a `selectiveKick` step in the full-run design (`R:signed-product-design`).
+multiplier topology or a `selectiveKick` step in the full-run design (`R:signed-product-design`, or `R:leaf-design` where the design is read first).
 
 **What is refused, by name:** a leaf other than the default together with `submittedPrimitive := .catalyticB2` (`R:leaf-twice`; `.uniform` is that
 primitive; the explicit default `.rotations .rossSelinger` is omission and is accepted beside it); a `.uniform` or `.cma` leaf in a PhaseTripleProduct file (`R:leaf-ptp`; that board takes `.rotations m`, and the explicit default `.rotations .rossSelinger` is omission); a method other than Ross-Selinger for the wider leaves without `(some k)`
