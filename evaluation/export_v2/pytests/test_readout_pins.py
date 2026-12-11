@@ -142,10 +142,10 @@ def test_the_two_pairs():
 
 def test_the_ledger_is_the_snapshot():
     # Fails if an object is dropped from (or a block is added to) the ledger without moving the snapshot it was read
-    # from: 52 measured receipts at 8744e77, 51 distinct evidence objects (8 at 9904f4a + 12 after it under the first
-    # pair, 31 under the later recorded pairs: 25 under ca93410, 1 under 3ed5646, 4 under 99f671f and 1 under 624ea86).
-    assert readout_pins.RECORDED_SNAPSHOT == "8744e775d96572acd615bb4810595a9fa4e10446"
-    assert len(readout_pins.RECORDED_READOUT_EVIDENCE) == 51
+    # from: 54 measured receipts at cd12b84, 53 distinct evidence objects (8 at 9904f4a + 12 after it under the first
+    # pair, 33 under the later recorded pairs: 25 under ca93410, 1 under 3ed5646, 4 under 99f671f, 1 under 624ea86 and 2 under b5f9485).
+    assert readout_pins.RECORDED_SNAPSHOT == "cd12b84b3a2f2f29208c8078529e08c67bbbe1bd"
+    assert len(readout_pins.RECORDED_READOUT_EVIDENCE) == 53
     assert R2_LEDGER_9904F4A < readout_pins.RECORDED_READOUT_EVIDENCE
 
 

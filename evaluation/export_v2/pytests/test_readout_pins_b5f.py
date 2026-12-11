@@ -2,9 +2,7 @@
 signed-product leaf Lean tip), ForShor b5f9485 with the readout rule fingerprint ac8417a2.
 
 Kept apart from `test_readout_pins.py` because the operational-pin move rewrites every occurrence of the replaced pin in that file, and
-this pair IS the replaced pin of the move that recorded it. The evidence set of this pair holds no hash at the move (the snapshot of
-`submission-results` the move was built against has no measured receipt under it); a receipt archived under it before the move merges is
-added to `RECORDED_READOUT_EVIDENCE` by the move's ledger step. The rule is tested on a synthetic evidence object: a verification made now
+this pair IS the replaced pin of the move that recorded it. The evidence set of this pair is the two measured receipts archived under it up to `submission-results` cd12b84 (heads a6c11c7e3091 and e90b15ac5141); a receipt archived under it later is added to `RECORDED_READOUT_EVIDENCE` by the same ledger step. The rule is tested on a synthetic evidence object: a verification made now
 that names the recorded pair is refused, evidence bound to another source is refused, and evidence the ledger does not list is refused.
 
     python -m pytest export_v2/pytests/test_readout_pins_b5f.py -q     (from evaluation/)
@@ -58,3 +56,10 @@ def test_a_listed_object_is_admitted_unchanged_and_one_bound_to_another_source_i
     with pytest.raises(ValueError) as caught:
         readout_pins.admit(other, derived, stored_evidence=True)
     assert str(caught.value) == readout_pins.NOT_BOUND
+
+
+def test_the_two_receipts_archived_under_the_pair_are_listed():
+    # Fails if either measured evidence object archived under the pair (heads a6c11c7e3091, e90b15ac5141) is dropped from the ledger.
+    for digest in ("766840f53516c7e8448b7da55e0f46242e415dc0211105c19d8a948bc28a90bc",
+                   "9ef118051f263d1f56ee64c8f3d0c298f70dc641f01ec6e237a35655a6fba125"):
+        assert digest in readout_pins.RECORDED_READOUT_EVIDENCE
