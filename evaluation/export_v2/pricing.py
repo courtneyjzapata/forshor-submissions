@@ -45,7 +45,8 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
                 leaf: Optional[Any] = None,
                 sliced: Optional[Dict[str, str]] = None,
                 board_q: bool = False,   # freeing:F3 (the PhaseTripleProduct primitive row's Q convention)
-                negation: Optional[Dict[str, str]] = None) -> Dict[str, Dict[str, Any]]:      # freeing:I1
+                negation: Optional[Dict[str, str]] = None,      # freeing:I1
+                kick: Optional[Dict[str, int]] = None) -> Dict[str, Dict[str, Any]]:      # freeing:H3
     """Views for a `tcost` Policy at one delta: 'pp' or 'ptp' is the single-product view; 'full' adds the whole run's pricing.
     The policy is priced at the exact widths the boards use.
 
@@ -156,6 +157,7 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
                 view = tree_view.full_view(pp, N, delta, delta_key, title_here, measured=measured, design=design,
                                            hybrid=hybrid, full_primitive=full_primitive, fallback=fallback, aqft=aqft,
                                            **({"leaf": leaf} if leaf is not None else {}),
+                                           **({"kick": kick} if kick else {}),      # freeing:H3
                                            # freeing:D3 begin
                                            **({"sliced": sliced} if sliced is not None else {}))
                                            # freeing:D3 end
@@ -168,6 +170,11 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
                     view["primitive"] = project(pp, view, primitive, preparation=preparation)
                 if leaf is not None:
                     from .pp_leaf_overlay import project as leaf_project
+                    # freeing:SP begin -- the signed-product leaf form has its own PhaseProduct-board pricer
+                    from . import signed_product_leaf as _spl
+                    if _spl.is_form(leaf):
+                        from .signed_product_overlay import price_pp as leaf_project
+                    # freeing:SP end
                     _leaf_delta(leaf, delta_key)
                     view["leaf"] = leaf_project(pp, view, leaf, delta_key)
             out[board] = view
@@ -183,6 +190,7 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
             full_hooks(P, full, view["full"], delta_key, measured=measured, design=design, hybrid=hybrid,
                        full_primitive=full_primitive, fallback=fallback, aqft=aqft,
                        **({"leaf": leaf} if leaf is not None else {}),
+                       **({"kick": kick} if kick else {}),      # freeing:H3
                        **({"sliced": sliced} if sliced is not None else {}))
             view["usage"], view["tables_used"] = full.get("usage"), full.get("tables_used")
             view["tables"] = _all_tables(eng, P)
@@ -227,6 +235,13 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
                 # freeing:F2 end
                     raise ValueError("R:leaf-ptp: a PhaseProduct leaf is not offered on the PhaseTripleProduct board")
                 from .pp_leaf_overlay import project as leaf_project
+                # freeing:SP begin
+                from . import signed_product_leaf as _spl
+                if _spl.is_form(leaf):
+                    if board == "ptp":
+                        raise ValueError(f"{_spl.CLASS}-ptp: the {_spl.LABEL} is not offered on the PhaseTripleProduct board")
+                    from .signed_product_overlay import price_pp as leaf_project
+                # freeing:SP end
                 # freeing:F2 begin
                 if board == "ptp":
                     # The PhaseTripleProduct board's own rule (a `rotations` method, `ptp_leaf_overlay`), the same shape of hook.
@@ -251,7 +266,8 @@ def price_views(policy: Any, title: str, delta_key: str, boards: Iterable[str], 
 def _leaf_delta(leaf, delta_key: str) -> None:
     """A rotations or cma leaf is priced on the PhaseProduct board at `DESIGN_DELTA` only, as on the full board (the
     uniform leaf is catalyticB2, priced at every delta)."""
-    from .phase_leaf import Leaf, leaf_of_selection
+    from .phase_leaf import Leaf
+    from .signed_product_leaf import leaf_of_selection       # freeing:SP (the same reader, with the signed-product form added)
     form = (leaf if isinstance(leaf, Leaf) else leaf_of_selection(leaf)).form
     if form != "uniform" and delta_key != DESIGN_DELTA:
         raise ValueError(f"R:leaf-delta: a {form} PhaseProduct leaf is priced at delta {DESIGN_DELTA} only, not "
@@ -262,7 +278,7 @@ def full_hooks(P: Any, full: Dict[str, Any], view_full: Dict[str, Any], delta_ke
                design: Optional[Dict[str, Any]] = None, hybrid: Optional[Any] = None,
                full_primitive: Optional[Dict[str, Any]] = None, fallback: Optional[Dict[str, str]] = None,
                aqft: Optional[Dict[str, Any]] = None, leaf: Optional[Any] = None,
-               sliced: Optional[Dict[str, str]] = None) -> None:
+               sliced: Optional[Dict[str, str]] = None, kick: Optional[Dict[str, int]] = None) -> None:      # freeing:H3
     """The full board's overlay hooks on the frozen coherent result `full` of `P` (a policy or a PhaseProduct provider,
     `pp_provider`), written into `view_full`: the readout, the approximate-QFT driver, the QFT design, the composed pair,
     the hybrid comparator, the full-board primitive and the expected price. `price_views` calls it for a band policy; a
@@ -278,6 +294,33 @@ def full_hooks(P: Any, full: Dict[str, Any], view_full: Dict[str, Any], delta_ke
     width `w2 - sh`: the coherent result `full` (and `view_full`, from its keys) is corrected IN PLACE first, and `P` is
     wrapped (`SlicedProvider`) so the readout and the QFT design see the same sliced currency; both before the hooks below.
     Combinations the option does not compose with are refused by name (`R:sliced-...`)."""
+    # freeing:H3 begin -- the selective kick is priced on top of the run's own measured price: every hook runs without it, then the
+    # kick block (`kick_overlay`) is added last (it refuses by name every pair it does not price)
+    if kick:
+        from . import kick_overlay
+        kick_overlay.check_beside(sliced=sliced, leaf=leaf, full_primitive=full_primitive, hybrid=hybrid, aqft=aqft,
+                                  fallback=fallback, design=design, measured=measured)
+        full_hooks(P, full, view_full, delta_key, measured=measured, design=design, hybrid=hybrid, full_primitive=full_primitive,
+                   fallback=fallback, aqft=aqft)
+        view_full["kick"] = kick_overlay.project_full(P, full, view_full, kick, measured=measured, design=design,
+                                                      hybrid=hybrid, fallback=fallback, aqft=aqft)
+        return
+    # freeing:H3 end
+    # freeing:SP begin -- the signed-product leaf is the run's own price (every hook runs without a leaf, then the plain price is
+    # ranked) with the shell at every leaf site and its qubits charged: the leaf block is added last
+    _spl = None
+    if leaf is not None:                      # the pack's pricing rules carry no leaf module: nothing is imported without a leaf
+        from . import signed_product_leaf as _spl
+    if _spl is not None and _spl.is_form(leaf):
+        if sliced is not None:
+            raise ValueError(f"{_spl.CLASS}-design: the sliced adder is not priced beside the {_spl.LABEL}")
+        full_hooks(P, full, view_full, delta_key, measured=measured, design=design, hybrid=hybrid, full_primitive=full_primitive,
+                   fallback=fallback, aqft=aqft)
+        from . import signed_product_overlay
+        view_full["leaf"] = signed_product_overlay.project_full(P, full, view_full, leaf, design=design, measured=measured,
+                                                                hybrid=hybrid, fallback=fallback, aqft=aqft)
+        return
+    # freeing:SP end
     if sliced is not None:
         from . import sliced_add_overlay
         # freeing:D1 begin

@@ -1,9 +1,9 @@
 {
  "facts": {
-  "currentPin": "b5f9485a850a89c046c5c73a21929c4d4a000a2b",
-  "currentRule": "ac8417a2e9bdb22fe477d83ef05714c27252cfee575735afef4e101168998af2",
-  "ledgerSha256": "ddbfe2e75a003a9065ae2e8ca8904366a51a7fde6537c3e6cf2de323763318fa",
-  "ledgerSize": 51,
+  "currentPin": "ef6ae76d97062a3e91202e2aa4d1173ac68892d0",
+  "currentRule": "d766cdf7856f12caf763ae49bf12929bd11a260ca7b105cb3636fc766694e512",
+  "ledgerSha256": "c44380f87bcf4cd5595c41fe270e219b0e2f1a315d57c35cb9c57dd64f682ded",
+  "ledgerSize": 53,
   "recordedPairs": [
    [
     "3a2b878c7e6194e182e10ad9bc06dec90e027a06",
@@ -22,11 +22,15 @@
     "bce6ca07cc9388898f047ec62a42df3ab3abcb5862a74548274a97908d119994"
    ],
    [
+    "b5f9485a850a89c046c5c73a21929c4d4a000a2b",
+    "ac8417a2e9bdb22fe477d83ef05714c27252cfee575735afef4e101168998af2"
+   ],
+   [
     "ca934108f733b51cd5c5098cb131074c346cf6ca",
     "ea5949aadea3fde89a0904f412396a14f1192ebc3d3da1e145588a590564ec38"
    ]
   ],
-  "recordedSnapshot": "8744e775d96572acd615bb4810595a9fa4e10446"
+  "recordedSnapshot": "cd12b84b3a2f2f29208c8078529e08c67bbbe1bd"
  },
  "probe": {
   "inLedger": 51,

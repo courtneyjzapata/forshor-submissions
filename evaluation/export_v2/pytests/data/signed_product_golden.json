@@ -1,0 +1,270 @@
+{
+ "coherent": {
+  "full@1e-2": {
+   "T": 3483805482690.465,
+   "baseQubits": 13302,
+   "baseT": 3633237524122.465,
+   "extraQubits": 23,
+   "qubits": 13325,
+   "rankedT": 3483805482690.465,
+   "shellDeltaT": -149432041432,
+   "sites": {
+    "qft_data": [
+     -13707046080,
+     25
+    ],
+    "qft_exponent": [
+     -4606912,
+     25
+    ],
+    "qft_scratch": [
+     -80491975200,
+     25
+    ],
+    "qft_work": [
+     -15240738240,
+     27
+    ],
+    "step1": [
+     -5712525000,
+     23
+    ],
+    "step2": [
+     -5712525000,
+     23
+    ],
+    "step4": [
+     -22850100000,
+     23
+    ],
+    "step5": [
+     -5712525000,
+     23
+    ]
+   },
+   "tKind": null
+  },
+  "pp@1e-2": {
+   "T": 23661215.432462126,
+   "baseQubits": 4207,
+   "baseT": 24921215.432462126,
+   "extraQubits": 0,
+   "qubits": 4207,
+   "rankedT": 23661215.432462126,
+   "shellDeltaT": -1260000,
+   "sites": {},
+   "tKind": null
+  }
+ },
+ "hybrid-coherent": {
+  "full@1e-2": {
+   "T": 3867891050396.639,
+   "baseQubits": 8905,
+   "baseT": 4035917274708.639,
+   "extraQubits": 23,
+   "qubits": 8928,
+   "rankedT": 3867891050396.639,
+   "shellDeltaT": -168026224312,
+   "sites": {
+    "hybrid_cmpAccum": [
+     -27414092160,
+     25
+    ],
+    "hybrid_cmpCarry": [
+     -13707046080,
+     25
+    ],
+    "hybrid_cmpLow": [
+     -15240738240,
+     27
+    ],
+    "hybrid_cmpLowM": [
+     -15240738240,
+     27
+    ],
+    "hybrid_cmpWide": [
+     -27416319840,
+     25
+    ],
+    "hybrid_iqft": [
+     -4606912,
+     25
+    ],
+    "hybrid_load": [
+     -5712525000,
+     23
+    ],
+    "hybrid_qft1": [
+     -7620369120,
+     27
+    ],
+    "hybrid_qft2": [
+     -13707046080,
+     25
+    ],
+    "hybrid_qft5": [
+     -7620369120,
+     27
+    ],
+    "hybrid_site3": [
+     -67223520,
+     5
+    ],
+    "hybrid_site4Low": [
+     -22850100000,
+     23
+    ],
+    "hybrid_subtract": [
+     -5712525000,
+     23
+    ],
+    "hybrid_unload": [
+     -5712525000,
+     23
+    ]
+   },
+   "tKind": null
+  },
+  "pp@1e-2": {
+   "T": 23661215.432462126,
+   "baseQubits": 4207,
+   "baseT": 24921215.432462126,
+   "extraQubits": 0,
+   "qubits": 4207,
+   "rankedT": 23661215.432462126,
+   "shellDeltaT": -1260000,
+   "sites": {},
+   "tKind": null
+  }
+ },
+ "hybrid-measured": {
+  "full@1e-2": {
+   "T": 3867785176221.0635,
+   "baseQubits": 4811,
+   "baseT": 4035806793621.0635,
+   "extraQubits": 23,
+   "qubits": 4834,
+   "rankedT": 3867785176221.0635,
+   "shellDeltaT": -168021617400,
+   "sites": {
+    "hybrid_cmpAccum": [
+     -27414092160,
+     25
+    ],
+    "hybrid_cmpCarry": [
+     -13707046080,
+     25
+    ],
+    "hybrid_cmpLow": [
+     -15240738240,
+     27
+    ],
+    "hybrid_cmpLowM": [
+     -15240738240,
+     27
+    ],
+    "hybrid_cmpWide": [
+     -27416319840,
+     25
+    ],
+    "hybrid_load": [
+     -5712525000,
+     23
+    ],
+    "hybrid_qft1": [
+     -7620369120,
+     27
+    ],
+    "hybrid_qft2": [
+     -13707046080,
+     25
+    ],
+    "hybrid_qft5": [
+     -7620369120,
+     27
+    ],
+    "hybrid_site3": [
+     -67223520,
+     5
+    ],
+    "hybrid_site4Low": [
+     -22850100000,
+     23
+    ],
+    "hybrid_subtract": [
+     -5712525000,
+     23
+    ],
+    "hybrid_unload": [
+     -5712525000,
+     23
+    ]
+   },
+   "tKind": null
+  },
+  "pp@1e-2": {
+   "T": 23661215.432462126,
+   "baseQubits": 4207,
+   "baseT": 24921215.432462126,
+   "extraQubits": 0,
+   "qubits": 4207,
+   "rankedT": 23661215.432462126,
+   "shellDeltaT": -1260000,
+   "sites": {},
+   "tKind": null
+  }
+ },
+ "measured": {
+  "full@1e-2": {
+   "T": 3483699830165.6953,
+   "baseQubits": 9208,
+   "baseT": 3633127264685.6953,
+   "extraQubits": 23,
+   "qubits": 9231,
+   "rankedT": 3483699830165.6953,
+   "shellDeltaT": -149427434520,
+   "sites": {
+    "qft_data": [
+     -13707046080,
+     25
+    ],
+    "qft_scratch": [
+     -80491975200,
+     25
+    ],
+    "qft_work": [
+     -15240738240,
+     27
+    ],
+    "step1": [
+     -5712525000,
+     23
+    ],
+    "step2": [
+     -5712525000,
+     23
+    ],
+    "step4": [
+     -22850100000,
+     23
+    ],
+    "step5": [
+     -5712525000,
+     23
+    ]
+   },
+   "tKind": null
+  },
+  "pp@1e-2": {
+   "T": 23661215.432462126,
+   "baseQubits": 4207,
+   "baseT": 24921215.432462126,
+   "extraQubits": 0,
+   "qubits": 4207,
+   "rankedT": 23661215.432462126,
+   "shellDeltaT": -1260000,
+   "sites": {},
+   "tKind": null
+  }
+ }
+}

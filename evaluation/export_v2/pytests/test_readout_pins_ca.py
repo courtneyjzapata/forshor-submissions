@@ -28,6 +28,7 @@ OLD = ("3a2b878c7e6194e182e10ad9bc06dec90e027a06", "892db5df3fba435e93509499862f
 CA = ("ca934108f733b51cd5c5098cb131074c346cf6ca", "ea5949aadea3fde89a0904f412396a14f1192ebc3d3da1e145588a590564ec38")
 THREE = ("3ed5646037137fe27be2c25c07d350c784424fb1", "f3092cf75699273d750a4f930787a158a1d097ccf38db754f7e6f048c399b604")
 SIXTWO = ("624ea86ce73cf508fa0906be05190beb9d5f8570", "85b9e94cc62b15e6c1e135d0556bff4844347ab5998529d6469c4d323abd734f")
+B5F = ("b5f9485a850a89c046c5c73a21929c4d4a000a2b", "ac8417a2e9bdb22fe477d83ef05714c27252cfee575735afef4e101168998af2")
 NINETY = ("99f671f8f1d08b25c78e2b51b736c3524e3f9998", "bce6ca07cc9388898f047ec62a42df3ab3abcb5862a74548274a97908d119994")
 PRE_CMA_COMPOSED = "readout-qft-compose-v3"
 
@@ -40,9 +41,9 @@ def load_archived(head12):
     return v, engine.load().tables.Policy.from_json(intake_v2.normalise(v["policy"]))
 
 
-def test_the_recorded_pairs_are_the_first_the_ca93410_the_3ed5646_the_99f671f_and_the_624ea86_pair():
+def test_the_recorded_pairs_are_the_first_the_ca93410_the_3ed5646_the_99f671f_the_624ea86_and_the_b5f9485_pair():
     # Fails if a pair is added or dropped without this literal (the 3ed5646 pair is covered in test_readout_pins_3e.py, the 99f671f pair in test_readout_pins_99.py).
-    assert set(readout_pins.RECORDED_READOUT_PAIRS) == {OLD, CA, THREE, NINETY, SIXTWO}
+    assert set(readout_pins.RECORDED_READOUT_PAIRS) == {OLD, CA, THREE, NINETY, SIXTWO, B5F}
     assert readout_pins.current_pair() not in readout_pins.RECORDED_READOUT_PAIRS
 
 #: head -> (pull number used offline, canonical sha256 of `request["priced"]` as the publisher at forshor-submissions

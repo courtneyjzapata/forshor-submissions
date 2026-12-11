@@ -32,9 +32,13 @@ the table's operation census at the exact child width.
     (`check_policy`) runs beside it as a cross-check only: a disagreement is a tool failure, never a pass, and a record
     without the kernel's fields is refused. The record and the evidence say `pointRule: "general-kernel"`.
 
-A PhaseTripleProduct table is not offered the general path: ForShor's own PhaseTripleProduct contract
-(`Implementation/PhaseTripleProduct/Proofs/Table/Contract.lean`) keeps `validPoint?`, so its kernel check refuses
-such a table.
+A PhaseTripleProduct policy takes the same split (`PTP_FLAVOUR`). ForShor's own PhaseTripleProduct contract
+(`Implementation/PhaseTripleProduct/Proofs/Table/Contract.lean`) is STO's table contract on `3k - 2` points without
+`validPoint?` (that clause is the benchmark's dyadic rule, which no proof of the development uses), so the submission's own
+build kernel-checks `PTPPolicySubmission.check` (the tables and the strict decrease of the thresholds) and
+`PTPPolicySubmission.chain_exact` (the exact-width threshold rule from 2048) for any points, and `lean_lib
+PTPPolicyBoardLadder` pins the exact ladder to a literal (`board_ladder`). A policy whose points are all dyadic still takes
+STO's PhaseTripleProduct mirror (`scripts/check_ptp_policy.py`) with the evidence it always had.
 
 Points are accepted in every spelling the pipeline uses: the site's strings ("3", "-1/3", "inf"), the engine's pairs
 (("int", z) / ("frac", m)), ForShor's printed dicts ({"kind": "int", "z": z} / {"kind": "frac", "m": m}) and the tree
@@ -59,9 +63,28 @@ TOOL = "export_v2/point_rule.py"
 BOARD_CHECK = "PolicySubmission.board_check"
 BOARD_LADDER = "PolicySubmission.board_ladder"
 KERNEL_THEOREMS = (BOARD_CHECK, BOARD_LADDER)
+#: The PhaseTripleProduct board's general path differs from the PhaseProduct one in the names it carries, not in its logic: the
+#: harness and claim the evidence names, the theorems the submission's build proved (`check` and `chain_exact` are ForShor's own
+#: PhaseTripleProduct check, which carries no point clause; `board_ladder` is `lean_lib PTPPolicyBoardLadder`), the statement of the
+#: first, and the ForShor library that builds the ladder module. The PhaseProduct constants above are unchanged, so its records are too.
+PTP_HARNESS = "forshor_ptp_board_check"
+PTP_CLAIM = "ptp-policy-algebra-and-exact-widths-by-forshor-kernel"
+PTP_CHECK = "PTPPolicySubmission.check"
+PTP_CHAIN = "PTPPolicySubmission.chain_exact"
+PTP_LADDER = "PTPPolicySubmission.board_ladder"
+PTP_KERNEL_THEOREMS = (PTP_CHECK, PTP_CHAIN, PTP_LADDER)
+PTP_CHECK_STATEMENT = "PTPPolicySubmission.policy.check = true"
 BOARD_CHECK_STATEMENT = "Shor.Board.obligation PolicySubmission.policy.policy = true"
 BOARD_WIDTH = 2048
 PAIR, TRIPLE = "PhaseProduct", "PhaseTripleProduct"
+#: Per mode: the evidence's harness and claim, the kernel's theorems and statement, the ladder module's library (`lean_lib`) and
+#: its file's name inside ForShor's `Submission/`, and the document field ForShor prints (`board_check`, PhaseProduct only prints the ladder).
+FLAVOUR = {
+    PAIR: {"harness": HARNESS, "claim": CLAIM, "theorems": KERNEL_THEOREMS, "statement": BOARD_CHECK_STATEMENT,
+           "library": "PolicyBoardLadder", "check": BOARD_CHECK, "printsLadder": True, "namespace": "PolicySubmission"},
+    TRIPLE: {"harness": PTP_HARNESS, "claim": PTP_CLAIM, "theorems": PTP_KERNEL_THEOREMS, "statement": PTP_CHECK_STATEMENT,
+             "library": "PTPPolicyBoardLadder", "check": PTP_CHECK, "printsLadder": False, "namespace": "PTPPolicySubmission"},
+}
 OP_ARITY = {"shiftL": 2, "shiftR": 2, "negate": 1, "addScaled": 4, "phaseProduct": 1}
 _TREE_OPS = {0: "shiftL", 1: "shiftR", 2: "negate", 3: "addScaled", 4: "phaseProduct"}
 _SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
@@ -355,14 +378,12 @@ def admit_tables(bands: Sequence[Dict[str, Any]], mode: str = PAIR) -> Dict[str,
 
         {"pointRule": "dyadic-sto" | "general-kernel",      # general when any band is
          "bands": [{"band": i, "pointRule": ..., "problems": [...]}],
-         "admissible": bool}                                  # no band has a problem, and none is general in PTP mode
+         "admissible": bool}                                  # no band has a problem
 
     `bands` in any accepted spelling (the tree route's raw bands: `points` as [is_reciprocal, value], `ops` as codes)."""
     out = []
     for gate, band in zip(point_gate(bands), bands):
         problems = table_problems(mode, band.get("k"), _band_points(band), _band_ops(band))
-        if mode != PAIR and gate["pointRule"] == GENERAL:
-            problems = problems + [f"a {mode} table on non-dyadic points: ForShor's {mode} contract keeps validPoint?"]
         out.append({**gate, "problems": problems})
     rule = GENERAL if any(b["pointRule"] == GENERAL for b in out) else DYADIC
     return {"pointRule": rule, "bands": out, "admissible": not any(b["problems"] for b in out)}
@@ -436,8 +457,9 @@ def check_policy(policy_json: Dict[str, Any], n: int, *, policy_sha256: Optional
 
     Refusals use the STO mirror's stages and sentences: `check` ("thresholds not strictly decreasing" / "band(s) [i]
     fail STO's table contract"), `threshold` (`threshold_reason`). A dyadic policy is refused at `points`: it takes the
-    STO mirror, never this path; so is a PhaseTripleProduct policy (ForShor's PhaseTripleProduct contract keeps
-    `validPoint?`)."""
+    STO mirror, never this path. A PhaseTripleProduct policy is held to the same contract with `3k - 2` points
+    (`point_count`), and its ladder is the same function of the program (`PTP.ptpTightWidth` is the PhaseProduct exact
+    width: both read one operand's box and nothing else)."""
     mode = policy_json.get("mode")
     bands = policy_json.get("bands") or []
     rec: Dict[str, Any] = {
@@ -458,12 +480,11 @@ def check_policy(policy_json: Dict[str, Any], n: int, *, policy_sha256: Optional
     except PointRuleError as error:
         return reject("parse", str(error))
     rec["pointRules"] = gate
-    if mode != PAIR:
-        return reject("points", f"a {mode} table on non-dyadic points has no general path: ForShor's PhaseTripleProduct "
-                                "contract keeps validPoint? (0, infinity, signed powers of two and their reciprocals)")
+    if mode not in FLAVOUR:
+        return reject("parse", f"unknown mode {mode!r}")
     if all(g["pointRule"] == DYADIC for g in gate):
-        return reject("points", "every point is dyadic: this policy is checked by the STO mirror (check_banded_policy), "
-                                "not by the general path")
+        return reject("points", "every point is dyadic: this policy is checked by the STO mirror "
+                                f"({'check_ptp_policy' if mode == TRIPLE else 'check_banded_policy'}), not by the general path")
     if not bands:
         return reject("check", "a policy needs at least one band")
     problems = {}
@@ -494,17 +515,26 @@ def check_policy(policy_json: Dict[str, Any], n: int, *, policy_sha256: Optional
 
 # ----------------------------------------------------------------------------- the kernel's record
 
-def ladder_module(ladder: Sequence[Dict[str, Optional[int]]]) -> str:
-    """ForShor's `Submission/PolicyBoardLadder.lean` for this exact ladder: `board_ladder` states that
-    `Shor.Board.ladder policy.policy 2048` is this literal, by `decide +kernel`, and the axiom audit. The ladder comes
-    from the cross-check (`check_policy`), and the build is what checks it: a literal that is not the kernel's ladder does
-    not build."""
+def ladder_module(ladder: Sequence[Dict[str, Optional[int]]], mode: str = PAIR) -> str:
+    """ForShor's `Submission/PolicyBoardLadder.lean` (PhaseTripleProduct: `Submission/PTPPolicyBoardLadder.lean`) for this
+    exact ladder: `board_ladder` states that `Shor.Board.ladder policy.policy 2048` (PhaseTripleProduct:
+    `policy.ladderX 2048`) is this literal, by `decide +kernel`, and the axiom audit. The ladder comes from the
+    cross-check (`check_policy`), and the build is what checks it: a literal that is not the kernel's ladder does not build."""
     rungs = []
     for r in ladder:
         w, k = r["width"], r["k"]
         if type(w) is not int or w < 0 or not (k is None or (type(k) is int and k >= 0)):
             raise PointRuleError(f"not a ladder rung: {r!r}")
         rungs.append(f"({w}, {'none' if k is None else f'some {k}'})")
+    if mode == TRIPLE:
+        return ("import ForShor.ShorVerification.Submission.PTPPolicyCheck\n\n"
+                "/-! The submitted PhaseTripleProduct policy's exact ladder at the board width, written by the submissions verifier. -/\n\n"
+                "namespace PTPPolicySubmission\n\n"
+                "theorem board_ladder :\n"
+                f"    _root_.PTPPolicySubmission.policy.ladderX _root_.PTPPolicySubmission.target =\n      [{', '.join(rungs)}] := by\n"
+                "  decide +kernel\n\n"
+                "#assert_axioms _root_.PTPPolicySubmission.board_ladder\n\n"
+                "end PTPPolicySubmission\n")
     return ("import ForShor.ShorVerification.Submission.PolicyCheck\n\n"
             "/-! The submitted policy's exact ladder at the board width, written by the submissions verifier. -/\n\n"
             "namespace PolicySubmission\n\n"
@@ -515,20 +545,30 @@ def ladder_module(ladder: Sequence[Dict[str, Optional[int]]]) -> str:
             "end PolicySubmission\n")
 
 
-def kernel_block(board_check: Any, forshor_commit: str) -> Dict[str, Any]:
+def kernel_block(board_check: Any, forshor_commit: str, mode: str = PAIR,
+                 ladder: Optional[Sequence[Dict[str, Optional[int]]]] = None) -> Dict[str, Any]:
     """ForShor's kernel record of a non-dyadic policy, from the `board_check` field its document carries, in the
     evidence's spelling (`theorems` gains `board_ladder` once `lean_lib PolicyBoardLadder` has built). Raises
-    `PointRuleError` when the field is absent or is not exactly what ForShor's `PolicyMain.boardCheckFields` prints."""
+    `PointRuleError` when the field is absent or is not exactly what ForShor's `PolicyMain.boardCheckFields` prints.
+
+    PhaseTripleProduct (`mode`): the document's `board_check` names `PTPPolicySubmission.check` and carries no ladder (the
+    submission's own `check` and `chain_exact` are the kernel's verdict on the tables and the threshold rule); the exact
+    ladder is `ladder`, the cross-check's, and `lean_lib PTPPolicyBoardLadder` is what proves it equal to the kernel's."""
     if not isinstance(board_check, dict):
         raise PointRuleError("ForShor's document carries no board_check: the verifier that compiled it does not "
                              "kernel-check tables on non-dyadic points")
-    want = {"point_rule", "theorem", "statement", "checks", "width", "exact_ladder"}
+    flavour = FLAVOUR.get(mode)
+    if flavour is None:
+        raise PointRuleError(f"unknown mode {mode!r}")
+    want = {"point_rule", "theorem", "statement", "checks", "width"} | ({"exact_ladder"} if flavour["printsLadder"] else set())
     if set(board_check) != want:
         raise PointRuleError(f"board_check has fields {sorted(board_check)}, not {sorted(want)}")
     if (board_check["point_rule"], board_check["theorem"], board_check["statement"], board_check["width"]) != \
-            (GENERAL, BOARD_CHECK, BOARD_CHECK_STATEMENT, BOARD_WIDTH):
-        raise PointRuleError("board_check does not name the general rule, PolicySubmission.board_check and its "
+            (GENERAL, flavour["check"], flavour["statement"], BOARD_WIDTH):
+        raise PointRuleError(f"board_check does not name the general rule, {flavour['check']} and its "
                              "statement at width 2048")
+    if not flavour["printsLadder"]:
+        board_check = {**board_check, "exact_ladder": ladder}
     ladder = board_check["exact_ladder"]
     if not isinstance(ladder, list) or not ladder or not all(
             isinstance(r, dict) and set(r) == {"width", "k"} and type(r["width"]) is int
@@ -536,7 +576,7 @@ def kernel_block(board_check: Any, forshor_commit: str) -> Dict[str, Any]:
         raise PointRuleError("board_check's exact_ladder is not a ladder ending at the leaf")
     if not (isinstance(forshor_commit, str) and len(forshor_commit) == 40):
         raise PointRuleError("the ForShor commit the kernel ran at is not a full commit id")
-    return {"forshorCommit": forshor_commit, "theorems": [BOARD_CHECK], "statement": BOARD_CHECK_STATEMENT,
+    return {"forshorCommit": forshor_commit, "theorems": [flavour["check"]], "statement": flavour["statement"],
             "width": BOARD_WIDTH, "exactLadder": [{"width": r["width"], "k": r["k"]} for r in ladder]}
 
 
@@ -545,7 +585,7 @@ def kernel_record(policy_json: Dict[str, Any], kernel: Dict[str, Any], cross: Di
     """The general path's record: the kernel's verdict (`kernel`, with both theorems) and the Python cross-check
     (`crossCheck`), in the STO mirror record's shape. Only an accepted cross-check that agrees with the kernel's ladder
     is ever recorded (`check_kernel_record`)."""
-    return {"tool": "forshor_board_check", "pointRule": GENERAL, "policy_sha256": policy_sha256,
+    return {"tool": FLAVOUR.get(policy_json.get("mode"), FLAVOUR[PAIR])["harness"], "pointRule": GENERAL, "policy_sha256": policy_sha256,
             "target_width": BOARD_WIDTH, "widths_rule": "exact", "verdict": "accepted", "mode": policy_json.get("mode"),
             "bands": [{"threshold": b.get("threshold"), "k": b.get("k")} for b in policy_json.get("bands") or []],
             "exact_ladder": kernel["exactLadder"], "kernel": kernel, "crossCheck": cross}
@@ -564,18 +604,20 @@ def check_kernel_record(rec: Any, policy_json: Dict[str, Any], n: int, forshor_c
     The kernel's fields must be complete (both theorems, the pinned commit, the board width, a ladder), and the
     cross-check must be the one re-derived here, accepted, with the kernel's ladder: a record without the kernel's
     proof, or whose cross-check disagrees with it, is refused."""
-    if not isinstance(rec, dict) or rec.get("tool") != "forshor_board_check" or rec.get("pointRule") != GENERAL:
+    flavour = FLAVOUR.get(policy_json.get("mode"))
+    if flavour is None or not isinstance(rec, dict) or rec.get("tool") != flavour["harness"] or rec.get("pointRule") != GENERAL:
         return "not a general-path record"
     kernel = rec.get("kernel")
     if not isinstance(kernel, dict) or set(kernel) != {"forshorCommit", "theorems", "statement", "width", "exactLadder",
                                                        "ladderModuleSha256"}:
         return "the record carries no complete kernel proof (board_check and board_ladder)"
-    if kernel["theorems"] != list(KERNEL_THEOREMS) or kernel["statement"] != BOARD_CHECK_STATEMENT \
+    if kernel["theorems"] != list(flavour["theorems"]) or kernel["statement"] != flavour["statement"] \
             or kernel["width"] != n or n != BOARD_WIDTH:
-        return "the kernel record does not name board_check and board_ladder at the board width"
+        return ("the kernel record does not name board_check and board_ladder at the board width" if policy_json.get("mode") == PAIR
+                else "the kernel record does not name check, chain_exact and board_ladder at the board width")
     if not _kernel_pin_ok(kernel["forshorCommit"], forshor_commit):
         return f"the kernel ran at ForShor {str(kernel['forshorCommit'])[:9]}, not the pinned verifier {forshor_commit[:9]}"
-    if kernel["ladderModuleSha256"] != hashlib.sha256(ladder_module(kernel["exactLadder"]).encode()).hexdigest():
+    if kernel["ladderModuleSha256"] != hashlib.sha256(ladder_module(kernel["exactLadder"], policy_json.get("mode")).encode()).hexdigest():
         return "the ladder module the kernel built is not the one for the recorded ladder"
     cross = check_policy(policy_json, n, policy_sha256=rec.get("policy_sha256"))
     if rec.get("crossCheck") != cross:

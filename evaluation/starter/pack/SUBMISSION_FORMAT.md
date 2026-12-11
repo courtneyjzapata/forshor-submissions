@@ -425,7 +425,7 @@ It prices the document with the boards' own rules, so it prints the numbers the 
 The rules are copied into the pack's `export_v2/` byte for byte, and the pack refuses to price under any other engine model.
 `--source` checks that the document's design is the one your file declares; without it the document is priced as it stands.
 Whatever hosted intake refuses in the document or the file (the `exponent` family, a multiplier topology, a profile, a rotation
-backend, a phase-product step route other than catalytic, a design without the readout, a design the file does not declare) is refused by name with the
+backend, a phase-product step route other than catalytic or a selective kick, a design without the readout, a design the file does not declare) is refused by name with the
 same message, and nothing is priced. A design with catalytic phase-product steps is priced the same way (next section). `examples/forshor_readout_design.policy.json` is the first example above, printed for the
 template, with its `Policy.lean` beside it. `starter.py price` prices a policy's tables under the default design only.
 
@@ -491,6 +491,36 @@ in a file whose multiplier is not the reference one; a step without the semiclas
 `.hrsPPHybrid` (the HRS streamed comparator builds its own Step 4 products; `step1`, `step2` and `step5` are priced there), a step beside a rotation-fallback backend, or beside a
 `submittedPrimitive`; an allowance too small for any width, or whose cheapest width is on the edge of the range.
 
+#### Choose a selective kick
+
+The same `submittedFullRunDesign` may set a **selective kick** on `step2` or `step4` (the uncontrolled products with a fixed coefficient), beside the
+semiclassical readout:
+
+```lean
+def submittedDesign : Shor.SubmissionDesign := { readout := .semiclassical }
+
+def submittedFullRunDesign : Shor.FullRunDesign :=
+  { step4 := some (.selectiveKick { maxGradientBits := 32 }) }
+```
+
+`some .selectiveKick` alone is the same with 32 bits. `maxGradientBits` is a whole number from 4 to 32 (`R:kick-bits`); a kick on `step1` or `step5` is refused
+(`R:kick-step`).
+
+* **What changes.** At every product leaf of the step, the harness takes the exact turn of each product bit. If a turn lies within the allowance of that site
+  (the error that the board's rotation law gives it) of a dyadic angle with at most `maxGradientBits` bits, the rotation is replaced by one constant add into a shared
+  phase gradient of `maxGradientBits` bits, and its deviation is charged to the error ledger. Every other rotation keeps its synthesis. The gradient is prepared from
+  the allowance that the replaced rotations give up, so no error is added beyond the pool (`R:kick-ledger` if no budget is left).
+* **What it costs.** Each add costs 4 T for each AND of the constant add, and the gradient costs its preparation once. The saving is the T of the replaced rotations at the
+  board's rotation law, at δ = 0.01. The gradient register stays for the whole run and the kicking leaf holds the carries of its adds, so Q rises only where a kicking
+  phase becomes the live-qubit peak. The published row names the number of kicks, the saving, the preparation, and the extra qubits, per step.
+* **Read the number as it is.** The pinned instance has very few turns that are that close to a short dyadic angle: a kick changes T by a very small share, and where
+  no turn is that close it changes nothing. Read the score Q × T, not T alone.
+* **Priced beside:** the semiclassical readout and the reference multiplier, with no QFT family set, no catalytic step and no synthesis method. It is
+  priced at δ = 0.01 only, on the full board, as a variant of the same policy; the plain row of the policy is unchanged and the two coexist.
+* **Refused by name:** a kick beside the coherent readout (`R:kick-route`); in a PhaseTripleProduct file (a full-run design is refused there; `R:kick-ptp` for a compiled PhaseTripleProduct document); beside the HRS-PP-hybrid, a full-board primitive,
+  a PhaseProduct leaf, an approximate-QFT driver, a QFT family, a catalytic step or a multiplier topology (`R:kick-design`, or `R:leaf-design` where the leaf refuses it); beside a
+  synthesis method on any site (`R:kick-method`); beside `slicedAdd` (`R:sliced-kick`); and a record of another format (`R:kick-malformed`).
+
 #### Choose a PhaseProduct leaf
 
 One optional declaration says how **every** PhaseProduct leaf phase of the submission is realised: the leaves of the
@@ -510,6 +540,7 @@ def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .fallback
 | rotations | `.rotations .fallback`, `.rotations .mixedFallback`, `.rotations .direct` | every leaf rotation synthesised by that method (`.rotations .rossSelinger` is the default and means the same as leaving the declaration out) |
 | uniform | `.uniform` | catalyticB2's rule: one prepared phase-gradient catalyst, every site charged the worst-case carry; the same submission as `def submittedPrimitive : Shor.PrimitiveSynthesis := .catalyticB2`, and published the same way |
 | cma | `.cma ⟨units, scale, by decide, by decide, by decide⟩`, optionally `(some k)` and then a method | the leaf's phases added into a phase-gradient register (the catalytic step's construction above), with the error ceiling `units·10^-scale`; with `(some k)`, leaves wider than `k` bits keep rotations, by the method that follows (Ross-Selinger when none is named) |
+| signed product | `.signedProduct` | the leaf products are built by signed-product arithmetic instead of the board's digital product: the same unitary, the same rotations and error budget; it takes no method and no ceiling |
 
 * **Steps and families override.** A phase-product step set in `submittedFullRunDesign` (a method, a catalytic step, or an
   explicit `.rossSelinger`) keeps its meaning and overrides the leaf on that step; a QFT family's rotation backend
@@ -535,6 +566,16 @@ def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .fallback
   the realised parameters (the tolerance for rotations; `W` and, per leaf shape, `G` and the row count for cma), the error
   ledger in exact fractions and the ranked T. A leaf version of tables you have already published is a separate row beside
   the plain one.
+
+**The signed-product leaf.** `submittedPhaseLeaf := .signedProduct` builds every leaf product of the run (Steps 1, 2, 4 and 5, the native QFT twiddle products, and the
+streamed comparator's product rows) with signed-product arithmetic. It adds no rotation and no phase-gradient register, so the rotations, their tolerance, the error pool
+and every synthesis method are the run's own. It is priced at δ = 1e-2 only, on both boards, as a variant of the same policy: the plain row of the policy is unchanged and the two
+coexist. On the PhaseProduct board T drops by `24 w - 16` for each `w × w` leaf call, and on the full board by the sum of that over every leaf site. Its leaves hold more qubits than the
+board's digital leaf (`2 (lx + lz) + 2 lz + 1` against `4 max(lx, lz)`: `2 w + 1` more on a `w × w` leaf, none where the board's leaf holds more). Q is raised by that charge only where a
+phase with a charged leaf becomes the run's peak, so read the score (Q × T) and not T alone. Each published leaf block names the T saving and the extra qubits and splits both by site.
+Delete the `slicedAdd` line before declaring it (`R:sliced-leaf`). It is refused in a PhaseTripleProduct file (`R:signed-product-ptp`), beside another leaf or `submittedPrimitive := .catalyticB2`
+(`R:leaf-twice`), beside an approximating `submittedAqftDriver` (`R:signed-product-aqft`), with an argument (`R:signed-product-malformed`), and beside a catalytic phase-product step, a
+multiplier topology or a `selectiveKick` step in the full-run design (`R:signed-product-design`, or `R:leaf-design` where the design is read first).
 
 **What is refused, by name:** a leaf other than the default together with `submittedPrimitive := .catalyticB2` (`R:leaf-twice`; `.uniform` is that
 primitive; the explicit default `.rotations .rossSelinger` is omission and is accepted beside it); a `.uniform` or `.cma` leaf in a PhaseTripleProduct file (`R:leaf-ptp`; that board takes `.rotations m`, and the explicit default `.rotations .rossSelinger` is omission); a method other than Ross-Selinger for the wider leaves without `(some k)`
@@ -581,6 +622,7 @@ with no design option, and a tree takes it with the readout or a QFT design. It 
 | the full-board primitive (`submittedPrimitive := .catalyticB2`), in a tree | `R:sliced-full-primitive` |
 | a synthesis method (`fallback`, `mixedFallback`, `direct`) anywhere | `R:sliced-synthesis` |
 | a catalytic phase-product step | `R:sliced-phase-step` |
+| a `selectiveKick` step | `R:sliced-kick` |
 | a PhaseProduct leaf (`submittedPhaseLeaf`) in any form but the explicit default | `R:sliced-leaf` |
 | the line twice | `R:sliced-twice` |
 | any form other than the one above | `R:sliced-form` |

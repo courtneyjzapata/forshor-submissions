@@ -376,11 +376,10 @@ one from plain data with `python harness/tree_to_template.py raw.json > Policy.l
 template's tree). The file declares `namespace TreePolicySubmission` and `def policy : ShorTreeSubmission`
 (`wellFormed := by decide +kernel`), imports at most `Framework.ToomCookTable`, `Framework.Policy` and `Submission.Decide`
 (plus the framework module of a design option it declares), and follows the boards' rules: exact widths, the one-qubit
-negation, at most 256 bands. **Points**: a PhaseProduct table may use any distinct rational points, 3 or 1/3 for example,
+negation, at most 256 bands. **Points**: a table of either board may use any distinct rational points, 3 or 1/3 for example,
 not only 0, ∞ and ± powers of two and their reciprocals. A policy whose points are all of that dyadic form takes the boards'
 standard path; any other is admitted by ForShor's kernel check of the table contract (C1–C4 at exact widths, with no
-clause on what a point is) in the submission's own build, and its record says which rule admitted it (`pointRule`). A
-PhaseTripleProduct table keeps the dyadic points.
+clause on what a point is) in the submission's own build, and its record says which rule admitted it (`pointRule`).
 
 A tree is one implementation of the PhaseProduct interface, so **it takes every design option a policy takes, exactly as
 a policy does**: the options are declared in the tree file as in a policy file, hold to the same rules, and price the

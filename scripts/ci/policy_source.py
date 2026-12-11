@@ -197,6 +197,7 @@ SLICED_BESIDE = {
     'phase-step': 'a catalytic phase-product step (`stepN := some (.catalytic ..)`)',
     'leaf': ('a PhaseProduct leaf (`submittedPhaseLeaf` in any form but the explicit default; `starter.py template` writes the '
              '`slicedAdd` line by default, so delete it to declare a leaf)'),
+    'kick': 'a selective kick (`stepN := some .selectiveKick`)',      # freeing:int (H3 x sliced add: one named refusal at the gate)
 }
 # The PhaseProduct-board entry an order-finding submission takes as its input: one public `def` at column 0 directly
 # inside `namespace PolicySubmission` or `namespace TreePolicySubmission`, typed `String`, valued the 40-hex id of an
@@ -328,12 +329,17 @@ APPROX_CT_SHIPPED_ONLY = ('`submittedHybridApproxCT` is accepted only beside '
 LEAF_SELECTOR_NAME = 'submittedPhaseLeaf'
 LEAF_IMPORT = 'ForShor.ShorVerification.Framework.PhaseLeaf'
 SHIPPED_LEAF_DEFAULT_FORM = 'def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .rossSelinger'
+#: The signed-product leaf (`submittedPhaseLeaf := .signedProduct`), a working name held here once for this layer (the other
+#: layers hold their own: `export_v2/signed_product_leaf.py`, the Lean constructor, the site's leaf schemas).
+SHELL_LEAF_CTOR = 'signedProduct'
+SHELL_LEAF_FORM = 'signed_product'
+SHELL_LEAF_CLASS = 'R:' + 'signed-product'      # the stem of the refusal ids of this leaf
 #: The leading sentence of every leaf source refusal; the cause follows it after a colon.
 LEAF_REFUSAL = 'submittedPhaseLeaf is not accepted as written'
 LEAF_SHIPPED_ONLY = ('a PhaseProduct leaf is accepted only as one public `def submittedPhaseLeaf : Shor.PhaseLeaf := ...` '
                      'at column 0 directly inside `namespace PolicySubmission`, the value on the line of its declaration '
                      'and one of `.rotations .m` (m one of `.rossSelinger`, `.fallback`, `.mixedFallback`, `.direct`), '
-                     '`.uniform`, `.cma ⟨u, s, by decide, by decide, by decide⟩`, `.cma ⟨..⟩ (some k)` or '
+                     f'`.uniform`, `.{SHELL_LEAF_CTOR}`, `.cma ⟨u, s, by decide, by decide, by decide⟩`, `.cma ⟨..⟩ (some k)` or '
                      '`.cma ⟨..⟩ (some k) .m` with numerals, nothing continuing it, no attribute or modifier line before '
                      'it, declared exactly once and mentioned nowhere else')
 
@@ -604,13 +610,13 @@ _LEAF_METHOD = rf"(?:\.|{_SHOR}RotationBackend\.)(?:rossSelinger|fallback|mixedF
 _LEAF_CEILING = (r'⟨[ \t]*\d+[ \t]*,[ \t]*\d+[ \t]*,[ \t]*by[ \t]+decide[ \t]*,[ \t]*by[ \t]+decide[ \t]*,[ \t]*by[ \t]+decide'
                  r'[ \t]*⟩')
 _LEAF_BITS = r'(?:\([ \t]*some[ \t]+\d+[ \t]*\)|none)'
-_LEAF_VALUE = (rf"(?:{_LEAF_CTOR}rotations[ \t]+{_LEAF_METHOD}|{_LEAF_CTOR}uniform(?![\w'])"
+_LEAF_VALUE = (rf"(?:{_LEAF_CTOR}rotations[ \t]+{_LEAF_METHOD}|{_LEAF_CTOR}uniform(?![\w'])|{_LEAF_CTOR}{SHELL_LEAF_CTOR}(?![\w'])"
                rf"|{_LEAF_CTOR}cma[ \t]+{_LEAF_CEILING}(?:[ \t]+{_LEAF_BITS}(?:[ \t]+{_LEAF_METHOD})?)?)")
 _LEAF_FORMS = {'submittedPhaseLeaf': (rf':[ \t]*{_SHOR}PhaseLeaf[ \t]*:=[ \t]*{_LEAF_VALUE}', _BOARDS)}
 _LEAF_DECL = {name: re.compile(rf'def[ \t]+{name}[ \t]*{form}[ \t]*(?:\n|\Z)') for name, (form, _) in _LEAF_FORMS.items()}
 LEAF_SELECTOR = re.compile(rf"(?<![\w']){LEAF_SELECTOR_NAME}(?![\w'])")
 _LEAF_PARSE = re.compile(
-    rf"def[ \t]+{LEAF_SELECTOR_NAME}[ \t]*:[ \t]*{_SHOR}PhaseLeaf[ \t]*:=[ \t]*{_LEAF_CTOR}(?P<form>rotations|uniform|cma)"
+    rf"def[ \t]+{LEAF_SELECTOR_NAME}[ \t]*:[ \t]*{_SHOR}PhaseLeaf[ \t]*:=[ \t]*{_LEAF_CTOR}(?P<form>rotations|uniform|cma|{SHELL_LEAF_CTOR})"
     rf"(?:[ \t]+(?:\.|{_SHOR}RotationBackend\.)(?P<method>\w+))?"
     r"(?:[ \t]+⟨[ \t]*(?P<units>\d+)[ \t]*,[ \t]*(?P<scale>\d+)[^⟩]*⟩)?"
     r"(?:[ \t]+(?:\([ \t]*some[ \t]+(?P<bits>\d+)[ \t]*\)|(?P<none>none)))?"
@@ -668,7 +674,28 @@ def _printing_leaf_declared(text):
     `check_leaf_selector`'s)."""
     line = next((ln for ln in text.split('\n') if re.match(rf'def[ \t]+{LEAF_SELECTOR_NAME}\b', ln)), None)
     m = _LEAF_PARSE.match(line.rstrip()) if line is not None else None
-    return m is not None and (m['form'] == 'cma' or (m['form'] == 'rotations' and m['method'] != 'rossSelinger'))
+    return m is not None and (m['form'] in ('cma', SHELL_LEAF_CTOR) or (m['form'] == 'rotations' and m['method'] != 'rossSelinger'))
+
+
+#: Fields of the full-run design that build a QFT family or a catalytic step of their own (the signed-product leaf is not priced
+#: beside them: those constructions carry their own leaves). A synthesis method on a step or a family's rotations is allowed.
+_SHELL_STEP_CATALYTIC = re.compile(r"(?<![\w'.])step[1245][ \t]*:=[ \t]*some[ \t]*\(?[ \t]*(?:\.|" + _SHOR + r"PhaseBackend\.)catalytic")
+
+
+def _shell_design_problem(text):
+    """Why the declared full-run design is not one the signed-product leaf is priced beside, or None: the design problems
+    of every leaf (`_leaf_design_problem`) or a catalytic phase-product step (a designed QFT family has no leaf product, so
+    the families' own designs stay admitted beside the leaf)."""
+    if (why := _leaf_design_problem(text)):
+        return why
+    residual = without_default_selectors(text)
+    if not FULL_RUN_SELECTOR.search(residual):
+        return None
+    number, _cause = selector_cause(residual, 'submittedFullRunDesign')
+    value = _declared_value(residual.split('\n'), number - 1) or ''
+    if _SHELL_STEP_CATALYTIC.search(value):
+        return 'the full-run design names a catalytic phase-product step'
+    return None
 
 
 def _leaf_design_guard(text):
@@ -713,6 +740,10 @@ def check_leaf_selector(text):
         return {'form': 'rotations', 'method': LEAF_METHOD_LABELS[m_ptp['method']]}
     # freeing:F2 end
     if consumed.get(LEAF_SELECTOR_NAME) == 'PTPPolicySubmission':
+        if (m_shell := _LEAF_PARSE.match(line.rstrip())) is not None and m_shell['form'] == SHELL_LEAF_CTOR:
+            raise ValueError(f'{LEAF_REFUSAL}: line {number}, {SHELL_LEAF_CLASS}-ptp: the signed-product leaf is a PhaseProduct '
+                             'construction, priced on the PhaseProduct and full order-finding boards; a PhaseTripleProduct policy '
+                             'takes a `rotations` leaf only')
         # freeing:F2 begin
         raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-ptp: a PhaseTripleProduct policy takes a `rotations` leaf only '
                          '(`.rotations .fallback`, `.rotations .mixedFallback` or `.rotations .direct`); a `uniform` or `cma` leaf is '
@@ -731,6 +762,8 @@ def check_leaf_selector(text):
         declared = None if method == 'ross_selinger' else {'form': 'rotations', 'method': method}
     elif form == 'uniform':
         declared = {'form': 'uniform'}
+    elif form == SHELL_LEAF_CTOR:
+        declared = {'form': SHELL_LEAF_FORM}
     else:
         if m['none'] and m['rest'] and m['rest'] != 'rossSelinger':  # Lean's `leafRest`: `.cma _ none r => r == .rossSelinger`
             raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-rest: `rest` is the method of the leaves wider than '
@@ -741,6 +774,9 @@ def check_leaf_selector(text):
         declared = {'form': 'cma', 'units': int(m['units']), 'scale': int(m['scale']),
                     'maxLeafBits': int(m['bits']) if m['bits'] else None,
                     'rest': LEAF_METHOD_LABELS[m['rest']] if m['rest'] else 'ross_selinger'}
+    if declared is not None and declared['form'] == SHELL_LEAF_FORM and (why := _shell_design_problem(text)):
+        raise ValueError(f'{LEAF_REFUSAL}: line {number}, {SHELL_LEAF_CLASS}-design: {why}; the signed-product leaf is priced on '
+                         'the reference multiplication and the HRS-PP-hybrid with the board\'s own QFT and step constructions')
     if declared is not None and declared['form'] in ('rotations', 'cma') and (why := _leaf_design_problem(text)):
         raise ValueError(f'{LEAF_REFUSAL}: line {number}, R:leaf-design: {why} (Lean\'s leafAttestable); every other '
                          'step backend and every QFT family\'s rotation backend overrides the leaf on its own sites')
@@ -748,6 +784,10 @@ def check_leaf_selector(text):
         # freeing:C1 begin -- beside the hybrid the driver is its cuts: every leaf form is priced there
         # freeing:C4 begin -- on the reference multiplication a rotations leaf and the uniform form are priced (`export_v2.aqft_leaf`);
         # the cma form is not built there (`export_v2.aqft_primitive` / C5: no driver-patched cma reference)
+        if declared['form'] == SHELL_LEAF_FORM:
+            raise ValueError(f'{LEAF_REFUSAL}: line {number}, {SHELL_LEAF_CLASS}-aqft: a signed-product leaf is declared beside an '
+                             'approximate-QFT driver (`submittedAqftDriver`), and that pair is not priced together; '
+                             'remove one of them')
         if not hybrid_declared(text) and declared['form'] == 'cma':
         # freeing:C4 end
         # freeing:C1 end
@@ -992,6 +1032,72 @@ def check_design_pairs(text, value, number):
 # freeing:audit-fix F-6 end
 
 
+# freeing:H3 begin -- the selective kick on Step 2 or Step 4 (`export_v2/kick_overlay.py`; Lean `PhaseBackend.selectiveKick`)
+#: THE NAME, held once for this layer (the other layers hold their own: the pricer's `kick_overlay.BACKEND`, the archive's
+#: `KICK_BACKEND`, the Lean constructor `selectiveKick`).
+KICK_CTOR = 'selectiveKick'
+KICK_CLASS = 'R:' + 'kick'      # the stem of the refusal ids of this option
+KICK_MIN_BITS, KICK_MAX_BITS, KICK_DEFAULT_BITS = 4, 32, 32
+_KICK_SHELL = r"shell[ \t]*:=[ \t]*(?:\.|" + _SHOR + r"KickShell\.)signedProduct[ \t]*"
+_KICK_RECORD = (r"\{[ \t]*(?:maxGradientBits[ \t]*:=[ \t]*(?P<bits>\d+)[ \t]*(?:,[ \t]*" + _KICK_SHELL + r")?|" + _KICK_SHELL + r")?\}")
+#: `step4 := some .selectiveKick`, `step4 := some (.selectiveKick)`, `step4 := some (.selectiveKick {})` and
+#: `step4 := some (.selectiveKick { maxGradientBits := 8 })` (the record may also name the one shell, `shell := .signedProduct`).
+_KICK_ASSIGN = re.compile(
+    r"(?<![\w'.])(?P<step>step[1245])[ \t]*:=[ \t]*some[ \t]*(?:"
+    r"\([ \t]*(?:\.|" + _SHOR + r"PhaseBackend\.)" + KICK_CTOR + r"(?![\w'])(?:[ \t]*" + _KICK_RECORD + r")?[ \t]*\)"
+    r"|(?:\.|" + _SHOR + r"PhaseBackend\.)" + KICK_CTOR + r"(?![\w']))")
+
+
+#: A QFT family field of the design (a rotation backend `<family>Rotations` is a synthesis method, refused by `-method`).
+_KICK_QFT_FAMILY = re.compile(r"(?<![\w'])(?:data|work|scratch|exponent|comparator)[ \t]*:=")
+
+
+def declared_kicks(value):
+    """`{step: maxGradientBits}` of the selective kicks a design literal `value` assigns (`{}` for none), each in one of the forms of
+    `_KICK_ASSIGN`; a step other than Step 2 or Step 4 (`-step`) and a bit count outside 4 to 32 (`-bits`) are refused by name."""
+    out = {}
+    for m in _KICK_ASSIGN.finditer(value):
+        step = m['step']
+        if step not in ('step2', 'step4'):
+            raise ValueError(f'{KICK_CLASS}-step: `{m[0]}` names a selective kick on {step}; a selective kick is offered on Step 2 '
+                             'and Step 4 (the uncontrolled, fixed-coefficient products)')
+        bits = int(m['bits']) if m['bits'] else KICK_DEFAULT_BITS
+        if not KICK_MIN_BITS <= bits <= KICK_MAX_BITS:
+            raise ValueError(f'{KICK_CLASS}-bits: `{m[0]}` sets maxGradientBits to {bits}; a selective kick is offered with '
+                             f'{KICK_MIN_BITS} to {KICK_MAX_BITS} gradient bits')
+        out[step] = bits
+    return out
+
+
+def _strip_kicks(text, value):
+    """`(value with each kick assignment replaced by the explicit default `stepN := some .rossSelinger`, {step: bits})`, after the
+    pairs a kick is not priced with are refused by name: it needs the semiclassical readout and the reference topology, and is not
+    priced beside the HRS-PP-hybrid, an approximate-QFT driver, a full-board primitive, a PhaseProduct leaf or the sliced adder.
+    A value with no kick is returned unchanged."""
+    kicks = declared_kicks(value)
+    if not kicks:
+        return value, kicks
+    named = ', '.join(sorted(kicks))
+    if not _measured_readout_declared(text):
+        raise ValueError(f'{KICK_CLASS}-route: a selective kick on {named} is priced beside the semiclassical readout (the measured run) '
+                         'only; declare it, or remove the kick')
+    if (hybrid_declared(text) or full_board_b2_declared(text) or uniform_leaf_declared(text) or _printing_leaf_declared(text)
+            or check_aqft_selector(text)):
+        raise ValueError(f'{KICK_CLASS}-design: a selective kick on {named} is not priced beside the HRS-PP-hybrid, a full-board '
+                         'primitive, an approximate-QFT driver or a PhaseProduct leaf; remove one of them')
+    stripped = _KICK_ASSIGN.sub(lambda m: f"{m['step']} := some .rossSelinger", value)
+    if _CATALYTIC_STEP.search(stripped):
+        raise ValueError(f'{KICK_CLASS}-design: a selective kick on {named} is not priced beside a catalytic phase-product step')
+    if _KICK_QFT_FAMILY.search(stripped):
+        raise ValueError(f'{KICK_CLASS}-design: a selective kick on {named} is priced beside no QFT family choice and no multiplier '
+                         'topology; remove the family')
+    if _synthesis_method(_HYBRID_FALLBACK_FAMILIES, stripped):
+        raise ValueError(f'{KICK_CLASS}-method: a selective kick on {named} is not priced beside a synthesis method (the global one, a '
+                         "family's or a step's); remove the method")
+    return stripped, kicks
+# freeing:H3 end
+
+
 def check_full_run_selector(text):
     """The full-run selector gate, for comment-stripped source. Returns True when the source declares a full-run
     design that is accepted, False when it declares none (omitted, or the explicit default `.reference`).
@@ -1019,6 +1125,10 @@ def check_full_run_selector(text):
             or _SELECTOR_CAUSES['submittedFullRunDesign'][4].search(value):
         # A bare mention (remove it) or the default written another way (rewrite it): the cause already says which.
         raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, {cause}')
+    try:      # freeing:H3 (a kick is read here, then the literal is ruled on without it)
+        value, _kicks = _strip_kicks(text, value)
+    except ValueError as error:
+        raise ValueError(f'{FULL_RUN_REFUSAL}: line {number}, {error}') from None
     _design_beside_leaf_guard(text, number, value)
     hybrid = hybrid_declared(text)
     # A design naming the exponent family beside the coherent readout takes the coherent rule below; every other
@@ -1299,6 +1409,8 @@ def _sliced_beside(text, number):
         refuse('primitive')
     if check_full_run_selector(text):
         value = _declared_value(residual.split('\n'), residual.count('\n', 0, FULL_RUN_SELECTOR.search(residual).start()))
+        if declared_kicks(value):      # freeing:int
+            refuse('kick')
         if _synthesis_method(_HYBRID_FALLBACK_FAMILIES, value):
             refuse('synthesis')
         if _CATALYTIC_STEP.search(value):

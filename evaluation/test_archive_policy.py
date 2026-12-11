@@ -1268,6 +1268,23 @@ STEPS_1_5 = {"step1": {"backend": "catalytic", "max_error": "1e-3"}, "step5": {"
 HYBRID = {"comparator": {"comparator": ap.HYBRID_COMPARATOR, "readout": "semiclassical", "approx_ct": None, "scaled_route": "A", "design": None}}
 
 
+KICK = {"backend": "selective_kick", "max_gradient_bits": 8}
+
+
+def test_the_steps_axis_holds_selective_kicks_on_step2_and_step4_alone():
+    """Freeing H3. Fails if a kick outside Step 2 or Step 4, outside 4 to 32 gradient bits, with another key or a non-integer bit count, or
+    beside a catalytic step, is recorded on the `steps` axis, or if a kick on Step 2 or Step 4 (alone or both) is refused."""
+    for good in ({"step4": KICK}, {"step2": KICK}, {"step2": KICK, "step4": {**KICK, "max_gradient_bits": 32}},
+                 {"step4": {**KICK, "max_gradient_bits": 4}}, STEPS_1_5):
+        assert ap._steps_shape(good) is True, good
+    for bad in ({"step1": KICK}, {"step5": KICK}, {"step4": {**KICK, "max_gradient_bits": 3}}, {"step4": {**KICK, "max_gradient_bits": 33}},
+                {"step4": {**KICK, "max_gradient_bits": "8"}}, {"step4": {**KICK, "max_gradient_bits": True}},
+                {"step4": {**KICK, "shell": "signedProduct"}}, {"step4": {"backend": "selective_kick"}},
+                {"step2": KICK, "step1": STEPS_1_5["step1"]}, {"step4": {"backend": "fallback", "max_gradient_bits": 8}}, {}):
+        assert ap._steps_shape(bad) is False, bad
+    assert ap._steps_shape(None) is True
+
+
 def test_catalytic_steps_beside_the_comparator_are_an_order_finding_design_that_names_its_entry(tmp_path):
     """Fails if a freed row's design (the comparator carries the steps) is archived without the entry, or if the `steps` key is lost
     when the design names one: it is recorded on the full-board variant, which `primitiveFrom` points back to the entry."""

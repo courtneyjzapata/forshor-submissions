@@ -136,7 +136,8 @@ def _aqft_block(result: Raw) -> Raw:
 #: both, the HRS-PP-hybrid, the approximate-QFT driver, catalyticB2, the synthesis methods (and the catalytic steps,
 #: which ride on the readout and design blocks) and the PhaseProduct leaf. Each re-prices the whole run, and its qubit
 #: count with it.
-DESIGN_BLOCKS = ("readout", "qft", "readoutQft", "hybrid", "aqft", "primitive", "expected", "synthesis", "leaf")
+DESIGN_BLOCKS = ("readout", "qft", "readoutQft", "hybrid", "aqft", "primitive", "expected", "synthesis", "leaf",
+                 "kick")      # freeing:H3
 
 
 def reference_circuit_priced(full: Raw) -> bool:
@@ -150,7 +151,8 @@ def reference_circuit_priced(full: Raw) -> bool:
 #: arithmetic from a census or a schedule of its own, which the option does not slice; `pricing.price_views` refuses them
 #: beside the option, and a panel that carries both was not built by this pipeline, so its ranked price is refused too.
 SLICED_REFUSED_BLOCKS = (("leaf", "R:sliced-leaf"), ("hybrid", "R:sliced-hybrid"), ("aqft", "R:sliced-aqft"), ("primitive", "R:sliced-full-primitive"),
-                         ("expected", "R:sliced-synthesis"), ("synthesis", "R:sliced-synthesis"))
+                         ("expected", "R:sliced-synthesis"), ("synthesis", "R:sliced-synthesis"),
+                         ("kick", "R:sliced-kick"))      # freeing:H3
 # freeing:D1 begin
 SLICED_REFUSED_BLOCKS = tuple(entry for entry in SLICED_REFUSED_BLOCKS if entry[0] != "hybrid")
 # freeing:D1 end
@@ -215,6 +217,9 @@ def full_run_of(view: Raw, lean_peak: Any = False) -> Raw:
         # The declared PhaseProduct leaf on the full board (`full_leaf_overlay.project`), present only when
         # `price_views` was given a leaf; the ranked price when present (`ranked_price_of`).
         **({"leaf": f["leaf"]} if "leaf" in f else {}),
+        # The selective kick on Steps 2 and 4 (`kick_overlay.project_full`), present only when `price_views` was given one; the ranked
+        # price when present (`ranked_price_of`).
+        **({"kick": f["kick"]} if "kick" in f else {}),      # freeing:H3
         "toffoli": f["toffoli"], "clifford": f["clifford"], "cnot": f["cnot"],
         "qubits": f["qubits_peak"], "qubitsLayout": f["qubits_layout"], "peakExtra": f["peak_extra"],
         "qubitsLabel": peak_label(lean_peak), "qubitsRule": peak_rule(lean_peak),
@@ -416,6 +421,8 @@ def ranked_price_of(full: Raw) -> Raw:
     never beside a full-board primitive (the uniform leaf is that primitive), and beside an expected price its own T is
     expected."""
     check_sliced_blocks(full)
+    if "kick" in full:      # freeing:H3
+        return _kick_price_of(full["kick"], {k: v for k, v in full.items() if k != "kick"}, full)
     if "leaf" in full:
         return _leaf_price_of(full["leaf"], {k: v for k, v in full.items() if k != "leaf"}, full)
     # freeing:C4 begin
@@ -505,12 +512,51 @@ LEAF_T_KINDS = ("deterministic", "expected")
 LEAF_BLOCK_KEYS = {"schema", "form", "method", "rule", "rankedT", "tKind", "params", "ledger", "sites", "qubits"}
 
 
+# freeing:SP begin -- the results contract's leaf-record grammar (`leafRecord` of the site's results-v2 contract), for the form whose
+# records are new: a record of scalars, lists of scalars, records of those, or lists of such records; a string is an exact rational,
+# a ceiling in e-notation or a label that starts with a letter; keys start with a letter. Prose is not a scalar.
+_LEAF_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,39}$")
+_LEAF_STR = (re.compile(r"^(0|[1-9][0-9]*)(/[1-9][0-9]*)?$"), re.compile(r"^[0-9]+e-[0-9]+$"), re.compile(r"^[A-Za-z][A-Za-z0-9_.:+-]{0,79}$"))
+
+
+def _leaf_scalar_ok(v) -> bool:
+    if v is None or isinstance(v, bool):
+        return True
+    if isinstance(v, (int, float)):
+        return v == v and v not in (float("inf"), float("-inf"))
+    return isinstance(v, str) and len(v) <= 20000 and any(r.match(v) for r in _LEAF_STR)
+
+
+def _leaf_list_ok(v) -> bool:
+    return isinstance(v, list) and len(v) <= 256 and all(_leaf_scalar_ok(x) for x in v)
+
+
+def _leaf_keyed_ok(v, value) -> bool:
+    return isinstance(v, dict) and len(v) <= 64 and all(isinstance(k, str) and _LEAF_KEY.match(k) and value(x) for k, x in v.items())
+
+
+def _leaf_record1_ok(v) -> bool:
+    return _leaf_keyed_ok(v, lambda x: _leaf_scalar_ok(x) or _leaf_list_ok(x))
+
+
+def _leaf_value_ok(v) -> bool:
+    return _leaf_scalar_ok(v) or _leaf_list_ok(v) or _leaf_record1_ok(v) or (
+        isinstance(v, list) and len(v) <= 256 and all(_leaf_record1_ok(x) for x in v))
+
+
+def leaf_record_ok(v) -> bool:
+    return _leaf_keyed_ok(v, _leaf_value_ok)
+# freeing:SP end
+
+
+
 def check_leaf_block(block: Raw, board: str) -> Raw:
     """A priced leaf block (`phase_leaf.PRICE_SCHEMA`) in the results contract's shape: a rotations or cma leaf (a method
     on rotations only), its T's kind, a positive rankedT, an optional integer Q, its params and ledger, and `sites` on
     the full board only."""
     from .phase_leaf import PRICE_SCHEMA, PRINTED_FORMS, PRINTED_METHODS
-    if not isinstance(block, dict) or block.get("schema") != PRICE_SCHEMA or block.get("form") not in PRINTED_FORMS \
+    from .signed_product_leaf import FORM as SHELL_FORM         # freeing:SP
+    if not isinstance(block, dict) or block.get("schema") != PRICE_SCHEMA or block.get("form") not in (*PRINTED_FORMS, SHELL_FORM) \
             or not set(block) <= LEAF_BLOCK_KEYS:
         raise ValueError(f"a priced PhaseProduct leaf is a {PRICE_SCHEMA} block of a rotations or cma leaf, with only "
                          f"the keys {sorted(LEAF_BLOCK_KEYS)}")
@@ -528,7 +574,21 @@ def check_leaf_block(block: Raw, board: str) -> Raw:
             or not isinstance(block.get("ledger"), dict):
         raise ValueError("a priced PhaseProduct leaf carries a positive rankedT, an integer qubits when it has one, and "
                          "its params and ledger")
-    if block["form"] == "cma":
+    if block["form"] == SHELL_FORM:      # freeing:SP begin
+        p = block["params"]
+        for part in ("params", "ledger", "sites"):
+            if part in block and not leaf_record_ok(block[part]):
+                raise ValueError(f"a signed-product leaf's {part} is not in the results contract's leaf-record grammar")
+        ints = ("shellDeltaT", "extraQubits", "baseQubits")
+        if any(type(p.get(k)) is not int for k in ints) or not p["shellDeltaT"] < 0 or p["extraQubits"] < 0 \
+                or block.get("qubits", p["baseQubits"]) != p["baseQubits"] + p["extraQubits"]:
+            raise ValueError("a signed-product leaf's price carries its shell T saving (negative), its extra qubits and its base "
+                             "qubits, and its Q is the base plus the extra")
+        if block["tKind"] == "expected" and not p.get("baseExpected"):
+            raise ValueError("a signed-product leaf's T is expected only when the run's own price is")
+        if block["tKind"] == "deterministic" and p.get("baseExpected"):
+            raise ValueError("a signed-product leaf beside an expected run price is an expected T")
+    if block["form"] == "cma":      # freeing:SP end
         p = block["params"]
         if not isinstance(p.get("maxError"), str) or MAX_ERROR.fullmatch(p["maxError"]) is None \
                 or not int(MAX_ERROR.fullmatch(p["maxError"]).group(1)) > 0:
@@ -572,6 +632,7 @@ def check_leaf_pairing(blocks: List[Raw]) -> Optional[Raw]:
         raise ValueError("the panels' PhaseProduct leaf prices were priced from different leaf declarations")
     kind = leaf_declared_kind(label)
     if not all(b.get("tKind") == kind or ((b.get("params") or {}).get("terms") and b.get("tKind") == "expected")
+               or ((b.get("params") or {}).get("baseExpected") and b.get("tKind") == "expected")      # freeing:SP
                for b in present):
         raise ValueError(f"every leaf price of a submission states its declaration's kind of T ({kind}) on both boards, "
                          "unless a full block carries a synthesis method's terms")
@@ -584,9 +645,83 @@ def leaf_declaration_of(block: Raw) -> Raw:
     from .phase_leaf import canonical_ceiling
     if block["form"] == "rotations":
         return {"form": "rotations", "method": block["method"]}
+    from .signed_product_leaf import FORM as SHELL_FORM      # freeing:SP
+    if block["form"] == SHELL_FORM:
+        return {"form": SHELL_FORM}
     p = block["params"]
     return {"form": "cma", "maxError": canonical_ceiling(p["maxError"]), **({"maxLeafBits": p["maxLeafBits"]} if "maxLeafBits" in p else {}),
             **({"rest": p["rest"]} if "rest" in p else {})}
+
+
+# freeing:H3 begin -- the selective kick's block (`kick_overlay`), in the results contract's record grammar: keys that start with a
+# letter, scalars (finite numbers, booleans, a label that starts with a letter), lists of scalars and records of those
+KICK_SCHEMA = "forshor.kick-price/v1"
+KICK_BLOCK_KEYS = {"schema", "rule", "rankedT", "tKind", "params", "ledger", "steps", "charges", "qubits"}
+KICK_STEPS = ("step2", "step4")
+_KICK_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,39}$")
+_KICK_LABEL = re.compile(r"^[A-Za-z][A-Za-z0-9_.:+-]{0,79}$")
+
+
+def _kick_scalar_ok(v) -> bool:
+    if v is None or isinstance(v, bool):
+        return True
+    if isinstance(v, (int, float)):
+        return v == v and v not in (float("inf"), float("-inf"))
+    return isinstance(v, str) and _KICK_LABEL.match(v) is not None
+
+
+def _kick_record_ok(v, depth: int = 0) -> bool:
+    return isinstance(v, dict) and len(v) <= 64 and all(
+        isinstance(k, str) and _KICK_KEY.match(k) and (_kick_scalar_ok(x) or (depth < 2 and _kick_record_ok(x, depth + 1)))
+        for k, x in v.items())
+
+
+def check_kick_block(block: Raw) -> Raw:
+    """A priced selective-kick block (`kick_overlay.PRICE_SCHEMA`) in the results contract's shape: the schema, its rule, a positive
+    rankedT of kind `deterministic`, an integer qubits, the params, ledger, per-step records and phase charges, only those keys, and
+    its arithmetic: the ranked T is the base T plus the kick's delta, the qubits are the base plus the gradient register and the
+    peak extra, and the step records add to the totals."""
+    if not isinstance(block, dict) or block.get("schema") != KICK_SCHEMA or not set(block) <= KICK_BLOCK_KEYS \
+            or not {"rule", "rankedT", "tKind", "params", "ledger", "steps", "qubits"} <= set(block):
+        raise ValueError(f"a priced selective kick is a {KICK_SCHEMA} block with only the keys {sorted(KICK_BLOCK_KEYS)}")
+    p, steps = block["params"], block["steps"]
+    for part in ("params", "ledger", "steps", "charges"):
+        if part in block and not _kick_record_ok(block[part]):
+            raise ValueError(f"a selective kick's {part} is not in the results contract's record grammar")
+    if block["tKind"] != "deterministic" or not isinstance(block["rankedT"], (int, float)) or isinstance(block["rankedT"], bool) \
+            or not block["rankedT"] > 0 or type(block["qubits"]) is not int or not set(steps) <= set(KICK_STEPS) or not steps:
+        raise ValueError("a selective kick prices a positive deterministic rankedT, an integer qubits, on Step 2 and Step 4 only")
+    ints = ("kicks", "identityTurns", "exactShortTurns", "nearGridKicks", "kickingLeaves", "gradientBits", "gradientQubits",
+            "peakExtraQubits", "baseQubits", "rotationsSaved", "rotationsKept", "kickT", "shellDeltaT")
+    if any(type(p.get(k)) is not int or p[k] < 0 for k in ints if k != "shellDeltaT") or type(p.get("shellDeltaT")) is not int \
+            or p["shellDeltaT"] > 0:
+        raise ValueError("a selective kick's counts are non-negative integers and its shell saving is not positive")
+    if p["kicks"] != p["exactShortTurns"] + p["nearGridKicks"] or p["rotationsSaved"] != p["kicks"] + p["identityTurns"] \
+            or any(sum(r[k] for r in steps.values()) != p[k] for k in ("kicks", "identityTurns", "exactShortTurns", "nearGridKicks",
+                                                                         "kickingLeaves")):
+        raise ValueError("a selective kick's step records do not add to its totals")
+    if (p["kicks"] == 0) != (p["gradientQubits"] == 0) or p["gradientQubits"] != p["gradientBits"]:
+        raise ValueError("a selective kick's gradient register is its widest kick's bits, and exists exactly when a kick is taken")
+    if block["qubits"] != p["baseQubits"] + p["gradientQubits"] + p["peakExtraQubits"]:
+        raise ValueError("a selective kick's qubits are the base plus the gradient register plus the peak extra")
+    if block["rankedT"] != float(p["baseT"]) + p["deltaT"]:
+        raise ValueError("a selective kick's ranked T is its base T plus its delta")
+    if abs(p["deltaT"] - (-p["rotationSavedT"] + p["kickT"] + p["prepT"] + p["shellDeltaT"])) > 1e-6 * max(1.0, abs(p["deltaT"])):
+        raise ValueError("a selective kick's delta T is its saved rotations, its kicks, its preparation and its shell")
+    if block["ledger"]["spent"] > block["ledger"]["pool"] * (1 + 1e-9):
+        raise ValueError("a selective kick spends more than the synthesis pool")
+    return block
+
+
+def _kick_price_of(block: Raw, rest: Raw, full: Raw) -> Raw:
+    if any(k in rest for k in ("primitive", "leaf", "expected", "hybrid", "aqft", "qft", "readoutQft")) or "readout" not in rest:
+        raise ValueError("R:kick-design: a selective kick price is on the measured reference run alone, beside no other price block")
+    check_kick_block(block)
+    base = _deterministic_price_of(rest)
+    if block["params"]["baseT"] != float(base["T"]) or block["params"]["baseQubits"] != int(base["qubits"]):
+        raise ValueError("a selective kick price was not priced on top of this panel's own measured price")
+    return {**full, "T": block["rankedT"], "qubits": block["qubits"]}
+# freeing:H3 end
 
 
 def _leaf_price_of(block: Raw, rest: Raw, full: Raw) -> Raw:

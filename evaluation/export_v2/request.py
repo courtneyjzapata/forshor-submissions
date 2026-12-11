@@ -93,7 +93,8 @@ def build_measured_request(policy_json: Dict[str, Any], *, compiled, verifier_pi
     selection = full_run_design.selection_of(compiled)
     # A rotation-fallback selection is split first; what is left converts exactly as before.
     from .fallback_overlay import split_rotations
-    design_of_measured(split_rotations(selection)[0])
+    from . import kick_overlay      # freeing:H3
+    design_of_measured(split_rotations(kick_overlay.split_kicks(selection)[0])[0])      # freeing:H3 (a kick is priced on its own)
     eng = engine.load()
     policy = eng.tables.Policy.from_json(policy_json)
     if policy.mode != eng.tables.PAIR or epoch_of(model) != EPOCH:
@@ -306,7 +307,8 @@ def leaf_of(compiled: Any) -> Optional[Dict[str, Any]]:
             raise ValueError(str(error)) from error
         return json.loads(json.dumps(ptp_leaf))
     # freeing:F2 end
-    leaf = phase_leaf.printed_leaf(compiled)
+    from . import signed_product_leaf      # freeing:SP (the same reader with the signed-product form added)
+    leaf = signed_product_leaf.printed_leaf(compiled)
     return None if leaf is None else json.loads(json.dumps(compiled[phase_leaf.LEAF_KEY]))
 
 
@@ -534,7 +536,8 @@ def rehearse_qualified_request(receipt, *, source: bytes, compiled_sha256, index
         except Refused as error:
             raise ValueError(error.reason) from error
         from .fallback_overlay import split_rotations
-        design_of_measured(split_rotations(full_run_design.selection_of(document))[0])
+        from . import kick_overlay      # freeing:H3
+        design_of_measured(split_rotations(kick_overlay.split_kicks(full_run_design.selection_of(document))[0])[0])      # freeing:H3
     else:
         check_no_full_run_export(document)
     if model != epoch.model_of() or receipt.get("model") != model or epoch_of(model) != EPOCH:
@@ -611,11 +614,23 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
     if readout is None and (hybrid is None or getattr(hybrid, "readout", None) == "coherent"):
         from .coherent_synthesis import split_rotations          # the coherent run also takes `exponent` as a site
     # freeing:G2 end
+    # freeing:H3 begin -- a selective kick is set aside before the synthesis methods, and priced beside the measured readout alone
+    from . import kick_overlay
+    full_run, kick = kick_overlay.split_kicks(full_run)
+    if kick:
+        kick_overlay.check_beside(sliced=sliced, leaf=leaf, full_primitive=full_primitive, hybrid=hybrid, aqft=aqft,
+                                  fallback=fallback, design=None, measured=bool(readout))
+        if primitive or aqft_hybrid is not None or pp_preparation is not None:
+            raise ValueError("R:kick-design: a selective kick is priced on the full board of its own run, beside no primitive")
+    # freeing:H3 end
     full_run, rotations = split_rotations(full_run)
     if rotations and fallback:
         raise ValueError("a rotation-fallback selection is passed once, in the selection or beside the hybrid")
     fallback = fallback or leaf_rotations or rotations or None
     design = full_run_design.design_of(full_run)
+    if kick and (design or fallback):      # freeing:H3
+        raise ValueError(f"{kick_overlay.CLASS}-{'method' if fallback else 'design'}: a selective kick is priced beside no QFT design "
+                         "and no synthesis method")
     eng = engine.load()
     policy = eng.tables.Policy.from_json(policy_json)
     if sliced is not None:
@@ -663,11 +678,12 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
     leaf_decl = None
     if leaf is not None:
         from . import phase_leaf
-        leaf_decl = phase_leaf.leaf_of_selection(leaf)
+        from . import signed_product_leaf      # freeing:SP
+        leaf_decl = signed_product_leaf.leaf_of_selection(leaf)
         if primitive or full_primitive is not None or pp_preparation is not None:
             raise ValueError("R:leaf-twice: a PhaseProduct leaf is not priced beside a synthesis primitive")
         # freeing:C4 begin
-        if aqft is not None and leaf_decl.form != "rotations":
+        if aqft is not None and leaf_decl.form != "rotations":      # (the signed-product leaf is refused here too)
             raise ValueError("R:leaf-aqft: a PhaseProduct leaf is not priced beside an approximate-QFT driver on the "
                              "reference multiplication")
         # freeing:C4 end
@@ -759,6 +775,8 @@ def _build_request(policy_json, *, model, store, head_sha, pull_number, github_l
                                     **({"primitive": pp_primitive, "preparation": pp_preparation[delta]}
                                        if pp_primitive is not None else {}),
                                        **({"aqft": aqft} if aqft is not None else {}),
+                                    # The selective kick on the full board at `mapping.DESIGN_DELTA` only; without one no keyword.
+                                    **({"kick": kick} if kick and full_here and delta == mapping.DESIGN_DELTA else {}),      # freeing:H3
                                     # The PhaseProduct leaf on every board at every delta; without one no keyword.
                                     **({"leaf": leaf_decl} if leaf_decl is not None else {}),
                                     # The bit-sliced adder is priced on every board and delta the request prices, composed

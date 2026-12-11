@@ -17,13 +17,13 @@ import source_gate_surface as sgs
 import freeing_pre_free as _fpf
 LANDED = bool(_fpf.load_flips()["rows"])
 INTEGRATED_DIGESTS = {
-    'SURFACE_DIGEST': '5105858b836eeaecd641155bd024e166a9277a124e844cbb64f16dee91815605',
+    'SURFACE_DIGEST': '132764bd49c4fe7fc1214c72f84ef5d7679cd1daec20d2b78e8b1faca2fab045',
     'PRE_COMPARATOR_DIGEST': 'b8864af1d583cd5c6427eee8eab8ef1add4dec15940727fccd326beeee63b430',
-    'PRE_HYBRID_LIFT_DIGEST': '85f0725a0c5aeab6d920dcb24c9aadd5b15871dc56955a2fd438b5598454a065',
-    'PRE_EXPONENT_DIGEST': '515ccedf7b08f3aa843913dfd48ad8243b06896bcda4855fb6ed1dca1358955a',
-    'PRE_CMA_DIGEST': '119b1433c9d75d4e19d73279e6a3cc0d680bc334e467adfbb5f1e2414b94e568',
-    'PRE_SYNTHESIS_DIGEST': 'fe5e71684b69213b111eb603750290c47b36aaf2c7c7417fffb9ff46b9f800cb',
-    'PRE_CLASSIC_DIGEST': '194e0bc54df18dc70bf5bf79c8867726e953bdaeac4e8a8632e02ad40e763de2',
+    'PRE_HYBRID_LIFT_DIGEST': 'b93591d8e44c1ad7c058649f747ab72e22ffd2c848a576998146cd3f8ad6a09b',
+    'PRE_EXPONENT_DIGEST': '626aaa829e5d68e9a767e43d6e6eb686a114850b2e10405aea860dc1529bcdf6',
+    'PRE_CMA_DIGEST': 'c7da6583fb44d9ed8a55432d2917d2925901cfacf583dce5e54bdeebd858a071',
+    'PRE_SYNTHESIS_DIGEST': '23fc410252eb248d5f56d9260b7333a2eb45324cbfd65c92abb8d07009222fc5',
+    'PRE_CLASSIC_DIGEST': 'bc78c8cce94868d1f3e5927bcd81a240d7b3d1f860f853d48f822793ac9732c4',
 }
 
 
@@ -112,7 +112,7 @@ class Coverage(unittest.TestCase):
         # takes the full-run import under qualification like every other accepted body).
         # Freeing G1/G2 (the coherent run's designs and methods): 20 of the full-run bodies are now decided alike on both paths
         # (the plain path accepts them where it refused), so 689 of 1941.
-        self.assertEqual(len(differing), 679 if LANDED else 689, 'the two rows differ on a known 689 of 1941 sources (679 with every freed row landed)')      # freeing:integration
+        self.assertEqual(len(differing), 669 if LANDED else 689, 'the two rows differ on a known 689 of 1941 sources (669 with every freed row landed)')      # freeing:integration
 
     def test_selector_cause_is_actually_called_for_every_selector(self):
         # The second half of the defect: a documented row that was never invoked.
@@ -285,6 +285,10 @@ class Digest(unittest.TestCase):
             oracle = observed[f'{board}|{header}|fullrun/design-beside-readout']['validate'][0] == 'ok'
             if body == 'fullrun/design-catalytic-step':
                 self.assertEqual(rows['validate'][0], 'ok' if oracle else 'ValueError', name)
+            elif LANDED and body == 'fullrun/design-step-route':
+                # freeing H3 (`kick_overlay.py`): `step4 := some .selectiveKick` is a phase-product step backend that is priced, beside
+                # the semiclassical readout; the design is admitted wherever the plain design beside the readout is
+                self.assertEqual(rows['validate'][0], 'ok' if oracle else 'ValueError', name)
             elif LANDED and body in ('fullrun/cma-hybrid-catalytic-step', 'fullrun/cma-catalytic-step-and-rotation'):
                 # freeing A1 (a catalytic step beside the hybrid) and E1 (a step beside a synthesis method): both bodies are admitted
                 # where the header allows; the comparator header carries its own hybrid line, so the first is admitted there too
@@ -455,10 +459,11 @@ class QualifyFullRun(unittest.TestCase):
         # cut body is (+3 accepts_more, +17 identical), the refused member cut alike on both paths (+20 identical).
         # Freeing G1/G2: the coherent run's design bodies are accepted on both paths where the header allows (-10 accepts_more,
         # -10 cause_changed, +20 identical).
-        # freeing:integration -- with every freed row landed: 409/270/1262 (the freed bodies are accepted on both paths where the header allows)
-        self.assertEqual(len(self.report['accepts_more']), 409 if LANDED else 415)
-        self.assertEqual(len(self.report['cause_changed']), 270 if LANDED else 274)
-        self.assertEqual(len(self.report['identical']), 1262 if LANDED else 1252)
+        # freeing:integration -- with every freed row landed: 404/265/1272 (the freed bodies are accepted on both paths where the header allows;
+        # H3, the selective kick, moves the step-route design body there: -5 accepts_more, -5 cause_changed, +10 identical)
+        self.assertEqual(len(self.report['accepts_more']), 404 if LANDED else 415)
+        self.assertEqual(len(self.report['cause_changed']), 265 if LANDED else 274)
+        self.assertEqual(len(self.report['identical']), 1272 if LANDED else 1252)
 
     def test_the_cause_differs_only_where_a_header_refusal_pre_empts_the_selector_refusal(self):
         # Both paths REFUSE; only the stated cause differs. It is participant-facing text, so it is pinned rather

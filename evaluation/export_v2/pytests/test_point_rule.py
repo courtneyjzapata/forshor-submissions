@@ -193,9 +193,11 @@ def test_a_broken_non_dyadic_policy_is_refused_with_the_mirrors_message_class(mu
         assert "fail STO's table contract" in rec["rejection"]["reason"]
 
 
-def test_the_general_path_is_phase_product_only_and_never_takes_a_dyadic_policy():
+def test_the_general_path_never_takes_a_dyadic_policy_and_holds_each_mode_to_its_own_point_count():
+    # (The PhaseTripleProduct half is `test_point_rule_ptp.py`: it has its own general path.) A PhaseProduct table read as a
+    # PhaseTripleProduct one has the wrong number of points; it is refused at `check`, never admitted.
     ptp = copy.deepcopy(SCALED_ADD); ptp["mode"] = "PhaseTripleProduct"
-    assert pr.check_policy(ptp, 2048)["rejection"]["stage"] == "points"
+    assert pr.check_policy(ptp, 2048)["rejection"]["stage"] == "check"
     dyadic = json.loads((ROOT / "policies" / "ref_pp_2048.json").read_text())
     assert pr.check_policy(dyadic, 2048)["rejection"]["stage"] == "points"
 

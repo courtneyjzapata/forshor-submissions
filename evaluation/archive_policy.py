@@ -158,6 +158,12 @@ NEGATIONS = (None, NEGATION_SCRATCH)
 #: its declared ceiling. The default is no key at all.
 STEP_NAMES = ("step1", "step2", "step4", "step5")
 # freeing:steps end
+# freeing:H3 begin -- the selective kick recorded on the same axis (`export_v2/kick_overlay.py`; Lean `FullRunDesign.jsonWithKicks`)
+KICK_BACKEND = "selective_kick"
+KICK_BITS_KEY = "max_gradient_bits"
+KICK_STEP_NAMES = ("step2", "step4")
+KICK_MIN_BITS, KICK_MAX_BITS = 4, 32
+# freeing:H3 end
 READOUTS = ("coherent", "semiclassical")
 #: The synthesis primitives `export_v2.primitive_overlay` prices standalone, and WHICH KIND OF NUMBER each one's T is:
 #: catalyticB2 charges every phase site the worst-case full-width carry path, so its T is DETERMINISTIC; adaptiveB3
@@ -199,7 +205,10 @@ AXIS_BOARDS = {"full": ("full",), "standalone": ("standalone",), "both": ("full"
 #: The compiled PhaseProduct leaf an entry records (`export_v2.phase_leaf`): shape only here, the values were bound by
 #: the intake (`phase_leaf.leaf_of_selection`) and re-derived by the request (`request.archive_leaf_of`).
 LEAF_SCHEMA = "forshor.phase-leaf/v1"
-LEAF_FORMS = ("rotations", "cma")
+#: The signed-product leaf's compiled form label (the archive layer's one constant for its working name; `export_v2/signed_product_leaf.FORM`,
+#: `scripts/ci/policy_source.SHELL_LEAF_FORM`). It is a PhaseProduct-board leaf: a PhaseTripleProduct entry cannot carry it.
+SHELL_LEAF_FORM = "signed_product"
+LEAF_FORMS = ("rotations", "cma", SHELL_LEAF_FORM)       # freeing:SP
 #: The boards whose policies may carry a compiled leaf: the PhaseProduct board and the PhaseTripleProduct board.
 LEAF_BOARDS = ("pp", "ptp")
 #: The boards whose policies may declare the bit-sliced adder, and the axes a PhaseTripleProduct entry that declares a leaf,
@@ -415,8 +424,16 @@ def _synthesis_shape(synthesis: Optional[Dict[str, Any]]) -> bool:
 def _steps_shape(steps: Optional[Dict[str, Any]]) -> bool:       # freeing:steps
     """Shape only: None or a non-empty mapping of some of `STEP_NAMES` to `{"backend": "catalytic", "max_error": <ceiling text>}`."""
     return steps is None or (isinstance(steps, dict) and bool(steps) and set(steps) <= set(STEP_NAMES)
-                             and all(isinstance(v, dict) and set(v) == {"backend", "max_error"} and v["backend"] == "catalytic"
-                                     and isinstance(v["max_error"], str) and bool(v["max_error"]) for v in steps.values()))
+                             and all(isinstance(v, dict) and (
+                                 (set(v) == {"backend", "max_error"} and v["backend"] == "catalytic"
+                                  and isinstance(v["max_error"], str) and bool(v["max_error"]))
+                                 # freeing:H3 begin -- a selective kick: Step 2 or Step 4, 4 to 32 gradient bits, beside no catalytic step
+                                 or (set(v) == {"backend", KICK_BITS_KEY} and v["backend"] == KICK_BACKEND and k in KICK_STEP_NAMES
+                                     and type(v[KICK_BITS_KEY]) is int and KICK_MIN_BITS <= v[KICK_BITS_KEY] <= KICK_MAX_BITS))
+                                 # freeing:H3 end
+                                     for k, v in steps.items())
+                             and (all(v["backend"] == KICK_BACKEND for v in steps.values())      # freeing:H3 (a kick row carries kicks alone)
+                                  or all(v["backend"] == "catalytic" for v in steps.values())))
 
 
 # freeing:steps begin
@@ -449,6 +466,10 @@ def steps_of_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                  or ((run.get("readoutQft") or {}).get("phaseSteps") if (run.get("primitive") or run.get("expected")) else None))
         steps = {name: {"backend": x["backend"], "max_error": x["maxError"]} for name, x in ((block or {}).get("steps") or {}).items()
                  if x.get("backend") == "catalytic" and x.get("maxError")}
+        # freeing:H3 begin -- the selective kicks of a kick price (`fullRun.kick.steps`), recorded as the Lean serializer prints them
+        steps.update({name: {"backend": KICK_BACKEND, KICK_BITS_KEY: x["maxGradientBits"]}
+                      for name, x in ((run.get("kick") or {}).get("steps") or {}).items() if isinstance(x.get("maxGradientBits"), int)})
+        # freeing:H3 end
         found.append({n: steps[n] for n in STEP_NAMES if n in steps} or None)
     return _one_of(found, "its catalytic steps")
 
@@ -497,6 +518,8 @@ def leaf_of_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             params = block.get("params") or {}
             if block["form"] == "rotations":
                 return {"schema": LEAF_SCHEMA, "form": "rotations", "method": block["method"]}
+            if block["form"] == SHELL_LEAF_FORM:        # freeing:SP
+                return {"schema": LEAF_SCHEMA, "form": SHELL_LEAF_FORM}
             return {"schema": LEAF_SCHEMA, "form": "cma", "max_error": params["maxError"],
                     **({"max_leaf_bits": params["maxLeafBits"]} if params.get("maxLeafBits") is not None else {}),
                     **({"rest": params["rest"]} if params.get("rest") is not None else {})}
@@ -667,6 +690,8 @@ def plan_readout_variant(index: Dict[str, Any], *, digest: str, login: str, head
         raise ArchiveRefused(f"unknown PhaseProduct leaf: expected the {LEAF_SCHEMA} object that was priced, not {leaf!r}")
     if leaf is not None and board not in LEAF_BOARDS:
         raise ArchiveRefused(f"R:leaf-ptp: a PhaseProduct leaf cannot be archived for the {board!r} board")
+    if leaf is not None and leaf.get("form") == SHELL_LEAF_FORM and board != "pp":      # freeing:SP
+        raise ArchiveRefused(f"R:signed-product-ptp: the signed-product leaf cannot be archived for the {board!r} board")
     if adder not in ADDERS:
         raise ArchiveRefused(f"unknown adder style {adder!r}: the archive admits {ADDER_SLICED!r} and records the legacy price as no key at all")
     if negation not in NEGATIONS:

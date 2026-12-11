@@ -41,7 +41,7 @@ CAUTION: The `slicedAdd` line changes the price (RULE-083).
 | `k` | The arity of a band table. It is a whole number from 2 to 8. |
 | multiplier topology | A part of a full-run design whose text has `multiplier`, `quotientStream`, or `splitCompare`. The harness does not price it. |
 | profile | A name used as the value of `submittedFullRunDesign` in place of a structure literal. |
-| `selectiveKick` | A step backend that the harness does not price. The gate refuses it by name. |
+| `selectiveKick` | A step backend on `step2` or `step4`. At each product leaf of that step, it replaces a rotation whose angle is within its allowance of a short dyadic angle by one add into a shared phase gradient, and it keeps every other rotation. It is priced beside the semiclassical readout only (RULE-250 to RULE-256). |
 | table | A program that multiplies at one width. A band has one table. |
 | tree node | A node of a tree. Write a band node as `.node b m ![c0, ...]`. |
 | report stage | The stage of a PhaseProduct policy check that runs `lean --run` on the exact ladder. It is the slow stage. |
@@ -141,7 +141,7 @@ The harness ranks each board by the score `Q times T`. Lower is better. Q is the
 - **RULE-040** Prove the conditions C1 to C4 for each band with `decide +kernel`. Do not use `decide +native`.
 - **RULE-041** Use only the axioms `propext`, `Classical.choice`, and `Quot.sound`. The audit stage refuses a proof that uses another axiom.
 - **RULE-042** Write each table so that its program consumes the points in order and restores the registers.
-- **RULE-043** In a PhaseTripleProduct table, use only the points 0, infinity, the signed powers of two, and their reciprocals.
+- **RULE-043** In a PhaseTripleProduct table, use any 3k-2 distinct points, such as 3 or 1/3, as well as 0, infinity, the signed powers of two, and their reciprocals. A policy whose points are all of the dyadic form takes the boards' standard path. Any other is admitted by ForShor's kernel check of the table contract in the submission's own build.
 - **RULE-044** Use distinct points in a table.
 - **RULE-045** In a tree, the Lean stages share one time budget of 2400 seconds. The harness gives no forecast of the time that a tree needs.
 - **RULE-046** A tree check runs the stages of Table 3 in order. The first failure ends the run. Read the stage name in the message.
@@ -269,7 +269,7 @@ A design option changes the circuit that the harness prices. Declare an option i
 - **RULE-102** Do not set `exponentRotations` beside the semiclassical readout. Beside the coherent readout it is a site of a synthesis method (RULE-098).
 - **RULE-103** Write a synthesis method as `<family>Rotations := some .m` for `data`, `work`, and `scratch`. Write `synthesis := some .m` for all sites. Write `stepN := some .m` for a step.
 - **RULE-104** With the HRS comparator, `comparator` is a family for `comparatorRotations`. Do not set `scratchRotations` there.
-- **RULE-105** A step takes `some (.catalytic ⟨...⟩)`, `some .m`, or `some .rossSelinger`. The gate refuses `selectiveKick` by name.
+- **RULE-105** A step takes `some (.catalytic ⟨...⟩)`, `some .m`, or `some .rossSelinger`. `step2` and `step4` also take `some .selectiveKick` (RULE-250). The gate refuses `selectiveKick` on `step1` and `step5` by name.
 - **RULE-106** Add `import ForShor.ShorVerification.Framework.FullRunDesign` when you declare `submittedFullRunDesign`. The gate accepts this import when the file declares `submittedFullRunDesign` or `submittedPhaseLeaf`.
 - **RULE-107** Add the allowances of the QFT families and of the catalytic steps. Keep the sum below 5e-3. At δ = 0.01 the synthesis pool is half of δ.
 - **RULE-108** Set the allowance of a catalytic step. The pricer selects the register width `W` from 32 to 64 qubits. It refuses an allowance with no width, or with the cheapest width at 32 or 64.
@@ -300,7 +300,7 @@ A design option changes the circuit that the harness prices. Declare an option i
 - **RULE-133** Name a method for the wide leaves of `.cma` only with `(some k)`. The id is `R:leaf-rest`.
 - **RULE-134** Do not write `(some 0)` in a `.cma` leaf. The id is `R:leaf-max-leaf-bits`.
 - **RULE-135** Declare no leaf other than the default in the same file as `submittedPrimitive := .catalyticB2`. The id is `R:leaf-twice`.
-- **RULE-136** Do not use a multiplier topology, a profile, or a `selectiveKick` step in `submittedFullRunDesign`. This applies when the file declares a rotations leaf or a `.cma` leaf. The id is `R:leaf-design`.
+- **RULE-136** Do not use a multiplier topology, a profile, or a `selectiveKick` step in `submittedFullRunDesign`. This applies when the file declares a rotations leaf, a `.cma` leaf or the `.signedProduct` leaf. The id is `R:leaf-design`.
 - **RULE-137** Beside the HRS comparator and a rotations leaf or a `.cma` leaf, set `step4` only to a synthesis method. It names the Step 4 products of the hybrid. A catalytic `step4` is refused (RULE-110).
 - **RULE-138** Do not declare a `.uniform` leaf or a `.cma` leaf in the same file as an approximating `submittedAqftDriver`. The id is `R:leaf-aqft`.
 - **RULE-139** Do not declare a rotations leaf other than the default in the same file as an approximating `submittedAqftDriver`. If the file declares the HRS comparator, this rule does not apply. The id is `R:leaf-aqft`.
@@ -349,7 +349,7 @@ A design option changes the circuit that the harness prices. Declare an option i
 | `exponentRotations` | `some .m` | The coherent readout only (RULE-098). |
 | `comparatorRotations` | `some .m` | The HRS comparator only. |
 | `synthesis` | `some .m`, for all sites | The semiclassical readout, or the coherent readout. |
-| `step1`, `step2`, `step4`, `step5` | `some (.catalytic ⟨...⟩)`, `some .m`, or `some .rossSelinger` | No catalytic step with the HRS comparator. No `step4` method with the HRS comparator. |
+| `step1`, `step2`, `step4`, `step5` | `some (.catalytic ⟨...⟩)`, `some .m`, or `some .rossSelinger`; on `step2` and `step4` also `some .selectiveKick` (RULE-250) | No catalytic step with the HRS comparator. No `step4` method with the HRS comparator. No `selectiveKick` with the HRS comparator or a QFT family. |
 
 **Table 9. Cut slots of `submittedHybridApproxCT`**
 
@@ -366,6 +366,7 @@ A design option changes the circuit that the harness prices. Declare an option i
 | `.uniform` | The uniform leaf. It is the same leaf as `.catalyticB2`. |
 | `.cma ⟨u, s, by decide, by decide, by decide⟩` | A `.cma` leaf with the ceiling `u` times 10 to the power of minus `s`. Here `u` and `s` are whole numbers. |
 | `.cma ⟨...⟩ (some k)` or `.cma ⟨...⟩ none`, with an optional method after it | `k` is `maxLeafBits`. The optional method is the rest method for the leaves wider than `k`. It needs `(some k)`. |
+| `.signedProduct` | The signed-product leaf. The leaf products of the run use signed-product arithmetic. It takes no argument. |
 
 **Table 11. Options that the gate refuses with the `slicedAdd` line**
 
@@ -378,6 +379,7 @@ A design option changes the circuit that the harness prices. Declare an option i
 | A synthesis method | `R:sliced-synthesis` |
 | A catalytic step | `R:sliced-phase-step` |
 | A leaf other than the default | `R:sliced-leaf` |
+| A `selectiveKick` step | `R:sliced-kick` |
 
 ## F. Time, memory, and size limits
 
@@ -550,7 +552,7 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:cmp-route-without-catalytic` | A route other than `.inPlaceMultiply` is declared with a `comparator` design that the harness cannot price beside it. | Set an exact catalytic `comparator` family or no `comparator` family, or use `.inPlaceMultiply`. |
 | `R:cmp-scaled-route` | The harness does not accept the route of the `a = -M` member. | Use `.inPlaceMultiply`, `.leafY`, `.extendedHalf`, or `.partialProductKicks`. |
 | `R:cmp-scratch-family` | The `scratch` QFT family is in a file with the HRS comparator. | Remove the `scratch` family. |
-| `R:cmp-selective-kick` | The harness does not price `selectiveKick`. | Remove `selectiveKick`. |
+| `R:cmp-selective-kick` | A `selectiveKick` step is in a file with the HRS comparator. | Remove `selectiveKick`, or remove the HRS comparator. |
 | `R:cmp-step4-method` | A catalytic step is on `step4` in a file with the HRS comparator. | Remove the step. Use a method on `step4`, or a step on `step1`, `step2`, or `step5`. |
 | `R:delta` | The δ of the request is not a δ of the boards. | A file cannot set δ. Report the message to the maintainers. |
 | `R:design-delta` | The harness prices a design at δ = 0.01 only. | A file cannot set δ. Report the message to the maintainers. |
@@ -583,6 +585,16 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:hybrid-static` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:hybrid-step3` | The harness does not know the Step 3 form of the hybrid. | Use `.borrowedHelper` or `.flagCarry`. |
 | `R:hybrid-timeline` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
+| `R:kick-bits` | `maxGradientBits` of a `selectiveKick` is not a whole number from 4 to 32. | Write `maxGradientBits := b` with `b` from 4 to 32, or leave the record out (32). |
+| `R:kick-census` | The harness cross-check of its own record failed. The census of the kicked leaves does not match the engine. | Change nothing. Report the message to the maintainers. |
+| `R:kick-design` | A `selectiveKick` is in a file with the HRS comparator, a full-board primitive, a leaf, an approximating `submittedAqftDriver`, a QFT family, a catalytic step, or a multiplier topology. See RULE-254. | Remove the option, or remove the kick. |
+| `R:kick-ledger` | The error ledger of a kick leaves no budget for the phase gradient. | Lower `maxGradientBits`, or remove the kick. |
+| `R:kick-malformed` | The record of a `selectiveKick` has a wrong format. | Write `.selectiveKick` or `(.selectiveKick { maxGradientBits := b })`. |
+| `R:kick-method` | A `selectiveKick` is in a file with a synthesis method on any site. | Remove the method, or remove the kick. |
+| `R:kick-ptp` | A compiled PhaseTripleProduct document names a `selectiveKick`. | Remove the kick. |
+| `R:kick-qubits` | The harness cross-check of its own record failed. The qubit charge does not match the live-qubit timeline. | Change nothing. Report the message to the maintainers. |
+| `R:kick-route` | A `selectiveKick` is in a file that does not declare the semiclassical readout. | Declare the semiclassical readout (RULE-096), or remove the kick. |
+| `R:kick-step` | A `selectiveKick` is on `step1` or `step5`. | Put it on `step2` or `step4`, or remove it. |
 | `R:leaf-allowance` | The harness cross-check of its own record failed. The catalytic groups of a leaf have no positive count. | Change nothing. Report the message to the maintainers. |
 | `R:leaf-aqft` | A leaf and an approximating `submittedAqftDriver` are in one file. | Remove the leaf or the driver. You can use a rotations leaf in a file with the HRS comparator. |
 | `R:leaf-census` | The harness cross-check of its own record failed. The census of a leaf does not match the engine. | Change nothing. Report the message to the maintainers. |
@@ -591,7 +603,7 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:leaf-cma-none` | `maxLeafBits` leaves no catalytic leaf in the run. | Declare the rest method as a rotations leaf, or use a larger `maxLeafBits`. |
 | `R:leaf-default` | A Ross-Selinger rotations leaf is the default. The harness does not price it as a leaf. | Leave out the declaration. |
 | `R:leaf-delta` | The harness prices a leaf at δ = 0.01 only. | A file cannot set δ. Report the message to the maintainers. |
-| `R:leaf-design` | A rotations leaf or a `.cma` leaf is in a file with a design part that the leaf refuses. See RULE-136 and RULE-137. | Remove that part of the design. |
+| `R:leaf-design` | A rotations leaf, a `.cma` leaf or the `.signedProduct` leaf is in a file with a design part that the leaf refuses. See RULE-136 and RULE-137. | Remove that part of the design. |
 | `R:leaf-exponent-method` | A leaf and a synthesis method on the `exponent` family are in one file. | Remove the method from `exponent`, or remove the leaf. |
 | `R:leaf-full-pending` | The full board prices no leaf of this form. | Remove the leaf. |
 | `R:leaf-malformed` | A leaf record has a wrong format. | Change nothing. Report the message to the maintainers. |
@@ -643,10 +655,19 @@ Table 14 lists the messages of the harness. A local message comes from `./forsho
 | `R:qubits` | The harness cross-check of its own record failed. The qubit count of a design does not close. | Change nothing. Report the message to the maintainers. |
 | `R:reference` | The harness cross-check of its own record failed. The coherent parts are not the parts of the reference run. | Change nothing. Report the message to the maintainers. |
 | `R:semiclassical` | A full-run design is in a file with a readout that the check does not read, or with a design that this readout does not accept. | Declare the readout as the template does, or remove the design. |
+| `R:signed-product-aqft` | `.signedProduct` and an approximating `submittedAqftDriver` are in one file. | Remove one of them. |
+| `R:signed-product-census` | The harness cross-check of its own record failed. The leaf census does not match the engine. | Change nothing. Report the message to the maintainers. |
+| `R:signed-product-design` | `.signedProduct` is in a file with a catalytic phase-product step, a multiplier topology, a `selectiveKick` step, or `slicedAdd`. | Remove the option, or remove the leaf. |
+| `R:signed-product-malformed` | The signed-product leaf has an argument, or its record has a wrong format. | Write `.signedProduct` alone. |
+| `R:signed-product-ptp` | `.signedProduct` is in a PhaseTripleProduct file. | Declare a rotations leaf, or remove the leaf. |
+| `R:signed-product-qubits` | The harness cross-check of its own record failed. The qubit charge does not match the live-qubit timeline. | Change nothing. Report the message to the maintainers. |
+| `R:signed-product-route` | The harness cross-check of its own record failed. The leaf price has no run to start from. | Change nothing. Report the message to the maintainers. |
+| `R:signed-product-twice` | `.signedProduct` and another leaf or a primitive reach the pricer together. | Declare one of them. |
 | `R:sliced-aqft` | `slicedAdd` and `submittedAqftDriver` are in one tree file. | Delete the `slicedAdd` line, or the driver. |
 | `R:sliced-form` | `slicedAdd` is not in the form `def slicedAdd : Bool := true`. | Write that form. |
 | `R:sliced-full-primitive` | `slicedAdd` and `.catalyticB2` are in one tree file, or `slicedAdd` and another full-board primitive are in one file. | Delete the `slicedAdd` line. |
 | `R:sliced-hybrid` | `slicedAdd` and the HRS comparator are in one tree file. | Delete the `slicedAdd` line, or the comparator. |
+| `R:sliced-kick` | `slicedAdd` and a `selectiveKick` step are in one file. | Delete the `slicedAdd` line, or remove the kick. |
 | `R:sliced-leaf` | `slicedAdd` and a leaf other than the default are in one file. | Delete the `slicedAdd` line. |
 | `R:sliced-lean-peak` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
 | `R:sliced-panels` | The harness cross-check of its own record failed. | Change nothing. Report the message to the maintainers. |
@@ -745,6 +766,19 @@ Report the actual result of each check. Do not report a result as better than it
 - **RULE-241** Tell the human that the board price can be different from the local price. An example is a file with the `slicedAdd` line.
 - **RULE-242** Ask the human to check the challenge dates on the challenge page before you submit.
 - **RULE-243** If a document of the `forshor-submissions` repository differs from this document, tell the human. Follow the message of `./forshor check`. If there is no message, follow the document of the repository. If two documents of the repository differ from each other, ask the human.
+- **RULE-244** Write `.signedProduct` with no argument. A method, a ceiling or any other text after it is refused. The id is `R:signed-product-malformed`.
+- **RULE-245** Do not declare `.signedProduct` in a PhaseTripleProduct file. Only the default leaf and a rotations leaf are offered there. The id is `R:signed-product-ptp`.
+- **RULE-246** Declare no other leaf and no `submittedPrimitive` in the same file as `.signedProduct`. The id is `R:leaf-twice`, and `R:signed-product-twice` if the harness meets the pair after the source gate.
+- **RULE-247** Do not declare `.signedProduct` in the same file as an approximating `submittedAqftDriver`. The id is `R:signed-product-aqft`.
+- **RULE-248** Delete the `def slicedAdd` line before you declare `.signedProduct`. Do not set a catalytic phase-product step, a multiplier topology, or a `selectiveKick` step in `submittedFullRunDesign` beside it. The id is `R:signed-product-design`, or `R:leaf-design` where RULE-136 applies.
+- **RULE-249** Price `.signedProduct` at δ = 0.01 only. The row shows two numbers that differ from the plain row of the same policy: T is lower, and Q is higher only if a phase with a charged leaf is the peak. Read the score Q × T, not T alone.
+- **RULE-250** Write a kick as `step2 := some .selectiveKick` or `step4 := some .selectiveKick`, or with a record: `some (.selectiveKick { maxGradientBits := b })`. `b` is a whole number from 4 to 32, and `.selectiveKick` alone is 32. The record may also set `shell := .signedProduct`, the only shell. A kick on `step1` or `step5` gives `R:kick-step`. A `b` outside 4 to 32 gives `R:kick-bits`.
+- **RULE-251** Declare the semiclassical readout (RULE-096) in the file of a kick. A kick beside the coherent readout gives `R:kick-route`. Do not declare a kick in a PhaseTripleProduct file: the gate refuses a full-run design there, and a compiled PhaseTripleProduct document that names a kick gives `R:kick-ptp`.
+- **RULE-252** The kick replaces a rotation only where the rotation of a product leaf has an angle within its allowance of a dyadic angle of at most `b` bits. Each such rotation becomes one add into a shared phase gradient of `b` bits. Every other rotation is kept. The gradient is prepared from the allowance that the replaced rotations give up. A kick that replaces no rotation changes neither T nor Q.
+- **RULE-253** Read the price of a kick as it is. The pinned instance has very few angles that are that close to a short dyadic angle, so a kick changes T by a very small share, and only where an angle is that close. The published row names the number of kicks, the T change, and the extra qubits of the gradient. Read the score Q × T, not T alone.
+- **RULE-254** Declare nothing in the file of a kick beyond what a kick is priced beside (RULE-250 to RULE-256): not the HRS comparator, not `submittedPrimitive := .catalyticB2`, not a leaf, not an approximating `submittedAqftDriver`, not a QFT family (`data`, `work`, `scratch`), not a catalytic step, not a multiplier topology, and not `slicedAdd` (`R:sliced-kick`). The id is `R:kick-design`, or `R:leaf-design` where the leaf refuses it.
+- **RULE-255** Set no synthesis method in the file of a kick, not with `synthesis`, a family's `Rotations` field, or a step. The id is `R:kick-method`.
+- **RULE-256** A kick is priced at δ = 0.01 only, on the full board, as a variant of the same policy. The plain row of the policy is unchanged and the two coexist.
 
 ## Before you submit
 

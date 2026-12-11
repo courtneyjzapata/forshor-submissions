@@ -183,6 +183,9 @@ BYTE_READERS_EXEMPT = {
     EXPORT + "phase_grid_ext.py": "own rule_fingerprint over its own bytes: a new module (freeing H2), retries the stock route, edits none",
     EXPORT + "epoch.py": "reads lean-toolchain and lake-manifest.json (locked) and the frontier cache",
     EXPORT + "phase_cache.py": "cache key over phase_rounds, leaf_census, phase_overlay and board_instance (all frozen); a miss re-enumerates",
+    # freeing:H3 begin
+    EXPORT + "kick_overlay.py": "new module (the selective kick's pricer, freeing H3): own rule_fingerprint over its own bytes and the frozen overlays' fingerprints it composes; reads no frozen byte and edits no frozen module",
+    # freeing:H3 end
     EXPORT + "ptp_leaf_overlay.py": "row F2: hashes itself and pp_leaf_overlay.py and phase_leaf.py, both frozen",
     EXPORT + "ptp_primitive_overlay.py": "row F3: hashes itself and primitive_overlay.py, which is frozen",
     EXPORT + "receipt_origin.py": "reads the repository state for the receipt stamp, not a price input",
@@ -195,6 +198,10 @@ BYTE_READERS_EXEMPT = {
     EXPORT + "sliced_v2.py": "new module (rule-freeing, row group D): its own bytes and the frozen sliced_add_overlay's are the "
                              "`ruleSha256` stamped on the v2 sliced annotation, so editing it re-stamps what it prices",
     # freeing:D end
+    # freeing:SP begin
+    EXPORT + "signed_product_leaf.py": "new module (the signed-product leaf form): hashes its own bytes into `signed_product_overlay`'s ruleSha256; reads no frozen byte and edits no frozen module",
+    EXPORT + "signed_product_overlay.py": "new module (the signed-product leaf's pricer): own rule_fingerprint over its own bytes and signed_product_leaf.py's; composes frozen overlays, edits none",
+    # freeing:SP end
 }
 
 

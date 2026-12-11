@@ -631,12 +631,13 @@ class AdmittedDesign(unittest.TestCase):
         ceiling = '⟨1, 3, by decide, by decide, by decide⟩'
         for value in (f'{{ step2 := some (.catalytic {ceiling}) }}',
                       f'{{ data := some ⟨.catalytic, .exact⟩, step4 := some (Shor.PhaseBackend.catalytic {ceiling}) }}',
-                      f'{{ step1 := some (.catalytic {ceiling}), step5 := some .rossSelinger }}'):
+                      f'{{ step1 := some (.catalytic {ceiling}), step5 := some .rossSelinger }}',
+                      '{ step4 := some .selectiveKick }'):      # freeing H3: a priced step backend, beside the semiclassical readout
             with self.subTest(value=value):
                 text = source(MEASURED, f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {value}', imports=FULL_IMPORT)
                 validate(text)
                 self.assertIs(policy_source.declared_full_run(text), True)
-        for value in ('{ step2 := some .adaptiveB3 }', '{ step4 := some .selectiveKick }', '{ step2 := s }',
+        for value in ('{ step2 := some .adaptiveB3 }', '{ step2 := s }',
                       f'{{ step2 := (some (.catalytic {ceiling})) }}', '{ step5 := none }'):
             with self.subTest(value=value):
                 reason = self.reason(source(MEASURED, f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {value}',
@@ -671,10 +672,9 @@ class AdmittedDesign(unittest.TestCase):
                              ('{ data := some ⟨.rossSelinger, .exact⟩, workRotations := some .adaptiveB3 }', 'per-family rotation backend'),
                              ('{ exponentRotations := some .fallback }', 'per-family rotation backend'),
                              ('{ exponentRotations := some .direct }', 'per-family rotation backend'),
-                             ('{ dataRotations := some .fallback, step2 := some .selectiveKick }', 'phase-product step backend'),
+                             ('{ dataRotations := some .fallback, step2 := some .selectiveKick }', 'R:kick-method'),    # freeing H3
                              ('{ synthesis := some .adaptiveB3 }', 'synthesis'),
                              ('{ dataRotations := some .fallback, multiplier := .quotientStream }', 'multiplier topology'),
-                             ('{ step4 := some .selectiveKick }', 'phase-product step backend'),
                              ('{ exponent := some ⟨.rossSelinger, .exact⟩ }', '`exponent` QFT family')):
             with self.subTest(value=value):
                 reason = self.reason(source(MEASURED, f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {value}',
@@ -1199,20 +1199,20 @@ class ComparatorRulingsD21ToD36(unittest.TestCase):
             'def submittedScaledCatalyticRoute : Shor.ScaledCatalyticRoute := .leafY\n'
             'def submittedHybridApproxCT : Shor.HybridApproxCT := { t1 := some (.truncated 85) }')), self.approx_ct(5))
 
-    def test_kick_parameters_in_a_design_are_refused_as_a_phase_step(self):
-        # Fails if the typed `selectiveKick { .. }` parameters let a phase step past the axis refusal.
+    def test_kick_parameters_in_a_design_are_priced_on_step2_and_step4_only(self):
+        # Freeing H3: the typed `selectiveKick { .. }` parameters are admitted on Step 2 and Step 4 beside the semiclassical readout
+        # (`kick_overlay.py` prices them), and refused by name on every other step. Fails if a kick on Step 1 gets past the gate.
+        import policy_source
         head = 'import ForShor.ShorVerification.Framework.Policy\nimport ForShor.ShorVerification.Framework.FullRunDesign\n'
         measured = 'def submittedDesign : Shor.SubmissionDesign := { readout := .semiclassical }\n'
-        for step, value in (('step4', 'some (.selectiveKick { maxGradientBits := 8 })'), ('step1', 'some .selectiveKick')):
-            with self.subTest(step=step):
-                design = f'{{ {step} := {value} }}'
-                self.assertEqual(
-                    self.refusal(self.src(measured + f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {design}', head=head)),
-                    f'submittedFullRunDesign is not accepted as written: line 5, this declaration selects the non-default '
-                    f'full-run design `{design}`, which names a phase-product step backend (`{step}`); a full-run design '
-                    'chooses only the data, work and scratch QFT families (Ross-Selinger or catalytic, exact or approximate), '
-                    'catalytic phase-product steps and synthesis methods (fallback, mixedFallback, direct) on the reference '
-                    'topology')
+        design = '{ step4 := some (.selectiveKick { maxGradientBits := 8 }) }'
+        text = self.src(measured + f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {design}', head=head)
+        validate(text)
+        self.assertIs(policy_source.declared_full_run(text), True)
+        design = '{ step1 := some .selectiveKick }'
+        reason = self.refusal(self.src(measured + f'def submittedFullRunDesign : Shor.FullRunDesign :=\n  {design}', head=head))
+        self.assertTrue(reason.startswith('submittedFullRunDesign is not accepted as written: line 5, R:kick-step: '), reason)
+        self.assertIn('`step1 := some .selectiveKick`', reason)
 
     def test_the_route_cause_classes_never_share_a_message(self):
         causes = {self.refusal(self.src(b)).split(', ', 1)[1].split(' (')[0] for b in

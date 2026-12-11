@@ -26,7 +26,7 @@ RULE = "exact-reference-readout-v1"
 # panel until the consumer is updated in the SAME change: this is a two-repository change, never a drive-by.
 # `pytests/test_operational_pin.py` transcribes the current digest independently and is the guard that fires the
 # moment the two drift -- if it is red, the published pin is stale, not wrong.
-VERIFIER_PIN = "b5f9485a850a89c046c5c73a21929c4d4a000a2b"
+VERIFIER_PIN = "ef6ae76d97062a3e91202e2aa4d1173ac68892d0"
 MEASURED_SCHEMA = "forshor.policy-submission-semiclassical/v1"
 SCHEDULE = {
     "schema": "forshor.readout-loop/v1", "mode": "semiclassical",

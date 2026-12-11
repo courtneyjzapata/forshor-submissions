@@ -287,7 +287,7 @@ def summary(result: Dict[str, Any]) -> str:
                   + ("STO mirror: accepted (the bands). Published and ranked like a band policy." if pol.get("publishable")
                      else "no policy check of the bands (local result, not publishable)."), ""]
     elif pol:
-        mirror = ("ForShor's kernel (non-dyadic points: board_check, board_ladder): accepted"
+        mirror = (f"ForShor's kernel (non-dyadic points: {'check, chain_exact, board_ladder' if pol.get('mode') == 'PhaseTripleProduct' else 'board_check, board_ladder'}): accepted"
                   if pol.get("pointRule") == "general-kernel" else "STO mirror: accepted")
         lines += [f"Policy `{pol['digest'][:12]}`: {pol['mode']}, {pol['bands']} band(s). {mirror}. ForShor: "
                   + ("policy-verified (its printed document prices to the same T)" if pol.get("forshorPolicy") else "kernel-checked (no IR for this board)"), ""]
@@ -456,8 +456,10 @@ def _run(repo, out_dir, get_changed_files, env, intake, preflight, lock_fd):
                     got = {"failed": True, "error": "the verification does not carry the summary that was checked"}
             if got.get("verified"):
                 policy = got["policy"]
-                path = ("ForShor's kernel check for non-dyadic points (board_check: every table's contract without its point "
-                        "clause, the threshold rule and the widths at 2048; board_ladder: the exact ladder), with the Python "
+                path = ("ForShor's kernel check for non-dyadic points (" + ("check and chain_exact: every table's contract without its point "
+                        "clause and the threshold rule at 2048; board_ladder: the exact ladder" if policy.get("mode") == "PhaseTripleProduct" else
+                        "board_check: every table's contract without its point "
+                        "clause, the threshold rule and the widths at 2048; board_ladder: the exact ladder") + "), with the Python "
                         "cross-check agreeing" if policy.get("pointRule") == "general-kernel"
                         else "the STO mirror at exact widths")
                 checks.append(check("policy", True, f"ForShor's gate and build, {path}: accepted ({policy['mode']}, {policy['bands']} band(s))"))
